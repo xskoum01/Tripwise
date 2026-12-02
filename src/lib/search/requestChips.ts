@@ -1,0 +1,29 @@
+import { formatCzk, formatShortRange, originName } from "@/lib/format/czech";
+import type { ClearableConstraint, TravelSearchRequest } from "./types";
+
+/**
+ * "Rozumím tomu takto:" — turns the parsed request into removable chips.
+ * Pure and client-safe.
+ */
+export type RequestChip = { key: ClearableConstraint; kind: string; label: string };
+
+const MODE_LABELS: Record<string, string> = { sea: "k moři", warm: "za teplem", cityBreak: "město" };
+
+export function chipsForRequest(request: TravelSearchRequest): RequestChip[] {
+  const chips: RequestChip[] = [];
+  if (request.dateLabel) chips.push({ key: "dates", kind: "Termín", label: request.dateLabel });
+  else if (request.dateFrom && request.dateTo) chips.push({ key: "dates", kind: "Termín", label: formatShortRange(request.dateFrom, request.dateTo) });
+
+  if (request.minNights !== undefined && request.maxNights !== undefined) {
+    const label = request.minNights === request.maxNights ? `${request.minNights} nocí` : `${request.minNights}–${request.maxNights} nocí`;
+    chips.push({ key: "length", kind: "Délka", label: label.replace(/^1 nocí$/, "1 noc") });
+  }
+  if (request.destinationMode !== "any") chips.push({ key: "destination", kind: "Typ", label: MODE_LABELS[request.destinationMode] ?? request.destinationMode });
+  if (request.maxBudget !== undefined) {
+    chips.push({ key: "budget", kind: "Rozpočet", label: `${formatCzk(request.maxBudget)} ${request.budgetType === "total" ? "za celý výlet" : "za letenku"}` });
+  }
+  if (request.origins.length > 0) chips.push({ key: "origins", kind: "Odlet", label: request.origins.map(originName).join(", ") });
+  if (request.minTemperatureC !== undefined) chips.push({ key: "weather", kind: "Počasí", label: `od ${request.minTemperatureC} °C` });
+  if (request.directOnly) chips.push({ key: "direct", kind: "Lety", label: "jen přímé" });
+  return chips;
+}

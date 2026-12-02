@@ -287,18 +287,19 @@ export function computeRunComparison(
 
 /** Maps normalised (lowercase, no-diacritics) keyword → display label. */
 const MONTH_KEYWORDS: Array<[RegExp, string]> = [
-  [/\bcervenec\b|\bcervence\b/, "Červenec"],
-  [/\bcerven\b|\bcervnu\b/, "Červen"],
-  [/\bsrpen\b|\bsrpna\b/, "Srpen"],
-  [/\bzari\b|\bzaria\b/, "Září"],
-  [/\brijen\b|\brijna\b/, "Říjen"],
-  [/\blisTopad\b|\blistopadu\b/i, "Listopad"],
-  [/\bprosinec\b|\bprosinci\b/, "Prosinec"],
-  [/\leden\b|\bledna\b/, "Leden"],
-  [/\bunor\b|\bunora\b/, "Únor"],
-  [/\bbrezen\b|\bbrezna\b/, "Březen"],
-  [/\bduben\b|\bdubna\b/, "Duben"],
-  [/\bkveten\b|\bkvetna\b/, "Květen"],
+  // July forms first: "cervenec/cervenci" contain "cerven".
+  [/\bcervenec\b|\bcervence\b|\bcervenci\b/, "Červenec"],
+  [/\bcerven\b|\bcervna\b|\bcervnu\b/, "Červen"],
+  [/\bsrpen\b|\bsrpna\b|\bsrpnu\b/, "Srpen"],
+  [/\bzari\b/, "Září"],
+  [/\brijen\b|\brijna\b|\brijnu\b/, "Říjen"],
+  [/\blistopad\b|\blistopadu\b/, "Listopad"],
+  [/\bprosinec\b|\bprosince\b|\bprosinci\b/, "Prosinec"],
+  [/\bleden\b|\bledna\b|\blednu\b/, "Leden"],
+  [/\bunor\b|\bunora\b|\bunoru\b/, "Únor"],
+  [/\bbrezen\b|\bbrezna\b|\breznu\b|\bbreznu\b/, "Březen"],
+  [/\bduben\b|\bdubna\b|\bdubnu\b/, "Duben"],
+  [/\bkveten\b|\bkvetna\b|\bkvetnu\b/, "Květen"],
 ];
 
 const DESTINATION_KEYWORDS: Array<[RegExp, string]> = [

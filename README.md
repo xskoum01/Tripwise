@@ -1,6 +1,32 @@
 # Tripwise
 
-Tripwise is a personal trip candidate finder for Czech travelers. It parses a natural-language wish into structured filters, queries enabled providers, normalizes results, scores them, and explains the tradeoffs.
+**Objevuj výlety, ne jen letenky.** Tripwise is a personal trip-discovery app for Czech travellers. It keeps a visual catalogue of real, recently found flight deals (from Prague, Brno, Pardubice, Vienna, Katowice …) and turns them into complete trips — weather, estimated total budget and pre-filled accommodation search. A Czech natural-language search parses a wish into structured filters, queries enabled providers, normalizes, scores and explains the results.
+
+The whole UI is in Czech and implements the approved Claude Design reference (see `docs/ASSETS.md`).
+
+| Page | Route |
+|---|---|
+| Objevuj — discovery catalogue | `/` |
+| Detail výletu | `/vylet/[id]` |
+| Vyhledávač — intelligent search | `/hledat` |
+| Hlídač letenek — watched trips & saved searches | `/hlidac` |
+| Oblíbené — favourites & comparison | `/oblibene` |
+| Nastavení — preferences, sources, licences | `/nastaveni` |
+
+Architecture, catalogue design and limitations: `docs/PROJECT_STATE.md`. Screenshots: `docs/screenshots/`.
+
+## Discovery Catalogue
+
+- Filled only with **real priced offers** — from the manual discovery scan (`Obnovit katalog`, `POST /api/discovery/scan`) and from user searches. Mock, Duffel sandbox and search-only results never enter it (`src/lib/discovery/eligibility.ts`).
+- The scanner reuses the existing search engine (`searchTrips`) sequentially with pauses, a cooldown and a lock; configure breadth with the `DISCOVERY_*` variables in `.env.example`.
+- Offers are deduplicated (origin + destination + dates + airline), keep price observations, and expire when not re-confirmed for 72 h or when departure is near.
+- Stored in `.data/` (git-ignored). The homepage only reads it — visiting the page never triggers provider searches.
+- In production builds the manual scan is disabled unless `ALLOW_DISCOVERY_SCAN_IN_PRODUCTION=true`.
+
+## Trip Detail Links
+
+- **Flights**: exact provider offer link when verified → airline search pre-filled with route/dates/passengers → airline homepage, always with copyable manual search instructions. Indicative prices are labelled as such.
+- **Accommodation**: Booking.com links with dates (check-in = actual arrival date), adults, rooms, CZK and three presets (Úsporně / Nejlepší poměr / Komfort). Only parameters verified in a browser are applied; the rest are shown as manual recommendations. No hotel names or prices are shown (no data source — see `src/lib/accommodation/provider.ts`).
 
 ## Strategy
 
@@ -74,7 +100,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. The catalogue starts empty — click **Obnovit katalog** on the homepage (or in Nastavení) to run the first discovery scan (needs a priced provider, e.g. `ENABLE_RYANAIR_UNOFFICIAL_PROVIDER=true` for local personal use).
 
 Without API keys and with `ENABLE_MOCK_PROVIDER=false`, Tripwise will run normally but return no fake travel offers. The UI will show provider warnings/statuses instead of pretending demo results are real.
 
@@ -294,7 +320,8 @@ The following providers are on the personal-use backlog. None are implemented ye
 ## Current Limitations
 
 - No scraping, no browser automation, no CAPTCHA bypass.
-- No booking, payment, authentication, or database.
+- No booking, payment, authentication, or database (catalogue = local JSON file; favourites/saved searches = browser localStorage).
+- No scheduled discovery or notifications yet — catalogue refresh is manual.
 - Real provider adapters are conservative skeletons until API contracts and credentials are available.
 - Mock results are disabled by default and shown only as demo data.
 - Duffel test mode results are excluded from primary recommendations by default.

@@ -1,10 +1,17 @@
 import type { ServerEnv } from "@/lib/config/env";
+import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { mvpDestinations } from "../destinations";
 import type { FlightSegment, ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
 
 const farFinderBase = "https://www.ryanair.com/api/farfnd/3/oneWayFares";
-const maxDestinationsPerOrigin = 3;
+const defaultDestinationsPerOrigin = 3;
+const maxAllowedDestinationsPerOrigin = 6;
+
+function destinationsPerOrigin(request: TravelSearchRequest): number {
+  const requested = request.maxDestinationsPerOrigin ?? defaultDestinationsPerOrigin;
+  return Math.min(maxAllowedDestinationsPerOrigin, Math.max(1, Math.floor(requested)));
+}
 
 // ── Ryanair API types ──────────────────────────────────────────────────────────
 
@@ -141,8 +148,10 @@ function normalizeRoundTrip(
   const nights = Math.max(1, Math.round((new Date(returnDate).getTime() - new Date(departDate).getTime()) / 86400000));
 
   const mvpDest = mvpDestinations.find((d) => d.code === destIata);
-  const city = mvpDest?.city ?? out.arrivalAirport.name ?? destIata;
-  const country = mvpDest?.country ?? out.arrivalAirport.countryName ?? "";
+  // Localise to Czech display names; the fare finder often returns English names.
+  const profile = getDestinationProfile(destIata, { city: out.arrivalAirport.name, country: out.arrivalAirport.countryName });
+  const city = profile.city;
+  const country = profile.country;
   const destMode = mvpDest?.modes[0] ?? request.destinationMode;
 
   const totalEur = out.price.value + ret.price.value;
@@ -253,7 +262,7 @@ export class RyanairUnofficialAdapter implements TravelSourceAdapter {
       origins.map((origin) =>
         fetchFares(origin, undefined, dateFrom, dateTo, timeoutMs, maxPerLegEur).then((result) => ({
           origin,
-          fares: result.fares.sort((a, b) => a.outbound.price.value - b.outbound.price.value).slice(0, maxDestinationsPerOrigin),
+          fares: result.fares.sort((a, b) => a.outbound.price.value - b.outbound.price.value).slice(0, destinationsPerOrigin(request)),
           timedOut: result.timedOut,
         })),
       ),

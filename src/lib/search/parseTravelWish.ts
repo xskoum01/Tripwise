@@ -31,6 +31,7 @@ function inferOrigins(text: string) {
   if (/\b(brno|brna|brq)\b/.test(text)) origins.add("BRQ");
   if (/\b(ostrava|ostravy|osr)\b/.test(text)) origins.add("OSR");
   if (/\b(pardubice|pardubic|ped)\b/.test(text)) origins.add("PED");
+  if (/\b(katovice|katovic|katowice|ktw)\b/.test(text)) origins.add("KTW");
   return [...origins];
 }
 

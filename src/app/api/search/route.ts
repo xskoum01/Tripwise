@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
+import { ingestSearchResponse } from "@/lib/discovery/ingest";
+import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { searchTrips } from "@/lib/search/searchService";
-import type { TravelSearchRequest } from "@/lib/search/types";
+import type { SearchTripsInput } from "@/lib/search/types";
 
 export async function POST(request: Request) {
   const isDevelopment = process.env.NODE_ENV !== "production";
 
-  let body: (Partial<TravelSearchRequest> & { wish?: string }) | undefined;
+  let body: (Omit<SearchTripsInput, "wish"> & { wish?: string }) | undefined;
   try {
-    body = (await request.json()) as Partial<TravelSearchRequest> & { wish?: string };
+    body = (await request.json()) as Omit<SearchTripsInput, "wish"> & { wish?: string };
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -18,6 +20,14 @@ export async function POST(request: Request) {
 
   try {
     const response = await searchTrips({ ...body, wish: body.wish ?? "" });
+
+    // Real priced results become catalogue offers (dedup + price observations),
+    // which gives every result a trip detail page. Best effort only.
+    try {
+      await ingestSearchResponse(getCatalogueRepository(), response);
+    } catch (ingestError) {
+      console.warn("[api/search] catalogue ingest failed:", ingestError instanceof Error ? ingestError.message : ingestError);
+    }
 
     if (isDevelopment) {
       console.info(

@@ -15,3 +15,6 @@ pnpm-debug.log*
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+# Local discovery catalogue & photo cache (runtime data, may contain personal searches)
+.data/

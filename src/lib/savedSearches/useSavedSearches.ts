@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
   listSavedSearches,
   saveSearch,
@@ -12,47 +12,69 @@ import {
 
 export type { SavedSearch };
 
-// SSR-safe loader: returns [] when running on the server where localStorage
-// is unavailable. Used as a lazy initializer so no useEffect is needed.
-function loadFromStorage(): SavedSearch[] {
-  if (typeof window === "undefined") return [];
-  return listSavedSearches();
+// The storage layer reads/writes localStorage directly. This hook exposes it
+// through useSyncExternalStore so server render (no storage → []) and client
+// hydration agree, and every component using the hook stays in sync.
+const STORAGE_KEY = "tripwise_saved_searches";
+const EMPTY: SavedSearch[] = [];
+const listeners = new Set<() => void>();
+let cache: { raw: string | null; value: SavedSearch[] } | undefined;
+
+function readRaw(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function getSnapshot(): SavedSearch[] {
+  const raw = readRaw();
+  if (!cache || cache.raw !== raw) cache = { raw, value: listSavedSearches() };
+  return cache.value;
+}
+
+function getServerSnapshot(): SavedSearch[] {
+  return EMPTY;
+}
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function useSavedSearches() {
-  // Lazy initializer runs once on mount (client-only).
-  // Avoids the pattern of calling setState inside a useEffect.
-  const [searches, setSearches] = useState<SavedSearch[]>(loadFromStorage);
+  const searches = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const reload = useCallback(() => {
-    setSearches(loadFromStorage());
+  const reload = useCallback(() => notify(), []);
+
+  const save = useCallback((wish: string, title?: string): SavedSearch => {
+    const created = createSavedSearchFromWish(wish, title);
+    saveSearch(created);
+    notify();
+    return created;
   }, []);
 
-  const save = useCallback(
-    (wish: string, title?: string): SavedSearch => {
-      const created = createSavedSearchFromWish(wish, title);
-      saveSearch(created);
-      reload();
-      return created;
-    },
-    [reload],
-  );
+  const remove = useCallback((id: string): void => {
+    deleteSavedSearch(id);
+    notify();
+  }, []);
 
-  const remove = useCallback(
-    (id: string): void => {
-      deleteSavedSearch(id);
-      reload();
-    },
-    [reload],
-  );
-
-  const update = useCallback(
-    (id: string, patch: Partial<Omit<SavedSearch, "id">>): void => {
-      updateSavedSearch(id, patch);
-      reload();
-    },
-    [reload],
-  );
+  const update = useCallback((id: string, patch: Partial<Omit<SavedSearch, "id">>): void => {
+    updateSavedSearch(id, patch);
+    notify();
+  }, []);
 
   return { searches, save, remove, update, refresh: reload };
 }

@@ -20,6 +20,7 @@ const originLabels: Record<OriginAirport, string> = {
   BRQ: "Brno (BRQ)",
   OSR: "Ostrava (OSR)",
   PED: "Pardubice (PED)",
+  KTW: "Katovice (KTW)",
 };
 
 const baggageLabels = {

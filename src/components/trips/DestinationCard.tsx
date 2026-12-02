@@ -1,0 +1,106 @@
+"use client";
+
+import Link from "next/link";
+import type { DestinationPhoto } from "@/lib/destinations/photos";
+import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
+import type { CatalogueOffer } from "@/lib/discovery/types";
+import { useFavourites } from "@/lib/favourites/favourites";
+import { formatCzk, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
+import { CalendarIcon, HeartIcon, PlaneIcon, SunIcon } from "@/components/ui/icons";
+import { DestinationImage } from "./DestinationImage";
+
+/**
+ * "Karta výletu" from the approved design. Shared by the discovery homepage,
+ * search results, favourites and the flight tracker.
+ */
+export function DestinationCard({
+  offer,
+  photo,
+  now,
+  priority,
+  onFavouriteChange,
+}: {
+  offer: CatalogueOffer;
+  photo?: DestinationPhoto;
+  /** Reference time for "před X h" labels (ISO) — passed from the server to avoid hydration drift. */
+  now: string;
+  priority?: boolean;
+  onFavouriteChange?: (saved: boolean) => void;
+}) {
+  const { isFavourite, toggle } = useFavourites();
+  const saved = isFavourite(offer.id);
+  const nowDate = new Date(now);
+  const fresh = freshnessLabel(offer, nowDate);
+  const kind = priceKindOf(offer);
+  const temp = offer.weather?.maxTempC;
+  const href = `/vylet/${encodeURIComponent(offer.id)}`;
+  const aria = `${offer.city}, ${offer.country} — zpáteční letenka ${formatCzk(offer.priceCzk)}, ${formatShortRange(offer.departDate, offer.returnDate)}, otevřít detail výletu`;
+
+  return (
+    <article className="tw-card relative flex h-full flex-col overflow-hidden rounded-[22px] bg-white text-ink shadow-soft">
+      <Link href={href} aria-label={aria} className="absolute inset-0 z-[1] rounded-[22px]" />
+      <div className="relative aspect-[4/3] overflow-hidden bg-sand-dark">
+        <DestinationImage photo={photo} city={offer.city} code={offer.destinationCode} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 340px" priority={priority} className="tw-img" showLabel={false} />
+        <span
+          className={`absolute left-3.5 top-3.5 inline-flex max-w-[calc(100%-80px)] items-center gap-1.5 truncate rounded-full px-2.5 py-1.5 text-xs font-semibold ${
+            fresh.freshness === "stale" || fresh.freshness === "expired" ? "bg-sun-bg/95 text-sun-fg" : "bg-white/95 text-ink"
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 flex-none rounded-full ${kind === "verified" ? "bg-forest" : "bg-[#C08A1E]"}`} />
+          {PRICE_KIND_SHORT[kind]} · {fresh.label}
+        </span>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggle(offer, photo);
+            onFavouriteChange?.(!saved);
+          }}
+          aria-pressed={saved}
+          aria-label={saved ? `Odebrat ${offer.city} z oblíbených` : `Uložit ${offer.city} do oblíbených`}
+          className="absolute right-2 top-2 z-[2] grid h-11 w-11 place-items-center rounded-full border-0 bg-white/95 p-0 text-ink"
+        >
+          <HeartIcon filled={saved} size={20} />
+        </button>
+        {!photo && (
+          <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center font-display text-[30px] font-bold tracking-[-0.02em] text-white/90">{offer.city}</span>
+        )}
+        <div className="absolute bottom-3 left-3 rounded-[14px] bg-white px-3 pb-[9px] pt-2 shadow-pill">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted">Zpáteční letenka</div>
+          <div className="font-display text-[25px] font-bold leading-[1.1] tracking-[-0.01em]">{formatCzk(offer.priceCzk)}</div>
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="m-0 font-display text-[22px] font-bold leading-[1.15] tracking-[-0.01em]">{offer.city}</h3>
+            <div className="mt-0.5 text-sm text-muted">{offer.country}</div>
+          </div>
+          {temp !== undefined && (
+            <span
+              className="inline-flex flex-none items-center gap-[5px] rounded-full bg-sun-bg px-[9px] py-[5px] text-sm font-semibold text-sun-fg"
+              title={offer.weather?.confidence === "forecast" ? "Předpověď průměrné denní teploty" : "Průměrná denní teplota v tomto termínu (posledních několik let)"}
+            >
+              <SunIcon size={15} />
+              {temp} °C
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5 text-sm text-body">
+          <span className="flex items-center gap-2">
+            <PlaneIcon size={16} className="flex-none text-muted" />Z {originGenitive(offer.origin)} ({offer.origin}) · {offer.flight.airline}
+          </span>
+          <span className="flex items-center gap-2">
+            <CalendarIcon size={16} className="flex-none text-muted" />
+            {formatShortRange(offer.departDate, offer.returnDate)} · {nightsLabel(offer.nights)}
+          </span>
+        </div>
+        <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-line-soft pt-3">
+          <span className="text-[13px] text-muted">Odhad celého výletu</span>
+          <span className="text-base font-bold text-forest">{offer.totalTripEstimateCzk !== undefined ? `≈ ${formatCzk(offer.totalTripEstimateCzk)}` : "neznámý"}</span>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ACCOMMODATION_PRESETS, buildBookingLink, destinationKindFor, type AccommodationPresetId } from "@/lib/accommodation/booking";
+import type { DestinationPhoto } from "@/lib/destinations/photos";
+import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
+import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
+import type { CatalogueOffer } from "@/lib/discovery/types";
+import { useFavourites } from "@/lib/favourites/favourites";
+import { buildManualInstructions, resolveFlightLink } from "@/lib/flights/flightLink";
+import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
+import { usePreferences } from "@/lib/preferences/preferences";
+import { DestinationImage } from "@/components/trips/DestinationImage";
+import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
+import { AccommodationSection } from "./AccommodationSection";
+import { CostAside } from "./CostAside";
+import { FlightSection } from "./FlightSection";
+import { WeatherSection } from "./WeatherSection";
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-line bg-white px-4 py-3.5">
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className="mt-0.5 font-bold">{value}</div>
+    </div>
+  );
+}
+
+export function TripDetail({ offer, photo, now, notice }: { offer: CatalogueOffer; photo?: DestinationPhoto; now: string; notice?: string }) {
+  const nowDate = useMemo(() => new Date(now), [now]);
+  const { preferences } = usePreferences();
+  const { isFavourite, add, remove, items, setWatch } = useFavourites();
+  const [guestsOverride, setGuests] = useState<number | null>(null);
+  const [preset, setPreset] = useState<AccommodationPresetId>("value");
+  const [shareState, setShareState] = useState<string | null>(null);
+  const guests = guestsOverride ?? preferences.adults;
+
+  const saved = isFavourite(offer.id);
+  const watched = items.find((item) => item.id === offer.id)?.watch ?? false;
+  const fresh = freshnessLabel(offer, nowDate);
+  const kind = priceKindOf(offer);
+
+  const flightLink = resolveFlightLink(offer, guests);
+  const instructions = buildManualInstructions(offer, flightLink, guests);
+
+  // Check-in on the real arrival date (overnight flights arrive the next day).
+  const arrival = dateOf(offer.flight.outbound[offer.flight.outbound.length - 1]?.arrivalDateTime);
+  const checkIn = arrival && arrival > offer.departDate ? arrival : offer.departDate;
+  const checkOut = dateOf(offer.flight.inbound[0]?.departureDateTime) ?? offer.returnDate;
+  const arrivalNote = checkIn !== offer.departDate ? `Přílet je až ${formatDayShort(checkIn)}, proto ubytování hledáme od tohoto dne.` : undefined;
+  const bookingLink = buildBookingLink({ destination: offer.city, checkIn, checkOut, adults: guests, currency: "CZK" }, preset, destinationKindFor(offer.categories));
+  const breakdown = buildCostBreakdown(offer, preset, guests);
+  const styleName = ACCOMMODATION_PRESETS.find((p) => p.id === preset)?.name.toLowerCase() ?? "";
+
+  async function share() {
+    const url = window.location.href;
+    const title = `${offer.city} za ${formatCzk(offer.priceCzk)} · Tripwise`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareState("Odkaz zkopírován");
+    } catch {
+      setShareState(null);
+      return;
+    }
+    setTimeout(() => setShareState(null), 2200);
+  }
+
+  function toggleWatch() {
+    if (!saved) add(offer, { photo, watch: true });
+    else setWatch(offer.id, !watched);
+  }
+
+  return (
+    <main className="mx-auto max-w-site px-4 pb-20 pt-1 sm:px-6">
+      <Link href="/" className="inline-flex items-center gap-2 pb-3.5 pt-2.5 text-[15px] font-semibold text-forest no-underline">
+        <ArrowLeftIcon />
+        Zpět na objevování
+      </Link>
+
+      {notice && <div className="mb-4 rounded-[18px] bg-sun-bg px-5 py-4 text-[15px] font-medium text-sun-fg">{notice}</div>}
+
+      <section className="relative flex min-h-[420px] items-end overflow-hidden rounded-[28px] bg-night sm:min-h-[520px]">
+        <DestinationImage photo={photo} city={offer.city} code={offer.destinationCode} sizes="(max-width: 1328px) 100vw, 1328px" priority showLabel={false} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(12,20,16,0.05) 40%, rgba(12,20,16,0.66) 100%)" }} />
+        <div className="absolute right-[18px] top-[18px] z-[1] flex gap-2">
+          <button
+            type="button"
+            onClick={() => (saved ? remove(offer.id) : add(offer, { photo }))}
+            aria-pressed={saved}
+            className="tw-btn inline-flex min-h-11 items-center gap-2 rounded-full border-0 bg-white px-4 py-3 text-[15px] font-semibold text-ink"
+          >
+            <HeartIcon filled={saved} />
+            {saved ? "Uloženo" : "Uložit"}
+          </button>
+          <button type="button" onClick={share} aria-label="Sdílet výlet" className="tw-btn grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-ink">
+            <ShareIcon />
+          </button>
+          {shareState && (
+            <span role="status" className="absolute right-0 top-14 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">
+              {shareState}
+            </span>
+          )}
+        </div>
+        <div className="relative flex flex-col gap-3 p-[clamp(20px,4vw,48px)] pb-14 text-white sm:pb-16">
+          <span className="self-start rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-[13px] font-semibold backdrop-blur-sm">
+            {PRICE_KIND_SHORT[kind]} · zkontrolováno {formatRelative(offer.lastCheckedAt, nowDate)}
+            {fresh.freshness === "expired" ? " · nabídka vypršela" : fresh.freshness === "stale" ? " · dlouho neověřeno" : ""}
+          </span>
+          <h1 className="m-0 font-display text-[clamp(48px,7vw,92px)] font-bold leading-[0.95] tracking-[-0.035em]">{offer.city}</h1>
+          <p className="m-0 text-[clamp(16px,1.6vw,19px)] text-[#F1EFEA]">
+            {offer.country} · {formatLongRange(offer.departDate, offer.returnDate)} · {nightsLabel(offer.nights)} · {offer.flight.direct ? "přímý let" : "let s přestupem"} z{" "}
+            {originGenitive(offer.origin)}
+          </p>
+        </div>
+        {photo?.credit && (
+          <a href={photo.credit.sourceUrl} target="_blank" rel="noopener noreferrer" className="absolute bottom-3 right-4 z-[1] max-w-[60%] truncate text-[11px] text-white/80 hover:text-white">
+            Foto: {photo.credit.author} · {photo.credit.license} · Wikimedia Commons
+          </a>
+        )}
+      </section>
+
+      <section
+        aria-label="Cena a rezervace"
+        className="relative mx-0 -mt-9 flex flex-wrap items-center justify-between gap-5 rounded-[22px] bg-white px-6 py-5 shadow-float sm:mx-[clamp(12px,3vw,40px)]"
+      >
+        <div className="flex flex-wrap items-center gap-7">
+          <div>
+            <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os. · {kind === "verified" ? "ověřená cena" : "orientační cena"}</div>
+            <div className="font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em]">{formatCzk(offer.priceCzk)}</div>
+          </div>
+          <div className="hidden h-12 w-px bg-line sm:block" />
+          <div>
+            <div className="text-[13px] font-semibold text-muted">Celý výlet / os.</div>
+            <div className="font-display text-[28px] font-bold leading-[1.2] text-forest">≈ {formatCzk(breakdown.perPersonCzk)}</div>
+          </div>
+        </div>
+        <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
+          <a href={flightLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-forest px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
+            <PlaneSmallIcon />
+            {flightLink.tier === "exact" ? `Koupit letenku u ${flightLink.airlineName}` : `Letenka u ${flightLink.airlineName}`}
+          </a>
+          <a href={bookingLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-ink px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
+            <HomeIcon />
+            Ubytování na Booking.com
+          </a>
+        </div>
+      </section>
+
+      <div className="mt-12 flex flex-wrap items-start gap-10">
+        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-14">
+          <section aria-labelledby="intro-h">
+            <h2 id="intro-h" className="m-0 mb-3.5 font-display text-[30px] font-bold tracking-[-0.02em]">
+              Výlet v kostce
+            </h2>
+            <p className="m-0 max-w-[720px] text-[17px] leading-[1.65]">
+              {nightsLabel(offer.nights)} v destinaci {offer.city} ({offer.country}) s odletem z {originGenitive(offer.origin)}
+              {offer.airportNote ? ` — ${offer.airportNote}` : ""}. Letenku jsme našli za {formatCzk(offer.priceCzk)} na osobu
+              {offer.discoveredVia.includes("scan") ? " při automatickém objevování" : " při tvém hledání"}; celý výlet včetně ubytování vychází zhruba na {formatCzk(breakdown.perPersonCzk)}.
+            </p>
+            <div className="mt-6 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+              <Fact label="Let" value={offer.flight.direct ? `přímý, ${flightLink.airlineName}` : `s přestupem, ${flightLink.airlineName}`} />
+              <Fact label="Odlet" value={`${formatDayShort(offer.departDate)} v ${offer.flight.departureTime}`} />
+              <Fact label="Návrat" value={`${formatDayShort(offer.returnDate)} v ${offer.flight.returnTime}`} />
+              <Fact label="Letiště" value={`${originName(offer.origin)} → ${offer.destinationCode}`} />
+              <Fact label="Zdroj ceny" value={offer.source.provider === "ryanair-unofficial" ? "ceník Ryanair (neoficiální)" : offer.source.sourceName} />
+              <Fact label="Naposledy ověřeno" value={formatRelative(offer.lastCheckedAt, nowDate)} />
+            </div>
+          </section>
+
+          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} />
+
+          <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
+
+          <WeatherSection weather={offer.weather} nights={offer.nights} />
+        </div>
+
+        <CostAside
+          breakdown={breakdown}
+          nights={offer.nights}
+          styleName={styleName}
+          onGuests={setGuests}
+          flightUrl={flightLink.url}
+          flightLabel={flightLink.tier === "homepage" ? `Otevřít web ${flightLink.airlineName}` : "Koupit letenku u aerolinky"}
+          bookingUrl={bookingLink.url}
+        />
+      </div>
+    </main>
+  );
+}

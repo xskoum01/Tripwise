@@ -16,7 +16,16 @@ import { normalizeCurrency, postProcessResults } from "./postProcessResults";
 import { buildProviderLink } from "./providerLinks";
 import { scoreItinerary } from "./scoring";
 import { estimateTripTotalCost } from "@/lib/search/tripCost";
-import type { ItineraryOption, LinkType, ProviderRunStatus, ProviderSearchResult, SearchResponse, TravelSearchRequest } from "./types";
+import type {
+  ClearableConstraint,
+  ItineraryOption,
+  LinkType,
+  ProviderRunStatus,
+  ProviderSearchResult,
+  SearchResponse,
+  SearchTripsInput,
+  TravelSearchRequest,
+} from "./types";
 
 const providerTimeoutMs = 8000;
 
@@ -276,9 +285,60 @@ async function runAdapter(adapter: TravelSourceAdapter, request: TravelSearchReq
   }
 }
 
-export async function searchTrips(input: Partial<TravelSearchRequest> & { wish: string }): Promise<SearchResponse> {
+const CLEARED_LABELS: Record<ClearableConstraint, string> = {
+  budget: "Rozpočet jsme na tvé přání nepoužili.",
+  dates: "Termín jsme na tvé přání nechali otevřený (nejbližších 30 dní).",
+  length: "Délku pobytu jsme na tvé přání neomezili (2–14 nocí).",
+  destination: "Typ destinace jsme na tvé přání neomezili.",
+  origins: "Letiště odletu jsme na tvé přání nastavili na výchozí Prahu a Vídeň.",
+  weather: "Požadavek na počasí jsme na tvé přání vynechali.",
+  direct: "Povolili jsme i lety s přestupem.",
+};
+
+function clearConstraint(request: TravelSearchRequest, constraint: ClearableConstraint): TravelSearchRequest {
+  switch (constraint) {
+    case "budget":
+      return { ...request, maxBudget: undefined, budgetType: undefined };
+    case "dates":
+      return { ...request, dateFrom: undefined, dateTo: undefined, targetMonth: undefined, datePrecision: undefined, dateLabel: undefined };
+    case "length":
+      return { ...request, minNights: 2, maxNights: 14 };
+    case "destination":
+      return { ...request, destinationMode: "any" };
+    case "origins":
+      return { ...request, origins: ["PRG", "VIE"] };
+    case "weather":
+      return { ...request, minTemperatureC: undefined, weatherPreference: undefined };
+    case "direct":
+      return { ...request, directOnly: false };
+  }
+}
+
+/**
+ * Parses the wish and applies UI-level adjustments (cleared constraints and
+ * explicit overrides). Exported for reuse by the discovery scanner and tests.
+ */
+export function buildSearchRequest(input: SearchTripsInput): TravelSearchRequest {
+  const { overrides, cleared, ...base } = input;
+  let request = parseTravelWish(input.wish, base);
+  for (const constraint of cleared ?? []) {
+    request = clearConstraint(request, constraint);
+    request = { ...request, assumptions: [...(request.assumptions ?? []), CLEARED_LABELS[constraint]] };
+  }
+  if (overrides) {
+    const definedOverrides = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
+    request = { ...request, ...definedOverrides };
+    // Explicit dates replace whatever date phrase the wish contained.
+    if (definedOverrides.dateFrom || definedOverrides.dateTo) {
+      request = { ...request, dateLabel: undefined, targetMonth: undefined, datePrecision: undefined };
+    }
+  }
+  return request;
+}
+
+export async function searchTrips(input: SearchTripsInput): Promise<SearchResponse> {
   const env = getServerEnv();
-  const parsedRequest = parseTravelWish(input.wish, input);
+  const parsedRequest = buildSearchRequest(input);
   const adapterResults = await Promise.all(buildAdapters(env).map((adapter) => runAdapter(adapter, parsedRequest, env)));
   const providerWarnings = adapterResults.flatMap((result) => result.warnings.map((warning) => `${result.provider}: ${warning}`));
   const providerRunStatuses: ProviderRunStatus[] = adapterResults.map((result) => ({

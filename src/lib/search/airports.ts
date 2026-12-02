@@ -80,6 +80,16 @@ export const ORIGIN_AIRPORTS: AirportDefinition[] = [
     enabledByDefault: false,
     notes: "Velmi omezený výběr. Sezónní charterové lety (Egypt, Turecko).",
   },
+  {
+    code: "KTW",
+    city: "Katovice",
+    displayName: "Katovice (KTW)",
+    country: "Polsko",
+    priority: 7,
+    convenienceScore: 45,
+    enabledByDefault: false,
+    notes: "Ryanair a Wizz Air base. Dostupné hlavně z Ostravska a Moravskoslezského kraje.",
+  },
 ];
 
 export const AIRPORT_BY_CODE = new Map(ORIGIN_AIRPORTS.map((a) => [a.code, a]));
@@ -120,5 +130,11 @@ export const AIRPORT_COST_PROFILES: Record<string, AirportCostProfile> = {
     accessCostCzk: 700,
     accessTimeMinutes: 160,
     accessNote: "regionální alternativa",
+  },
+  KTW: {
+    airportCode: "KTW",
+    accessCostCzk: 800,
+    accessTimeMinutes: 180,
+    accessNote: "zahraniční letiště, často levné lety Ryanair a Wizz Air",
   },
 };
