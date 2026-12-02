@@ -157,22 +157,15 @@ export function TripDetail({ offer, photo, now, notice }: { offer: CatalogueOffe
             <h2 id="intro-h" className="m-0 mb-3.5 font-display text-[30px] font-bold tracking-[-0.02em]">
               Výlet v kostce
             </h2>
-            <p className="m-0 max-w-[720px] text-[17px] leading-[1.65]">
-              {nightsLabel(offer.nights)} v destinaci {offer.city} ({offer.country}) s odletem z {originGenitive(offer.origin)}
-              {offer.airportNote ? ` — ${offer.airportNote}` : ""}. Letenku jsme našli za {formatCzk(offer.priceCzk)} na osobu
-              {offer.discoveredVia.includes("scan") ? " při automatickém objevování" : " při tvém hledání"}; celý výlet včetně ubytování vychází zhruba na {formatCzk(breakdown.perPersonCzk)}.
-            </p>
-            <div className="mt-6 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
               <Fact label="Let" value={offer.flight.direct ? `přímý, ${flightLink.airlineName}` : `s přestupem, ${flightLink.airlineName}`} />
               <Fact label="Odlet" value={`${formatDayShort(offer.departDate)} v ${offer.flight.departureTime}`} />
               <Fact label="Návrat" value={`${formatDayShort(offer.returnDate)} v ${offer.flight.returnTime}`} />
-              <Fact label="Letiště" value={`${originName(offer.origin)} → ${offer.destinationCode}`} />
-              <Fact label="Zdroj ceny" value={offer.source.provider === "ryanair-unofficial" ? "ceník Ryanair (neoficiální)" : offer.source.sourceName} />
-              <Fact label="Naposledy ověřeno" value={formatRelative(offer.lastCheckedAt, nowDate)} />
+              <Fact label="Letiště" value={`${originName(offer.origin)} → ${offer.destinationCode}${offer.airportNote ? ` (${offer.airportNote})` : ""}`} />
             </div>
           </section>
 
-          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} />
+          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} />
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
 

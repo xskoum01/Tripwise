@@ -1,9 +1,10 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import { priceKindExplanation, priceKindOf } from "@/lib/discovery/presentation";
+import { priceKindOf } from "@/lib/discovery/presentation";
+import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
 import type { FlightLink, ManualSearchInstructions } from "@/lib/flights/flightLink";
 import { dateOf, formatDayShort, formatDuration, formatRelative, originName, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
-import { BellIcon, ChevronDownIcon, ExternalIcon, InfoIcon } from "@/components/ui/icons";
+import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { CopyButton } from "./CopyButton";
 
 type Leg = { kind: "Tam" | "Zpět"; date: string; dep?: string; arr?: string; from: string; to: string; duration?: string; numbers: string; stops: number };
@@ -33,6 +34,7 @@ export function FlightSection({
   now,
   watched,
   onToggleWatch,
+  adults,
 }: {
   offer: CatalogueOffer;
   link: FlightLink;
@@ -40,6 +42,7 @@ export function FlightSection({
   now: Date;
   watched: boolean;
   onToggleWatch: () => void;
+  adults: number;
 }) {
   const originLabel = `${originName(offer.origin)} (${offer.origin})`;
   const destLabel = `${offer.city} (${offer.destinationCode})`;
@@ -103,22 +106,30 @@ export function FlightSection({
             {watched ? "Cenu sledujeme" : "Hlídat cenu"}
           </button>
           <span className="text-[13px] text-muted">
-            Cena zjištěna {formatRelative(offer.lastCheckedAt, now)} a může se změnit. {link.note}
+            {kind === "verified" ? "Ověřená cena" : "Orientační cena"} zjištěná {formatRelative(offer.lastCheckedAt, now)} — před nákupem ji ověř.
           </span>
         </div>
       </div>
 
-      <div className={`mt-3 flex gap-3 rounded-[18px] px-5 py-4 text-[15px] leading-relaxed ${kind === "verified" ? "bg-forest-soft text-forest-dark" : "bg-sun-bg text-sun-fg"}`}>
-        <InfoIcon size={20} className="mt-0.5 flex-none" />
-        <p className="m-0">
-          <b>{kind === "verified" ? "Ověřená živá cena." : "Orientační cena, ne garantovaná nabídka."}</b> {priceKindExplanation(offer)}
-          {offer.originalPrice && ` Původní cena ${offer.originalPrice.amount.toLocaleString("cs-CZ")} ${offer.originalPrice.currency} přepočtena na CZK.`}
-        </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-white px-5 py-3.5">
+        <span className="mr-1 text-sm font-semibold text-body">Porovnat cenu jinde:</span>
+        {buildComparisonLinks({ origin: offer.origin, destination: offer.destinationCode, departDate: offer.departDate, returnDate: offer.returnDate, adults }).map((item) => (
+          <a
+            key={item.name}
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-ink"
+          >
+            {item.name}
+            <ExternalIcon size={13} />
+          </a>
+        ))}
       </div>
 
       <details className="mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
         <summary className="flex min-h-6 items-center justify-between gap-3 py-4 font-semibold">
-          {link.tier === "homepage" ? "Jak najít tento let ručně" : "Odkaz nefunguje? Najdi let ručně za minutu"}
+          {link.tier === "homepage" ? "Jak najít tento let ručně" : "Odkaz nefunguje? Návod na ruční hledání"}
           <ChevronDownIcon />
         </summary>
         <ol className="m-0 mb-4 flex flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-body">

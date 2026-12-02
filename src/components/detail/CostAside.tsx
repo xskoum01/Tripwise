@@ -68,10 +68,7 @@ export function CostAside({
       <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="tw-btn rounded-[14px] border-[1.5px] border-ink bg-white px-[18px] py-3.5 text-center text-base font-semibold text-ink no-underline">
         Najít ubytování na Booking.com
       </a>
-      <p className="m-0 text-[13px] leading-normal text-muted">
-        Tripwise nic neprodává. Odhad zahrnuje letenku, cestu na letiště, transfer a ubytování podle průměrných cen v destinaci — jídlo, vstupy a zavazadla navíc
-        započítané nejsou.
-      </p>
+      <p className="m-0 text-[13px] leading-normal text-muted">Hrubý odhad bez jídla a vstupů. Tripwise nic neprodává.</p>
     </aside>
   );
 }

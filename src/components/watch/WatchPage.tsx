@@ -7,6 +7,7 @@ import type { PhotoMap } from "@/lib/destinations/photos";
 import type { CatalogueOffer, ScanSummary } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { useCatalogueOffers } from "@/lib/favourites/useCatalogueOffers";
+import { groupByDestination, interestScore, isHighlightWorthy } from "@/lib/discovery/browse";
 import { formatCzk, formatDayShort, formatRelative, originName, pluralCz } from "@/lib/format/czech";
 import { useSavedSearches, type SavedSearch } from "@/lib/savedSearches/useSavedSearches";
 import { parseTravelWish } from "@/lib/search/parseTravelWish";
@@ -66,10 +67,11 @@ export function WatchPage() {
     return { fav, offer, live: Boolean(live), history, delta: offer.priceCzk - fav.priceAtSave };
   });
   const cheaper = rows.filter((row) => row.delta < 0).length;
-  const newOffers = (catalogue?.offers ?? [])
-    .filter((o) => now.getTime() - new Date(o.firstSeenAt).getTime() < 48 * 3600 * 1000)
-    .sort((a, b) => a.priceCzk - b.priceCzk)
-    .slice(0, 6);
+  const newOffers = groupByDestination(
+    (catalogue?.offers ?? [])
+      .filter((o) => now.getTime() - new Date(o.firstSeenAt).getTime() < 48 * 3600 * 1000 && isHighlightWorthy(o))
+      .sort((a, b) => interestScore(b) - interestScore(a)),
+  ).slice(0, 6);
 
   return (
     <main className="mx-auto max-w-site px-4 pb-24 pt-8 sm:px-6">
@@ -228,9 +230,9 @@ export function WatchPage() {
             <span className="text-sm text-muted">Automaticky obnovené nabídky z posledních 48 hodin</span>
           </div>
           <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
-            {newOffers.map((offer) => (
-              <div key={offer.id} className="min-w-0">
-                <DestinationCard offer={offer} photo={catalogue.photos[offer.destinationCode]} now={now.toISOString()} />
+            {newOffers.map((group) => (
+              <div key={group.key} className="min-w-0">
+                <DestinationCard offer={group.primary} otherDates={group.others} photo={catalogue.photos[group.primary.destinationCode]} now={now.toISOString()} />
               </div>
             ))}
           </div>

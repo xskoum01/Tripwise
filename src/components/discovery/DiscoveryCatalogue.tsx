@@ -9,6 +9,7 @@ import {
   DEFAULT_FILTERS,
   DURATION_OPTIONS,
   facetsOf,
+  groupByDestination,
   type BrowseFilters,
   type SortOrder,
 } from "@/lib/discovery/browse";
@@ -18,6 +19,7 @@ import { monthLabel, originName, pluralCz } from "@/lib/format/czech";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 
 const SORTS: Array<[SortOrder, string]> = [
+  ["recommended", "Doporučené"],
   ["new", "Nejnovější"],
   ["price", "Nejlevnější"],
   ["soon", "Nejdřív odlet"],
@@ -48,9 +50,14 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
   const nowDate = useMemo(() => new Date(now), [now]);
   const facets = useMemo(() => facetsOf(offers), [offers]);
   const visible = useMemo(() => applyFilters(offers, filters, nowDate), [offers, filters, nowDate]);
+  const groups = useMemo(() => groupByDestination(visible), [visible]);
   const set = <K extends keyof BrowseFilters>(key: K, value: BrowseFilters[K]) => setFilters((current) => ({ ...current, [key]: value }));
   const n = visible.length;
-  const countLabel = n === 0 ? "Žádný výlet neodpovídá filtrům" : `${n} ${pluralCz(n, "výlet", "výlety", "výletů")} · skutečné ceny z posledních kontrol`;
+  const d = groups.length;
+  const countLabel =
+    n === 0
+      ? "Žádný výlet neodpovídá filtrům"
+      : `${d} ${pluralCz(d, "destinace", "destinace", "destinací")} · ${n} ${pluralCz(n, "termín", "termíny", "termínů")} · skutečné ceny z posledních kontrol`;
 
   return (
     <section id="katalog" aria-labelledby="grid-h" className="mx-auto max-w-site scroll-mt-6 px-4 pt-20 sm:px-6">
@@ -61,7 +68,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
             Čerstvě objevené výlety
           </h2>
         </div>
-        <div role="group" aria-label="Řazení" className="flex gap-1 rounded-full bg-sand p-1">
+        <div role="group" aria-label="Řazení" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-sand p-1">
           {SORTS.map(([id, label]) => {
             const on = filters.sort === id;
             return (
@@ -70,7 +77,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
                 type="button"
                 aria-pressed={on}
                 onClick={() => set("sort", id)}
-                className={`min-h-10 rounded-full border-0 px-4 py-2.5 text-sm font-semibold text-ink ${on ? "bg-white shadow-[0_1px_3px_rgba(22,32,27,.15)]" : "bg-transparent"}`}
+                className={`min-h-10 flex-none rounded-full border-0 px-4 py-2.5 text-sm font-semibold text-ink ${on ? "bg-white shadow-[0_1px_3px_rgba(22,32,27,.15)]" : "bg-transparent"}`}
               >
                 {label}
               </button>
@@ -114,9 +121,9 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
 
       {n > 0 ? (
         <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
-          {visible.map((offer, index) => (
-            <div key={offer.id} className="min-w-0">
-              <DestinationCard offer={offer} photo={photos[offer.destinationCode]} now={now} priority={index < 4} />
+          {groups.map((group, index) => (
+            <div key={group.key} className="min-w-0">
+              <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} priority={index < 4} />
             </div>
           ))}
         </div>
