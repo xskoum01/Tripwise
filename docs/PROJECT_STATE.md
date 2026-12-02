@@ -2,90 +2,105 @@
 
 ## Goal
 
-Personal low-cost trip finder for CZ/SK/AT region. Natural language search (Czech) → ranked flight options with links to book or verify at source. Not a booking engine.
+Personal low-cost trip discovery for CZ/SK/AT/PL departures — *Objevuj výlety, ne jen letenky.*
+A visual catalogue of real flight deals turned into trips (weather, total budget,
+accommodation), plus a Czech natural-language search. Not a booking engine.
+
+## Pages (App Router)
+
+| Route | Purpose |
+|---|---|
+| `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", catalogue with category / airport / period / budget / length filters and sorting, manual refresh, empty state |
+| `/vylet/[id]` | Trip detail: photo hero, price action bar, flight legs, tiered flight link + copyable manual instructions, accommodation presets (Booking.com), weather, cost breakdown with travellers |
+| `/hledat` **Vyhledávač** | Intelligent search (existing engine) with parsed chips, budget-type flip, advanced filters, shared trip cards, alternatives, retry, saved searches, collapsed technical diagnostics (the original `TripResults` view) |
+| `/hlidac` **Hlídač letenek** | Watched trips with observed price history, saved searches with run history and batch re-run, newly discovered offers |
+| `/oblibene` **Oblíbené** | Favourite trips, price change since saved, compare up to 3 |
+| `/nastaveni` **Nastavení** | Default airports & travellers, catalogue status + refresh, provider status, photo licences, local data management |
 
 ## Architecture
 
 ```
 src/
-  app/
-    page.tsx                   — main UI (SearchPanel + TripResults)
-    api/search/route.ts        — POST /api/search → SearchResponse
-    api/providers/status/      — GET provider health
+  app/                         pages above + API routes
+    api/search                 POST → searchTrips (+ ingest real results into the catalogue)
+    api/discovery              GET catalogue snapshot (read-only, no provider calls)
+    api/discovery/scan         POST manual discovery scan (cooldown, lock, prod opt-in)
+    api/discovery/offers       GET offers by id (favourites / tracker)
+    api/destinations/photos    GET photos for airport codes (bounded lookups)
+    api/providers/status       GET provider configuration
   lib/
-    search/
-      parseTravelWish.ts       — NL → TravelSearchRequest (Czech parser)
-      searchService.ts         — orchestrates providers, scoring, post-processing
-      postProcessResults.ts    — dedup, dominated-offer removal, hard filtering
-      scoring.ts               — per-option score (price/comfort/timing/risk/dest)
-      adapters/                — one file per provider
-      types.ts                 — all shared types
-      tripCost.ts              — total trip cost estimator (flight + access + accommodation)
-      airports.ts              — AIRPORT_COST_PROFILES (single source of truth)
-      airlineLinks.ts          — airline search URL builders
-      airlineLinkValidation.ts — manual QA validation state
-      scoring.ts               — composite score + explanations
-    savedSearches/
-      storage.ts               — localStorage persistence
-      useSavedSearches.ts      — React hook
-      batchRunner.ts           — re-run saved searches
-    weather/
-      openMeteoService.ts      — Open-Meteo forecast + climate enrichment
-    config/env.ts              — server env flags
-    providers/status.ts        — provider status registry
-  components/
-    SearchPanel.tsx            — wish input + options
-    TripResults.tsx            — results table + diagnostics + QA panel
-    TripCard.tsx               — featured trip card (with budget type notes)
-    FilterSummary.tsx          — active filter pills (budget label reflects budgetType)
-    SavedSearches.tsx          — saved search list + batch rerun
-    AirlineQAPanel.tsx         — dev-only link QA workflow
-    BatchRunPanel.tsx          — batch rerun UI
+    search/                    EXISTING engine — parser, adapters, scoring, post-processing
+      searchService.ts         + buildSearchRequest(): `overrides` and `cleared` constraints
+      requestChips.ts          parsed request → removable UI chips
+      useTripSearch.ts         client hook for /api/search
+    discovery/
+      types.ts                 CatalogueOffer, ScanSummary, …
+      eligibility.ts           single gate: only real priced offers (no mock/sandbox/search-only)
+      offerId.ts               deterministic id = dedup key (origin, dest, dates, airline)
+      offerFactory.ts          ItineraryOption → CatalogueOffer, expiry
+      catalogue.ts             pure merge/dedup, price observations, freshness, pruning
+      repository.ts            CatalogueRepository (JSON file store)
+      scanProfiles.ts          origin groups × date windows × night ranges
+      scanner.ts               sequential scan via injected searchTrips, lock, cooldown, abort on failures
+      ingest.ts                user-search results → catalogue
+      queries.ts               read side for pages/APIs + scan availability
+      browse.ts                client filters, sorting, featured picks
+      costBreakdown.ts         per-person cost by accommodation style
+      presentation.ts          verified vs indicative price labels, freshness labels
+    destinations/              Czech display names, categories, coordinates, photos (+ Wikimedia resolver)
+    accommodation/booking.ts   Booking.com link builder (verified params only) + 3 presets
+    accommodation/provider.ts  AccommodationProvider interface (no provider connected)
+    flights/flightLink.ts      exact offer → prefilled airline search → homepage + manual instructions
+    favourites/                localStorage favourites with snapshots + watch flag
+    preferences/               localStorage preferences
+    storage/                   JsonFileStore (atomic writes, serialized updates), LocalStore
+    weather/openMeteoService   forecast ≤14 d; else 3-year ERA5 average; cached, rate-limited
+  components/                  site, trips (DestinationCard), discovery, detail, search, favourites, watch, settings
+                               + preserved diagnostics components (TripResults, AirlineQAPanel, BatchRunPanel, …)
 ```
+
+### Discovery catalogue
+
+- **Storage**: `.data/discovery-catalogue.json` (git-ignored) behind the `DocumentStore` interface.
+  Atomic writes; read-modify-write serialized in-process; scan lock persisted for multi-process safety.
+- **Scanner**: reuses `searchTrips` (all adapters, currency normalisation, weather, trip cost, scoring).
+  Default plan = 2 origin groups × 3 windows of 21 days = 6 searches, 1.5 s apart (~1 min).
+  Aborts after 2 consecutive failing profiles. 10-minute cooldown. Disabled in production builds unless
+  `ALLOW_DISCOVERY_SCAN_IN_PRODUCTION=true`.
+- **Dedup**: offer id from origin + destination + dates + airline. Verified sources are never downgraded.
+- **Freshness**: fresh < 12 h, aging < 36 h, stale afterwards; expires at `lastChecked + 72 h` or at the
+  departure day, whichever is first; expired offers are hidden and pruned after 14 days.
+- **Price observations**: every re-confirmation (scan or search) appends to `priceHistory` (max 40).
+- **Homepage** only reads the file — no provider searches on page views.
 
 ## Provider Types
 
 | Type | Examples | Notes |
 |------|----------|-------|
-| priced-official | Kiwi, Duffel (live), Skyscanner Live | Real prices, bookable |
-| priced-unofficial | ryanair-unofficial | Public endpoint, no guarantee |
+| priced-official | Kiwi, Duffel (live), Skyscanner Live | Real prices, bookable (skeletons until configured) |
+| priced-unofficial | ryanair-unofficial | Public endpoint, personal use, no guarantee — currently the only live priced source in local use |
 | search-only | airline-search-link | No price — search URL only |
-| test/sandbox | Duffel test mode | Synthetic data, never bookable |
-| weather/enrichment | open-meteo | Temperature + precipitation |
-| demo | mock | Dev/UI testing only |
+| test/sandbox | Duffel test mode | Never enters the catalogue |
+| weather/enrichment | open-meteo | Temperature, min temp, sunshine, rainy days |
+| demo | mock | Never enters the catalogue |
 
-## Important Env Flags
+## Budget Semantics
 
-| Flag | Purpose |
-|------|---------|
-| `KIWI_API_KEY` / `TEQUILA_API_KEY` | Kiwi/Tequila provider |
-| `SKYSCANNER_API_KEY` | Skyscanner live/indicative |
-| `DUFFEL_ACCESS_TOKEN` | Duffel (test if token is test mode) |
-| `ENABLE_RYANAIR_UNOFFICIAL_PROVIDER=true` | Opt-in to unofficial Ryanair endpoint |
-| `ENABLE_MOCK_PROVIDER=true` | Enable mock/demo data |
-| `ENABLE_AIRLINE_SEARCH_LINKS=true` | Enable search-only airline links |
-| `SHOW_DUFFEL_TEST_RESULTS=true` | Show sandbox results in main section |
-
-## Budget Semantics (as of June 2026)
-
-`TravelSearchRequest.budgetType`:
-- `"flight"` (default) — maxBudget applies to flight price only. Total trip estimate shown as informational.
-- `"total"` — maxBudget applies to totalTripEstimateCzk. Hard filter removes results where estimate > budget.
-- `"unknown"` — treated as `"flight"`.
-
-Parser rules (Czech NL):
-- "letenky/letenka/let do X" → `flight`
-- "výlet do X celkem / celkově / se vším" → `total`
-- plain "do X Kč" → `flight` (safe default)
+`TravelSearchRequest.budgetType`: `"flight"` (default) or `"total"` (applies to `totalTripEstimateCzk`).
+The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetType`.
 
 ## Current Limitations
 
-- Ryanair unofficial endpoint can be blocked or change without notice.
-- Duffel test mode returns synthetic data only — not real inventory.
-- Search-only results have no price; cannot be filtered by budget.
-- Trip cost estimates are rough (fixed accommodation rates, no dynamic pricing).
-- No booking or payment flow.
-- No automated link monitoring (manual QA only via AirlineQAPanel).
+- Catalogue persistence is a local JSON file — needs a writable file system and a single server
+  instance; serverless/multi-instance hosting needs another `DocumentStore` implementation.
+- No scheduled scans and no notifications: refresh is manual (MVP). Watching = price observations
+  recorded when a scan or search re-finds the same trip.
+- Ryanair unofficial fare finder returns only the cheapest few destinations per origin/window, so the
+  catalogue is biased towards Ryanair routes; prices are indicative.
+- Favourites, preferences and saved searches live in browser localStorage (per device).
+- Trip cost estimate excludes food/entries; accommodation is a rough per-destination average.
+- Booking.com parameters were verified manually on 2026-12-02 and can change.
+- Wikimedia rate limits mean photos fill in gradually over several scans.
 
 ## Safety Rules
 

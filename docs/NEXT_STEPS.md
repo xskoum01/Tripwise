@@ -1,5 +1,16 @@
 # Tripwise — Next Steps
 
+## After the discovery redesign (December 2026)
+
+- **Scheduled discovery**: call `POST /api/discovery/scan` from a cron/worker (keep the cooldown), then add notifications for watched trips.
+- **Hosted persistence**: implement `DocumentStore` on SQLite/Postgres/KV so the catalogue works on serverless or multi-instance hosting; move favourites server-side once there are accounts.
+- **Broader priced coverage**: official Kiwi/Skyscanner/Duffel-live credentials would add non-Ryanair routes and verified prices (paid services need approval).
+- **Photo licences**: confirm the origin/licence of the five design photos (`docs/ASSETS.md`); add curated photos for the most frequent destinations.
+- **Targeted re-checks**: re-verify watched routes directly (needs a provider that supports fixed destinations).
+- **Tests**: add a unit test runner for `lib/discovery/*`, `lib/accommodation/booking.ts` and `lib/flights/flightLink.ts`.
+- **Booking.com params**: re-verify periodically (last check 2026-12-02).
+
+
 ## P0 — Immediate / Blocking
 
 ### QA: Test airline search links

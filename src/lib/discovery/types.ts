@@ -1,0 +1,129 @@
+import type { DestinationCategory } from "@/lib/destinations/profiles";
+import type {
+  AvailabilityStatus,
+  FlightSegment,
+  LinkType,
+  OriginAirport,
+  PriceStatus,
+  ProviderName,
+  SourceConfidence,
+  WeatherConfidence,
+} from "@/lib/search/types";
+import type { TripCostEstimate } from "@/lib/search/tripCost";
+
+/** How an offer entered the catalogue. */
+export type DiscoverySource = "scan" | "search";
+
+/** One observed price of an offer (scan or user search). */
+export type PriceObservation = {
+  at: string; // ISO 8601
+  priceCzk: number;
+  source: DiscoverySource;
+};
+
+export type OfferWeather = {
+  maxTempC?: number;
+  minTempC?: number;
+  precipitationMmPerDay?: number;
+  sunshineHoursPerDay?: number;
+  rainyDays?: number;
+  confidence: WeatherConfidence;
+  sampleYears?: number;
+};
+
+export type OfferFlight = {
+  airline: string;
+  direct: boolean;
+  outbound: FlightSegment[];
+  inbound: FlightSegment[];
+  departureTime: string;
+  returnTime: string;
+  baggageIncluded?: string[];
+};
+
+export type OfferSource = {
+  provider: ProviderName;
+  sourceName: string;
+  sourceConfidence?: SourceConfidence;
+  availabilityStatus: AvailabilityStatus;
+  priceStatus: PriceStatus;
+  /** Best link the provider gave us (exact offer, search page or homepage). */
+  url: string;
+  linkType: LinkType;
+  linkNote?: string;
+  availabilityNote?: string;
+  warnings: string[];
+};
+
+/**
+ * A real, priced round trip stored in the discovery catalogue.
+ * Never created from mock, sandbox or search-only results.
+ */
+export type CatalogueOffer = {
+  id: string;
+  origin: OriginAirport;
+  originCity: string;
+  destinationCode: string;
+  city: string;
+  country: string;
+  categories: DestinationCategory[];
+  airportNote?: string;
+  departDate: string; // YYYY-MM-DD
+  returnDate: string; // YYYY-MM-DD
+  nights: number;
+  priceCzk: number;
+  originalPrice?: { amount: number; currency: string };
+  totalTripEstimateCzk?: number;
+  costEstimate?: TripCostEstimate;
+  weather?: OfferWeather;
+  flight: OfferFlight;
+  source: OfferSource;
+  discoveredVia: DiscoverySource[];
+  firstSeenAt: string;
+  lastCheckedAt: string;
+  /** Hard expiry: after this moment the offer is hidden from discovery. */
+  expiresAt: string;
+  priceHistory: PriceObservation[];
+};
+
+export type ScanProfile = {
+  id: string;
+  label: string;
+  origins: OriginAirport[];
+  dateFrom: string;
+  dateTo: string;
+  minNights: number;
+  maxNights: number;
+};
+
+export type ScanProfileResult = {
+  profileId: string;
+  label: string;
+  status: "ok" | "partial" | "failed" | "skipped";
+  realOffers: number;
+  message?: string;
+  providerStatuses: Array<{ provider: ProviderName; status: string; resultCount: number }>;
+};
+
+export type ScanSummary = {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  status: "ok" | "partial" | "failed";
+  profiles: ScanProfileResult[];
+  added: number;
+  updated: number;
+  expired: number;
+  pruned: number;
+  activeAfterScan: number;
+  message?: string;
+};
+
+export type CatalogueState = {
+  version: 1;
+  offers: CatalogueOffer[];
+  lastScan?: ScanSummary;
+  scanLock?: { startedAt: string };
+};
+
+export type OfferFreshness = "fresh" | "aging" | "stale" | "expired";

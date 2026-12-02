@@ -1,9 +1,51 @@
-import { SearchPanel } from "@/components/SearchPanel";
+import { DiscoveryCatalogue } from "@/components/discovery/DiscoveryCatalogue";
+import { DiscoveryHero } from "@/components/discovery/DiscoveryHero";
+import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
+import { EmptyCatalogue, HowItWorks, WatchCta } from "@/components/discovery/HomeSections";
+import { RecentStrip } from "@/components/discovery/RecentStrip";
+import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
+import { pickFeatured } from "@/lib/discovery/browse";
+import { getCatalogueSnapshot } from "@/lib/discovery/queries";
+import { formatRelative, pluralCz } from "@/lib/format/czech";
 
-export default function Home() {
+// The page reads the stored catalogue on every request (cheap file read).
+// It never triggers provider searches — refreshing is a separate, explicit action.
+export const dynamic = "force-dynamic";
+
+export default async function DiscoverPage() {
+  const snapshot = await getCatalogueSnapshot();
+  const now = new Date(snapshot.generatedAt);
+  const { offers, photos, lastScan, scanAvailability } = snapshot;
+  const airports = new Set(offers.map((offer) => offer.origin)).size;
+  const lastCheck = offers.reduce<string | undefined>((latest, offer) => (!latest || offer.lastCheckedAt > latest ? offer.lastCheckedAt : latest), undefined);
+  const updatedLabel = lastCheck ? `Poslední kontrola ${formatRelative(lastCheck, now)}` : "Zatím bez kontroly";
+
+  const eyebrow =
+    offers.length > 0
+      ? `V katalogu je ${offers.length} ${pluralCz(offers.length, "aktuální nabídka", "aktuální nabídky", "aktuálních nabídek")} z ${airports} ${pluralCz(airports, "letiště", "letišť", "letišť")}`
+      : "Katalog čeká na první objevování";
+
   return (
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-      <SearchPanel />
+    <main>
+      <DiscoveryHero eyebrow={eyebrow} />
+      {offers.length === 0 ? (
+        <EmptyCatalogue allowed={scanAvailability.allowed} disabledReason={scanAvailability.reason} running={snapshot.scanRunning} />
+      ) : (
+        <>
+          <RecentStrip offers={offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
+          <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
+          <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} />
+          <div className="mx-auto mt-8 flex max-w-site flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+            <p className="m-0 max-w-xl text-sm text-muted">
+              Katalog obsahuje skutečné ceny z automatického objevování i z tvých hledání. Nabídky, které jsme delší dobu znovu neověřili, se automaticky skryjí.
+              {lastScan && ` Poslední objevování ${formatRelative(lastScan.finishedAt, now)}.`}
+            </p>
+            <RefreshCatalogueButton allowed={scanAvailability.allowed} disabledReason={scanAvailability.reason} running={snapshot.scanRunning} />
+          </div>
+        </>
+      )}
+      <HowItWorks />
+      <WatchCta />
     </main>
   );
 }

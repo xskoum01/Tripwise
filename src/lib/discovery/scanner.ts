@@ -1,0 +1,191 @@
+import type { SearchResponse, SearchTripsInput } from "@/lib/search/types";
+import { activeOffers, mergeItineraries, pruneExpired } from "./catalogue";
+import type { DiscoveryConfig } from "./config";
+import { realItinerariesFromResponse } from "./eligibility";
+import type { CatalogueRepository } from "./repository";
+import { buildScanProfiles } from "./scanProfiles";
+import type { CatalogueState, ScanProfile, ScanProfileResult, ScanSummary } from "./types";
+
+export class ScanInProgressError extends Error {
+  constructor() {
+    super("Objevování už právě probíhá.");
+  }
+}
+
+export class ScanTooSoonError extends Error {
+  constructor(public readonly retryAfterSeconds: number) {
+    super(`Katalog byl obnoven před chvílí. Další obnovení bude možné za ${Math.ceil(retryAfterSeconds / 60)} min.`);
+  }
+}
+
+export type ScannerDependencies = {
+  repository: CatalogueRepository;
+  /** The existing search engine (`searchTrips`) — injected for testability. */
+  search: (input: SearchTripsInput) => Promise<SearchResponse>;
+  /** Optional post-processing for new destinations (e.g. photo resolution). */
+  onDestinations?: (codes: string[]) => Promise<void>;
+  config: DiscoveryConfig;
+  now?: () => Date;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Converts a scan profile into an input for the existing search engine. */
+export function scanProfileToSearchInput(profile: ScanProfile, config: DiscoveryConfig): SearchTripsInput {
+  return {
+    wish: "",
+    cleared: ["budget"],
+    overrides: {
+      origins: profile.origins,
+      dateFrom: profile.dateFrom,
+      dateTo: profile.dateTo,
+      minNights: profile.minNights,
+      maxNights: profile.maxNights,
+      destinationMode: "any",
+      directOnly: false,
+      weekendOnly: false,
+      avoidEarlyFlights: false,
+      intent: "value",
+      maxDestinationsPerOrigin: config.destinationsPerOrigin,
+      assumptions: [],
+    },
+  };
+}
+
+function profileStatus(response: SearchResponse, realOffers: number): ScanProfileResult["status"] {
+  const priced = response.providerRunStatuses.filter((run) => run.provider !== "airline-search-link" && run.provider !== "ryanair-deeplink");
+  const active = priced.filter((run) => run.status !== "skipped");
+  if (active.length === 0) return "skipped";
+  const failing = active.filter((run) => run.status === "error" || run.status === "timeout");
+  if (failing.length === active.length && realOffers === 0) return "failed";
+  if (failing.length > 0) return "partial";
+  return "ok";
+}
+
+let inProcessScan: Promise<ScanSummary> | undefined;
+
+/**
+ * Runs one discovery scan: every scan profile is searched sequentially with the
+ * existing search engine, real priced offers are merged into the catalogue
+ * (deduplicated), stale offers expire and very old ones are pruned.
+ */
+export function runDiscoveryScan(deps: ScannerDependencies): Promise<ScanSummary> {
+  if (inProcessScan) return Promise.reject(new ScanInProgressError());
+  inProcessScan = executeScan(deps).finally(() => {
+    inProcessScan = undefined;
+  });
+  return inProcessScan;
+}
+
+export function isScanRunningInProcess(): boolean {
+  return inProcessScan !== undefined;
+}
+
+async function executeScan({ repository, search, onDestinations, config, now = () => new Date(), sleep = defaultSleep }: ScannerDependencies): Promise<ScanSummary> {
+  const startedAt = now();
+
+  // Acquire the persistent lock (protects against parallel processes, e.g. two dev servers).
+  await repository.update((state) => {
+    const lockAge = state.scanLock ? startedAt.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
+    if (lockAge < config.staleLockMinutes * 60000) throw new ScanInProgressError();
+    if (state.lastScan) {
+      const sinceLast = startedAt.getTime() - new Date(state.lastScan.finishedAt).getTime();
+      const cooldown = config.minScanIntervalMinutes * 60000;
+      if (sinceLast < cooldown) throw new ScanTooSoonError((cooldown - sinceLast) / 1000);
+    }
+    return { ...state, scanLock: { startedAt: startedAt.toISOString() } };
+  });
+
+  const profiles = buildScanProfiles(config, startedAt);
+  const results: ScanProfileResult[] = [];
+  let added = 0;
+  let updated = 0;
+  let consecutiveFailures = 0;
+  let aborted: string | undefined;
+  const destinationCodes = new Set<string>();
+  const previouslyActive = new Set(activeOffers(await repository.read(), startedAt).map((offer) => offer.id));
+
+  try {
+    for (const [index, profile] of profiles.entries()) {
+      if (aborted) {
+        results.push({ profileId: profile.id, label: profile.label, status: "skipped", realOffers: 0, message: aborted, providerStatuses: [] });
+        continue;
+      }
+      if (index > 0) await sleep(config.delayBetweenProfilesMs);
+
+      try {
+        const response = await search(scanProfileToSearchInput(profile, config));
+        const real = realItinerariesFromResponse(response);
+        real.forEach((trip) => destinationCodes.add(trip.destinationAirportCode));
+        const status = profileStatus(response, real.length);
+
+        await repository.update((state) => {
+          const result = mergeItineraries(state, real, { now: now(), source: "scan", ttlHours: config.offerTtlHours });
+          added += result.added;
+          updated += result.updated;
+          return result.state;
+        });
+
+        results.push({
+          profileId: profile.id,
+          label: profile.label,
+          status,
+          realOffers: real.length,
+          providerStatuses: response.providerRunStatuses.map((run) => ({ provider: run.provider, status: run.status, resultCount: run.resultCount })),
+          message: status === "skipped" ? "Žádný cenový zdroj není zapnutý." : undefined,
+        });
+
+        consecutiveFailures = status === "failed" ? consecutiveFailures + 1 : 0;
+        if (status === "skipped") aborted = "Není zapnutý žádný zdroj s cenami letenek.";
+      } catch (error) {
+        consecutiveFailures += 1;
+        results.push({
+          profileId: profile.id,
+          label: profile.label,
+          status: "failed",
+          realOffers: 0,
+          message: error instanceof Error ? error.message : "Neznámá chyba",
+          providerStatuses: [],
+        });
+      }
+
+      if (consecutiveFailures >= config.maxConsecutiveFailures) {
+        aborted = "Zdroje opakovaně neodpovídají — objevování jsme přerušili, abychom je nezahlcovali.";
+      }
+    }
+
+    if (onDestinations && destinationCodes.size > 0) {
+      try {
+        await onDestinations([...destinationCodes]);
+      } catch {
+        // Photo resolution is best-effort and must never fail the scan.
+      }
+    }
+  } finally {
+    const finishedAt = now();
+    await repository.update((state): CatalogueState => {
+      const pruned = pruneExpired(state, finishedAt, config.pruneAfterDays, previouslyActive);
+      const okProfiles = results.filter((r) => r.status === "ok").length;
+      const failedProfiles = results.filter((r) => r.status === "failed" || r.status === "skipped").length;
+      const summary: ScanSummary = {
+        id: `scan-${startedAt.getTime()}`,
+        startedAt: startedAt.toISOString(),
+        finishedAt: finishedAt.toISOString(),
+        status: okProfiles === results.length && results.length > 0 ? "ok" : failedProfiles === results.length ? "failed" : "partial",
+        profiles: results,
+        added,
+        updated,
+        expired: pruned.expired,
+        pruned: pruned.pruned,
+        activeAfterScan: activeOffers(pruned.state, finishedAt).length,
+        message: aborted,
+      };
+      return { ...pruned.state, lastScan: summary, scanLock: undefined };
+    });
+  }
+
+  const final = await repository.read();
+  if (!final.lastScan) throw new Error("Scan summary missing");
+  return final.lastScan;
+}

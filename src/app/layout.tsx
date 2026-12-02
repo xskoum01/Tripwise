@@ -1,19 +1,32 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import "./globals.css";
 
+// Both families are licensed under the SIL Open Font License 1.1.
+const inter = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700", "800"], variable: "--font-bricolage", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "Tripwise",
-  description: "Najdi nejlepší výlet, ne jen nejlevnější letenku.",
+  title: { default: "Tripwise — Objevuj výlety, ne jen letenky", template: "%s · Tripwise" },
+  description: "Levné lety z Prahy, Brna, Pardubic, Vídně i Katovic poskládané do hotových výletů — s počasím, odhadem rozpočtu a ubytováním.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#F6F2EA",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="cs">
-      <body>{children}</body>
+    <html lang="cs" className={`${inter.variable} ${bricolage.variable}`}>
+      <body className="min-h-screen bg-canvas font-sans text-ink">
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }
