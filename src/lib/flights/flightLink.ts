@@ -1,7 +1,8 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatDayWithYear } from "@/lib/format/czech";
-import { buildAirlineVerificationLink, extractIataFromFlightNumber } from "@/lib/search/airlineLinks";
-import { AIRLINE_BY_IATA, AIRLINES, type AirlineDefinition } from "@/lib/search/airlines";
+import { buildAirlineVerificationLink } from "@/lib/search/airlineLinks";
+import type { AirlineDefinition } from "@/lib/search/airlines";
+import { airlineByName, directionCarrier } from "./carriers";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { originName } from "@/lib/format/czech";
 
@@ -25,19 +26,25 @@ export type FlightLink = {
   airlineWebsite?: string;
 };
 
-function findAirline(offer: CatalogueOffer): AirlineDefinition | undefined {
-  const flightNumber = offer.flight.outbound[0]?.flightNumber;
-  const iata = extractIataFromFlightNumber(flightNumber);
-  if (iata) {
-    const byIata = AIRLINE_BY_IATA.get(iata);
-    if (byIata) return byIata;
+/**
+ * The one airline that sells the whole round trip, judged from every segment
+ * (both directions). Undefined when the segments involve several airlines or
+ * lack airline data — then no airline may stand for the whole itinerary.
+ * Without any segments (price-only offers) the provider's airline name is used,
+ * but only when it names a single airline.
+ */
+export function itineraryAirline(offer: CatalogueOffer): AirlineDefinition | undefined {
+  const segments = [...offer.flight.outbound, ...offer.flight.inbound];
+  if (segments.length > 0) {
+    const carrier = directionCarrier(segments);
+    return carrier.kind === "single" ? carrier.carrier.marketing : undefined;
   }
-  const name = offer.flight.airline.toLowerCase();
-  return AIRLINES.find((airline) => name.includes(airline.name.toLowerCase()) || airline.name.toLowerCase().includes(name));
+  if (/,|\+|\sand\s|\sa\s/.test(offer.flight.airline)) return undefined;
+  return airlineByName(offer.flight.airline);
 }
 
 export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink {
-  const airline = findAirline(offer);
+  const airline = itineraryAirline(offer);
   const airlineName = airline?.name ?? offer.flight.airline;
 
   if (offer.source.linkType === "exact" && offer.source.availabilityStatus === "verified" && offer.source.url) {
@@ -74,7 +81,9 @@ export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink
     }
   }
 
-  if (offer.source.linkType === "search" && offer.source.url) {
+  // A provider search page — Google Flights links are labelled as Google Flights,
+  // never as the airline (the itinerary may involve several airlines).
+  if (offer.source.linkType === "search" && offer.source.url && !isGoogleFlightsUrl(offer.source.url)) {
     return {
       tier: "search",
       url: offer.source.url,
@@ -86,8 +95,8 @@ export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink
   }
 
   // 3) Google Flights search: the exact search link Google returned, else a pre-filled one.
-  const googleLink = offer.source.links?.googleFlights ?? googleFlightsSearchUrl(offer, adults);
-  if (!airline?.websiteUrl || offer.flight.airline.includes(" and ") || offer.flight.airline.includes(" + ")) {
+  const googleLink = googleFlightsRoundTripUrl(offer, adults);
+  if (!airline?.websiteUrl) {
     return {
       tier: "google",
       url: googleLink,
@@ -109,14 +118,41 @@ export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink
   };
 }
 
-function googleFlightsSearchUrl(offer: CatalogueOffer, adults: number): string {
-  const q = `Flights from ${offer.origin} to ${offer.destinationCode} on ${offer.departDate} through ${offer.returnDate}${adults > 1 ? ` for ${adults} adults` : ""}`;
+function isGoogleFlightsUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const { hostname, pathname } = new URL(url);
+    return /(^|\.)google\.[a-z.]+$/.test(hostname) && pathname.startsWith("/travel/");
+  } catch {
+    return false;
+  }
+}
+
+function googleFlightsQueryUrl(q: string): string {
   return `https://www.google.com/travel/flights?${new URLSearchParams({ q, hl: "cs", curr: "CZK" }).toString()}`;
+}
+
+const forAdults = (adults: number) => (adults > 1 ? ` for ${adults} adults` : "");
+
+/**
+ * Google Flights for the whole round trip. The exact link Google returned
+ * (it pins the selected flights) is for one passenger, so another passenger
+ * count gets a pre-filled search instead.
+ */
+export function googleFlightsRoundTripUrl(offer: CatalogueOffer, adults = 1): string {
+  const exact = offer.source.links?.googleFlights;
+  if (exact && adults === 1) return exact;
+  return googleFlightsQueryUrl(`Flights from ${offer.origin} to ${offer.destinationCode} on ${offer.departDate} through ${offer.returnDate}${forAdults(adults)}`);
+}
+
+/** Google Flights one-way search for a single direction. */
+export function googleFlightsOneWayUrl(from: string, to: string, date: string, adults = 1): string {
+  return googleFlightsQueryUrl(`One way flights from ${from} to ${to} on ${date}${forAdults(adults)}`);
 }
 
 /** Airline website for the fallback — pre-filled search when the airline supports it, else its homepage. */
 export function airlineWebsiteLink(offer: CatalogueOffer, adults = 1): { url: string; label: string; prefilled: boolean } | undefined {
-  const airline = findAirline(offer);
+  const airline = itineraryAirline(offer);
   if (!airline) return undefined;
   if (airline.supportsSearchLink) {
     const link = buildAirlineVerificationLink({

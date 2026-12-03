@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CostBreakdown } from "@/lib/discovery/costBreakdown";
 import { formatCzk, nightsLabel, pluralCz } from "@/lib/format/czech";
 
@@ -6,16 +7,15 @@ export function CostAside({
   nights,
   styleName,
   onGuests,
-  flightUrl,
-  flightLabel,
+  flightAction,
   bookingUrl,
 }: {
   breakdown: CostBreakdown;
   nights: number;
   styleName: string;
   onGuests: (guests: number) => void;
-  flightUrl: string;
-  flightLabel: string;
+  /** The flight booking action (a link, or a menu for split tickets). */
+  flightAction: ReactNode;
   bookingUrl: string;
 }) {
   const g = breakdown.guests;
@@ -62,9 +62,7 @@ export function CostAside({
         <span className="font-display text-[30px] font-bold text-forest">≈ {formatCzk(breakdown.perPersonCzk)}</span>
       </div>
       <p className="-mt-2 m-0 text-right text-sm text-muted">{g > 1 ? `pro ${g} ${pluralCz(g, "osobu", "osoby", "osob")} ≈ ${formatCzk(breakdown.groupCzk)}` : "pro 1 osobu"}</p>
-      <a href={flightUrl} target="_blank" rel="noopener noreferrer" className="tw-btn rounded-[14px] bg-forest px-[18px] py-[15px] text-center text-base font-semibold text-white no-underline hover:text-white">
-        {flightLabel}
-      </a>
+      {flightAction}
       <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="tw-btn rounded-[14px] border-[1.5px] border-ink bg-white px-[18px] py-3.5 text-center text-base font-semibold text-ink no-underline">
         Najít ubytování na Booking.com
       </a>
