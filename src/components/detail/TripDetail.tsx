@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ACCOMMODATION_PRESETS, buildBookingLink, destinationKindFor, type AccommodationPresetId } from "@/lib/accommodation/booking";
 import type { DestinationPhoto } from "@/lib/destinations/photos";
 import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
@@ -9,27 +9,18 @@ import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/p
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { buildManualInstructions, flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
-import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
+import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
 import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
 import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
-import { DateOptions } from "./DateOptions";
+import { DateSelector, tripHref } from "./DateSelector";
 import { FlightSection } from "./FlightSection";
 import { WeatherSection } from "./WeatherSection";
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-line bg-white px-4 py-3.5">
-      <div className="text-[13px] text-muted">{label}</div>
-      <div className="mt-0.5 font-bold">{value}</div>
-    </div>
-  );
-}
-
 export function TripDetail({
-  offer,
+  offer: pageOffer,
   photo,
   now,
   notice,
@@ -45,10 +36,39 @@ export function TripDetail({
   dates?: CatalogueOffer[];
 }) {
   const nowDate = useMemo(() => new Date(now), [now]);
-  // Client-side navigation scrolls to the page segment and hides the site header — start at the top.
+
+  // "Vyber si termín" switches the shown date on the client (catalogue data, no
+  // API call) and keeps the URL as a deep link to that date. A new offer from
+  // the server (navigation, price refresh) becomes the selection again.
+  const [selection, setSelection] = useState({ pageId: pageOffer.id, id: pageOffer.id });
+  if (selection.pageId !== pageOffer.id) setSelection({ pageId: pageOffer.id, id: pageOffer.id });
+  const selectedId = selection.pageId === pageOffer.id ? selection.id : pageOffer.id;
+  const offer = selectedId === pageOffer.id ? pageOffer : (dates.find((d) => d.id === selectedId) ?? pageOffer);
+
+  const shownId = useRef<string | null>(null);
+  function selectDate(next: CatalogueOffer) {
+    shownId.current = next.id;
+    setSelection({ pageId: pageOffer.id, id: next.id });
+  }
+
+  // Keep the address bar (deep link) and tab title on the selected date. The
+  // router's own state is kept as is on purpose: syncing it would remount the
+  // page on the next router.refresh() (price refresh) and lose guests, the
+  // accommodation style and the refresh message. Re-applied after every render
+  // because router.refresh() restores the router's URL.
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [offer.id]);
+    const href = tripHref(offer.id);
+    if (window.location.pathname === href) return;
+    window.history.replaceState(window.history.state, "", href);
+    document.title = `${offer.city}, ${formatShortRange(offer.departDate, offer.returnDate)} · Tripwise`;
+  });
+
+  // Client-side navigation scrolls to the page segment and hides the site header — start at the top.
+  // Not when the server merely catches up with a date the user picked here.
+  useEffect(() => {
+    if (shownId.current !== pageOffer.id) window.scrollTo({ top: 0 });
+    shownId.current = pageOffer.id;
+  }, [pageOffer.id]);
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
   const [guestsOverride, setGuests] = useState<number | null>(null);
@@ -173,19 +193,7 @@ export function TripDetail({
 
       <div className="mt-12 flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-14">
-          <DateOptions city={offer.city} dates={dates} currentId={offer.id} adults={guests} now={nowDate} />
-
-          <section aria-labelledby="intro-h">
-            <h2 id="intro-h" className="m-0 mb-3.5 font-display text-[30px] font-bold tracking-[-0.02em]">
-              Výlet v kostce
-            </h2>
-            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
-              <Fact label="Let" value={offer.flight.direct ? `přímý, ${flightLink.airlineName}` : `s přestupem, ${flightLink.airlineName}`} />
-              <Fact label="Odlet" value={`${formatDayShort(offer.departDate)}${offer.flight.departureTime ? ` v ${offer.flight.departureTime}` : ""}`} />
-              <Fact label="Návrat" value={`${formatDayShort(offer.returnDate)}${offer.flight.returnTime ? ` v ${offer.flight.returnTime}` : ""}`} />
-              <Fact label="Letiště" value={`${originName(offer.origin)} → ${offer.destinationCode}${offer.airportNote ? ` (${offer.airportNote})` : ""}`} />
-            </div>
-          </section>
+          <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
 
           <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} liveRefresh={liveRefresh} />
 
