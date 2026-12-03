@@ -9,9 +9,9 @@ import { originName } from "@/lib/format/czech";
  * Chooses the best available flight link for an offer:
  *   1. exact    — a valid offer link from a verified provider (bookable offer)
  *   2. search   — airline search pre-filled with route, dates and passengers
- *   3. homepage — official airline website + manual search instructions
- * Manual instructions are always produced so the user can recover when a
- * link stops working.
+ *   3. homepage — official airline website
+ * buildFlightFallback() always gives the flight facts so the user can recover
+ * when a link stops working.
  */
 
 export type FlightLinkTier = "exact" | "search" | "google" | "homepage";
@@ -25,11 +25,6 @@ export type FlightLink = {
   airlineWebsite?: string;
 };
 
-export type ManualSearchInstructions = {
-  steps: string[];
-  copyText: string;
-};
-
 function findAirline(offer: CatalogueOffer): AirlineDefinition | undefined {
   const flightNumber = offer.flight.outbound[0]?.flightNumber;
   const iata = extractIataFromFlightNumber(flightNumber);
@@ -39,15 +34,6 @@ function findAirline(offer: CatalogueOffer): AirlineDefinition | undefined {
   }
   const name = offer.flight.airline.toLowerCase();
   return AIRLINES.find((airline) => name.includes(airline.name.toLowerCase()) || airline.name.toLowerCase().includes(name));
-}
-
-function websiteHost(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return undefined;
-  }
 }
 
 export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink {
@@ -117,7 +103,7 @@ export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink
     tier: "homepage",
     url: homepage,
     label: `Otevřít web ${airlineName}`,
-    note: "Pro tuto aerolinku neumíme předvyplnit vyhledávání. Podle návodu níže najdeš let ručně za minutu.",
+    note: "Pro tuto aerolinku neumíme předvyplnit vyhledávání. Údaje o letu najdeš níže v „Nefunguje rezervační odkaz?“.",
     airlineName,
     airlineWebsite: airline?.websiteUrl,
   };
@@ -128,33 +114,59 @@ function googleFlightsSearchUrl(offer: CatalogueOffer, adults: number): string {
   return `https://www.google.com/travel/flights?${new URLSearchParams({ q, hl: "cs", curr: "CZK" }).toString()}`;
 }
 
-export function buildManualInstructions(offer: CatalogueOffer, link: FlightLink, adults = 1): ManualSearchInstructions {
+/** Airline website for the fallback — pre-filled search when the airline supports it, else its homepage. */
+export function airlineWebsiteLink(offer: CatalogueOffer, adults = 1): { url: string; label: string; prefilled: boolean } | undefined {
+  const airline = findAirline(offer);
+  if (!airline) return undefined;
+  if (airline.supportsSearchLink) {
+    const link = buildAirlineVerificationLink({
+      airlineId: airline.id,
+      carrierName: airline.name,
+      origin: offer.origin,
+      destination: offer.destinationCode,
+      departDate: offer.departDate,
+      returnDate: offer.returnDate,
+      adults,
+      currency: "CZK",
+    });
+    if (link.linkKind === "search") return { url: link.url, label: `Hledat let na webu ${airline.name}`, prefilled: true };
+  }
+  return airline.websiteUrl ? { url: airline.websiteUrl, label: `Otevřít web ${airline.name}`, prefilled: false } : undefined;
+}
+
+export type FlightFallbackLeg = { label: "Tam" | "Zpět"; date: string; time?: string; flightNumbers?: string };
+
+/** "Nefunguje rezervační odkaz?" — the facts needed to find the same flight by hand. Only known data, nothing guessed. */
+export type FlightFallback = {
+  from: string;
+  to: string;
+  legs: FlightFallbackLeg[];
+  passengers: string;
+  airlineLink?: { url: string; label: string; prefilled: boolean };
+};
+
+function fallbackLeg(label: FlightFallbackLeg["label"], segments: CatalogueOffer["flight"]["outbound"], date: string, time: string): FlightFallbackLeg {
+  const first = segments[0]?.departureDateTime;
+  return {
+    label,
+    date: formatDayWithYear(first?.slice(0, 10) ?? date),
+    time: first?.slice(11, 16) || time || undefined,
+    flightNumbers: segments.map((s) => s.flightNumber).filter(Boolean).join(" + ") || undefined,
+  };
+}
+
+export function buildFlightFallback(offer: CatalogueOffer, adults = 1): FlightFallback {
   const destination = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
-  const site = websiteHost(link.airlineWebsite ?? link.url) ?? link.airlineName;
-  const outNo = offer.flight.outbound.map((s) => s.flightNumber).filter(Boolean).join(", ");
-  const inNo = offer.flight.inbound.map((s) => s.flightNumber).filter(Boolean).join(", ");
-  const route = `${originName(offer.origin)} (${offer.origin}) → ${destination.city} (${offer.destinationCode})`;
-  const passengers = adults === 1 ? "1 dospělý" : `${adults} dospělí`;
-
-  const steps = [
-    `Otevři ${site} a zvol zpáteční let.`,
-    `Zadej ${route}, odlet ${formatDayWithYear(offer.departDate)}, návrat ${formatDayWithYear(offer.returnDate)}, ${passengers}.`,
-    outNo || inNo
-      ? `Vyber lety ${[outNo && `${outNo} (tam, ${offer.flight.departureTime})`, inNo && `${inNo} (zpět, ${offer.flight.returnTime})`].filter(Boolean).join(" a ")}.`
-      : offer.flight.departureTime ? `Vyber let s odletem kolem ${offer.flight.departureTime}${offer.flight.returnTime ? ` a návratem kolem ${offer.flight.returnTime}` : ""}.` : `Vyber nejlevnější let ${offer.flight.airline} (časy letu Tripwise zatím nezná).`,
-    `Tripwise naposledy viděl cenu ${offer.priceCzk.toLocaleString("cs-CZ")} Kč za osobu. Pokud je teď vyšší, nabídka mohla zmizet nebo se změnila.`,
-  ];
-
-  const copyText = [
-    `Let: ${route}`,
-    `Aerolinka: ${link.airlineName}`,
-    `Odlet: ${offer.departDate}${outNo ? ` · ${outNo}` : ""}${offer.flight.departureTime ? ` · ${offer.flight.departureTime}` : ""}`,
-    `Návrat: ${offer.returnDate}${inNo ? ` · ${inNo}` : ""}${offer.flight.returnTime ? ` · ${offer.flight.returnTime}` : ""}`,
-    `Cestující: ${passengers}`,
-    `Naposledy viděná cena: ${offer.priceCzk.toLocaleString("cs-CZ")} Kč / os. (orientační)`,
-  ].join("\n");
-
-  return { steps, copyText };
+  return {
+    from: `${originName(offer.origin)} (${offer.origin})`,
+    to: `${destination.city} (${offer.destinationCode})`,
+    legs: [
+      fallbackLeg("Tam", offer.flight.outbound, offer.departDate, offer.flight.departureTime),
+      fallbackLeg("Zpět", offer.flight.inbound, offer.returnDate, offer.flight.returnTime),
+    ],
+    passengers: adults === 1 ? "1 dospělý" : `${adults} ${adults < 5 ? "dospělí" : "dospělých"}`,
+    airlineLink: airlineWebsiteLink(offer, adults),
+  };
 }
 
 /**
