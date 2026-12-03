@@ -4,7 +4,7 @@ import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
 import type { FlightFallback, FlightLink } from "@/lib/flights/flightLink";
 import { czechAirlineNames, dateOf, formatCzk, formatDayShort, formatDuration, originName, pluralCz, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
-import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { RefreshPriceButton } from "./LiveFlightActions";
 
 type Leg = {
@@ -87,8 +87,6 @@ export function FlightSection({
   link,
   fallback,
   now,
-  watched,
-  onToggleWatch,
   adults,
   liveRefresh,
 }: {
@@ -96,8 +94,6 @@ export function FlightSection({
   link: FlightLink;
   fallback: FlightFallback;
   now: Date;
-  watched: boolean;
-  onToggleWatch: () => void;
   adults: number;
   /** SerpApi available → "Aktualizovat cenu" and booking options for this exact trip. */
   liveRefresh: boolean;
@@ -156,15 +152,6 @@ export function FlightSection({
             {openLabel(link)}
             <ExternalIcon size={16} />
           </a>
-          <button
-            type="button"
-            onClick={onToggleWatch}
-            aria-pressed={watched}
-            className={`tw-btn inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-ink ${watched ? "border-forest bg-forest-soft" : "border-line-strong bg-white"}`}
-          >
-            <BellIcon size={16} />
-            {watched ? "Cenu hlídáme" : "Hlídat cenu"}
-          </button>
         </div>
       </div>
 
