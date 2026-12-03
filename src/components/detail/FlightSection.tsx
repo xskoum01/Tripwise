@@ -1,32 +1,86 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import { priceKindOf } from "@/lib/discovery/presentation";
+import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
-import { flightCtaLabel, type FlightLink, type ManualSearchInstructions } from "@/lib/flights/flightLink";
-import { dateOf, formatDayShort, formatDuration, formatRelative, originName, timeOf } from "@/lib/format/czech";
+import type { FlightLink, ManualSearchInstructions } from "@/lib/flights/flightLink";
+import { czechAirlineNames, dateOf, formatCzk, formatDayShort, formatDuration, originName, pluralCz, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
 import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { CopyButton } from "./CopyButton";
 import { BookingOptions, RefreshPriceButton } from "./LiveFlightActions";
 
-type Leg = { kind: "Tam" | "Zpět"; date: string; dep?: string; arr?: string; from: string; to: string; duration?: string; numbers: string; stops: number; known: boolean };
+type Leg = {
+  kind: "Tam" | "Zpět";
+  date: string;
+  dep?: string;
+  arr?: string;
+  from: string;
+  to: string;
+  via: string[];
+  duration?: string;
+  numbers: string;
+  carriers: string;
+  stops: number;
+  known: boolean;
+};
 
-function legOf(kind: Leg["kind"], segments: FlightSegment[], fallbackDate: string, fallbackTime: string, fromLabel: string, toLabel: string): Leg {
+function legOf(kind: Leg["kind"], segments: FlightSegment[], fallback: { date: string; time: string; from: string; to: string }, airport: (code: string) => string): Leg {
   const first = segments[0];
   const last = segments[segments.length - 1];
   const declared = segments.every((s) => s.durationMinutes !== undefined) ? segments.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0) : undefined;
   return {
     kind,
-    date: formatDayShort(dateOf(first?.departureDateTime) ?? fallbackDate),
-    dep: timeOf(first?.departureDateTime) ?? (fallbackTime || undefined),
+    date: formatDayShort(dateOf(first?.departureDateTime) ?? fallback.date),
+    dep: timeOf(first?.departureDateTime) ?? (fallback.time || undefined),
     // Arrival equal to departure means the provider did not send an arrival time.
     arr: last && last.arrivalDateTime !== first?.departureDateTime ? timeOf(last.arrivalDateTime) : undefined,
-    from: fromLabel,
-    to: toLabel,
+    from: airport(first?.origin ?? fallback.from),
+    to: airport(last?.destination ?? fallback.to),
+    via: segments.slice(0, -1).map((s) => s.destination),
     duration: formatDuration(declared),
     numbers: segments.map((s) => s.flightNumber).filter(Boolean).join(" + "),
+    carriers: [...new Set(segments.map((s) => s.carrierName).filter((c): c is string => Boolean(c)))].join(" + "),
     stops: Math.max(0, segments.length - 1),
     known: segments.length > 0,
   };
+}
+
+/** Primary flight action — the airline (or Google Flights when that is where the link goes). */
+function openLabel(link: FlightLink): string {
+  return link.tier === "google" ? "Otevřít na Google Flights" : `Otevřít u ${link.airlineName}`;
+}
+
+function LegRow({ leg, airline, directHint, missingNote }: { leg: Leg; airline: string; directHint: boolean; missingNote?: string }) {
+  const connection = !leg.known ? (directHint ? "přímý (podle Google)" : undefined) : leg.stops === 0 ? "přímý let" : `${leg.stops} ${pluralCz(leg.stops, "přestup", "přestupy", "přestupů")} · ${leg.via.join(", ")}`;
+  const details = [leg.carriers ? czechAirlineNames(leg.carriers) : airline, leg.numbers].filter(Boolean).join(" · ");
+  return (
+    <div className="border-b border-line-soft px-5 py-5 sm:px-6">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-xs font-bold uppercase tracking-[0.08em] text-forest">{leg.kind}</span>
+          <span className="font-semibold">{leg.date}</span>
+        </div>
+        <span className="text-sm text-muted">{missingNote ?? details}</span>
+      </div>
+      <div className="flex items-center gap-3 sm:gap-5">
+        <div className="min-w-0">
+          <div className="font-display text-[28px] font-bold leading-none">{leg.dep ?? "—"}</div>
+          <div className="mt-1.5 text-sm text-muted">{leg.from}</div>
+        </div>
+        <div className="flex min-w-[64px] flex-1 flex-col items-center gap-1 text-center">
+          <span className="text-[13px] text-muted">{leg.duration ?? "\u00a0"}</span>
+          <span aria-hidden className="relative h-px w-full bg-line-strong">
+            <span className="absolute -top-[3px] left-0 h-[7px] w-[7px] rounded-full border border-line-strong bg-white" />
+            <span className="absolute -top-[3px] right-0 h-[7px] w-[7px] rounded-full bg-line-strong" />
+          </span>
+          <span className="text-[13px] font-semibold text-forest">{connection ?? "\u00a0"}</span>
+        </div>
+        <div className="min-w-0 text-right">
+          <div className="font-display text-[28px] font-bold leading-none">{leg.arr ?? "—"}</div>
+          <div className="mt-1.5 text-sm text-muted">{leg.to}</div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function FlightSection({
@@ -50,80 +104,71 @@ export function FlightSection({
   liveRefresh: boolean;
 }) {
   const completeness = offer.flight.completeness ?? "complete";
-  const originLabel = `${originName(offer.origin)} (${offer.origin})`;
-  const destLabel = `${offer.city} (${offer.destinationCode})`;
+  const airport = (code: string) => {
+    const name = code === offer.destinationCode ? offer.city : originName(code);
+    return name === code ? code : `${name} (${code})`;
+  };
   const legs = [
-    legOf("Tam", offer.flight.outbound, offer.departDate, offer.flight.departureTime, originLabel, destLabel),
-    legOf("Zpět", offer.flight.inbound, offer.returnDate, offer.flight.returnTime, destLabel, originLabel),
+    legOf("Tam", offer.flight.outbound, { date: offer.departDate, time: offer.flight.departureTime, from: offer.origin, to: offer.destinationCode }, airport),
+    legOf("Zpět", offer.flight.inbound, { date: offer.returnDate, time: offer.flight.returnTime, from: offer.destinationCode, to: offer.origin }, airport),
   ];
   const kind = priceKindOf(offer);
-  const baggage = offer.flight.baggageIncluded?.includes("backpack") ? "v ceně jen malé zavazadlo pod sedadlo" : undefined;
+  const fresh = freshnessLabel(offer, now);
+  const baggage = offer.flight.baggageIncluded?.includes("backpack") ? "V ceně jen malé zavazadlo pod sedadlo." : undefined;
+  const comparison = buildComparisonLinks({ origin: offer.origin, destination: offer.destinationCode, departDate: offer.departDate, returnDate: offer.returnDate, adults });
 
   return (
     <section aria-labelledby="flight-h">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="flight-h" className="m-0 font-display text-[30px] font-bold tracking-[-0.02em]">
-          Let
-        </h2>
-        <span className="text-sm text-muted">{[link.airlineName, baggage].filter(Boolean).join(" · ")}</span>
-      </div>
+      <h2 id="flight-h" className="m-0 mb-4 font-display text-[30px] font-bold tracking-[-0.02em]">
+        Tvůj let
+      </h2>
       <div className="overflow-hidden rounded-[22px] border border-line bg-white">
         {legs.map((leg) => (
-          <div key={leg.kind} className="flex flex-wrap items-center gap-x-7 gap-y-4 border-b border-line-soft px-6 py-[22px]">
-            <div className="flex-[0_0_120px]">
-              <div className="text-xs font-bold uppercase tracking-[0.06em] text-forest">{leg.kind}</div>
-              <div className="mt-1 font-semibold">{leg.date}</div>
-            </div>
-            <div className="flex min-w-0 flex-[1_1_300px] items-center gap-4">
-              <div>
-                <div className="font-display text-[28px] font-bold">{leg.dep ?? "—"}</div>
-                <div className="text-sm text-muted">{leg.from}</div>
-              </div>
-              <div className="flex min-w-[80px] flex-1 flex-col items-center gap-1">
-                <span className="text-[13px] text-muted">{leg.duration ?? " "}</span>
-                <span className="h-0.5 w-full" style={{ background: "repeating-linear-gradient(90deg, #C9C1B1 0 6px, transparent 6px 11px)" }} />
-                <span className="text-[13px] font-semibold text-forest">{!leg.known ? (offer.flight.direct ? "Přímý (podle Google)" : "—") : leg.stops === 0 ? (offer.flight.direct ? "Přímý" : "—") : `${leg.stops} přestup`}</span>
-              </div>
-              <div className="text-right">
-                <div className="font-display text-[28px] font-bold">{leg.arr ?? "—"}</div>
-                <div className="text-sm text-muted">{leg.to}</div>
-              </div>
-            </div>
-            <div className="flex-none text-sm text-muted">{leg.known ? leg.numbers || "číslo letu neznámé" : leg.kind === "Zpět" && completeness === "outbound-only" ? "zpáteční let nevybrán" : "časy zatím neznáme"}</div>
-          </div>
+          <LegRow
+            key={leg.kind}
+            leg={leg}
+            airline={link.airlineName}
+            // Only Google Travel Explore says "direct" for a trip whose legs we do not know yet.
+            directHint={offer.flight.direct && completeness === "price-only"}
+            missingNote={leg.known ? undefined : leg.kind === "Zpět" && completeness === "outbound-only" ? "zpáteční let zatím nevybrán" : "časy a čísla letů zatím neznáme"}
+          />
         ))}
-        <div className="flex flex-wrap items-center gap-3 bg-paper px-6 py-5">
+        {offer.airportNote && <p className="m-0 border-b border-line-soft px-5 py-3 text-sm text-muted sm:px-6">{offer.airportNote}</p>}
+
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 bg-paper px-5 py-5 sm:px-6">
+          <div>
+            <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os.</div>
+            <div className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">{formatCzk(offer.priceCzk)}</div>
+            <div className={`mt-0.5 text-[13px] ${fresh.freshness === "stale" || fresh.freshness === "expired" ? "font-semibold text-sun-fg" : "text-muted"}`}>
+              {PRICE_KIND_SHORT[kind]} · {fresh.freshness === "stale" || fresh.freshness === "expired" ? fresh.label : `zjištěno ${fresh.label}`}
+              {baggage ? ` · ${baggage}` : ""}
+            </div>
+          </div>
+          {liveRefresh && <RefreshPriceButton offer={offer} />}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-4 sm:px-6">
           <a
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="tw-btn inline-flex items-center gap-2.5 rounded-[14px] bg-forest px-5 py-[15px] text-base font-semibold text-white no-underline hover:text-white"
+            className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-[14px] bg-forest px-5 py-[15px] text-base font-semibold text-white no-underline hover:text-white sm:flex-none"
           >
-            {flightCtaLabel(link)}
+            {openLabel(link)}
             <ExternalIcon size={16} />
           </a>
           <button
             type="button"
             onClick={onToggleWatch}
             aria-pressed={watched}
-            className={`tw-btn inline-flex items-center gap-2 rounded-[14px] border px-[18px] py-3.5 text-base font-semibold text-ink ${watched ? "border-forest bg-forest-soft" : "border-line-strong bg-white"}`}
+            className={`tw-btn inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold text-ink ${watched ? "border-forest bg-forest-soft" : "border-line-strong bg-white"}`}
           >
-            <BellIcon size={18} />
-            {watched ? "Cenu sledujeme" : "Hlídat cenu"}
+            <BellIcon size={16} />
+            {watched ? "Cenu hlídáme" : "Hlídat cenu"}
           </button>
-          {!liveRefresh && (
-            <span className="text-[13px] text-muted">
-              {kind === "verified" ? "Ověřená cena" : kind === "current" ? "Aktuální cena" : "Orientační cena"} zjištěná {formatRelative(offer.lastCheckedAt, now)} — před nákupem ji ověř.
-            </span>
-          )}
         </div>
-        {liveRefresh && (
-          <div className="flex flex-wrap items-start gap-4 border-t border-line-soft bg-white px-6 py-5">
-            <RefreshPriceButton offer={offer} />
-            {completeness === "complete" && <BookingOptions offer={offer} />}
-          </div>
-        )}
       </div>
+
       {completeness !== "complete" && (
         <p className="m-0 mt-3 rounded-[18px] bg-sun-bg px-5 py-3.5 text-[15px] text-sun-fg">
           {completeness === "price-only"
@@ -133,35 +178,44 @@ export function FlightSection({
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-white px-5 py-3.5">
-        <span className="mr-1 text-sm font-semibold text-body">Porovnat cenu jinde:</span>
-        {buildComparisonLinks({ origin: offer.origin, destination: offer.destinationCode, departDate: offer.departDate, returnDate: offer.returnDate, adults }).map((item) => (
-          <a
-            key={item.name}
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-ink"
-          >
-            {item.name}
-            <ExternalIcon size={13} />
-          </a>
-        ))}
-      </div>
-
-      <details className="mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
-        <summary className="flex min-h-6 items-center justify-between gap-3 py-4 font-semibold">
-          {link.tier === "homepage" ? "Jak najít tento let ručně" : "Odkaz nefunguje? Návod na ruční hledání"}
-          <ChevronDownIcon />
+      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
+        <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+          Další rezervační možnosti
+          <ChevronDownIcon className="transition-transform group-open:rotate-180" />
         </summary>
-        <ol className="m-0 mb-4 flex flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-body">
-          {instructions.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <div className="mb-5 flex flex-wrap items-start gap-3">
-          <pre className="m-0 min-w-0 flex-[1_1_320px] overflow-x-auto whitespace-pre-wrap rounded-xl bg-paper p-3.5 font-sans text-sm leading-relaxed text-body">{instructions.copyText}</pre>
-          <CopyButton text={instructions.copyText} label="Zkopírovat údaje o letu" />
+        <div className="flex flex-col gap-5 pb-5">
+          {liveRefresh && completeness === "complete" && <BookingOptions offer={offer} />}
+
+          <div>
+            <div className="mb-2 text-sm font-semibold text-body">Porovnat cenu jinde</div>
+            <div className="flex flex-wrap gap-2">
+              {comparison.map((item) => (
+                <a
+                  key={item.name}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-ink"
+                >
+                  {item.name}
+                  <ExternalIcon size={13} />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 text-sm font-semibold text-body">{link.tier === "homepage" ? "Jak najít tento let ručně" : "Odkaz nefunguje? Návod na ruční hledání"}</div>
+            <ol className="m-0 mb-3 flex flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-body">
+              {instructions.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <div className="flex flex-wrap items-start gap-3">
+              <pre className="m-0 min-w-0 flex-[1_1_320px] overflow-x-auto whitespace-pre-wrap rounded-xl bg-paper p-3.5 font-sans text-sm leading-relaxed text-body">{instructions.copyText}</pre>
+              <CopyButton text={instructions.copyText} label="Zkopírovat údaje o letu" />
+            </div>
+          </div>
         </div>
       </details>
     </section>

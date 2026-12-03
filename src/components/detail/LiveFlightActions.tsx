@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import { formatCzk, formatRelative } from "@/lib/format/czech";
+import { formatCzk } from "@/lib/format/czech";
 import { ExternalIcon, RefreshIcon } from "@/components/ui/icons";
 
 type BookingChoice = { bookWith: string; isAirline: boolean; price?: number; url: string; method: "POST" | "GET"; fields: Array<[string, string]>; separateTickets: boolean };
@@ -11,54 +11,62 @@ type BookingChoice = { bookWith: string; isAirline: boolean; price?: number; url
 type RefreshState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "done"; previous: number; current: number; complete: boolean; sameFlight: boolean; credits: number; cached: number }
+  | { kind: "done"; previous: number; current: number; complete: boolean; sameFlight: boolean }
   | { kind: "error"; message: string };
 
 /**
  * "Aktualizovat cenu" — asks Google Flights (via SerpApi, server-side) for
  * exactly this route and dates. One click = at most 2 paid searches; repeated
- * clicks within an hour are served from cache.
+ * clicks within an hour are served from cache. Credit usage stays in the API
+ * response and the SerpApi diagnostics in Nastavení — never in this UI.
+ * A failed refresh keeps the last known price on the page.
  */
-export function RefreshPriceButton({ offer, compact = false }: { offer: CatalogueOffer; compact?: boolean }) {
+export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {
   const router = useRouter();
   const [state, setState] = useState<RefreshState>({ kind: "idle" });
+  // A ref, not state: two clicks in the same frame must not send two requests.
+  const busy = useRef(false);
 
   async function refresh() {
-    if (state.kind === "loading") return;
+    if (busy.current) return;
+    busy.current = true;
     setState({ kind: "loading" });
     try {
       const res = await fetch("/api/flights/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId: offer.id }) });
       const body = await res.json();
       if (!res.ok) {
-        setState({ kind: "error", message: body.error ?? "Aktualizace se nepovedla." });
+        // Provider/budget details belong to diagnostics, not to the customer.
+        console.warn("[refresh]", body.code, body.error);
+        setState({ kind: "error", message: body.code === "bad_request" && body.error ? body.error : "Aktuální cenu se teď nepodařilo zjistit." });
         return;
       }
-      setState({ kind: "done", previous: body.previousPriceCzk, current: body.offer.priceCzk, complete: body.complete, sameFlight: body.matchedSameFlight, credits: body.creditsUsed, cached: body.cacheHits });
+      setState({ kind: "done", previous: body.previousPriceCzk, current: body.offer.priceCzk, complete: body.complete, sameFlight: body.matchedSameFlight });
       if (body.refreshedId && body.refreshedId !== offer.id) router.push(`/vylet/${encodeURIComponent(body.refreshedId)}`);
       else router.refresh();
     } catch {
-      setState({ kind: "error", message: "Server neodpověděl. Zkus to znovu." });
+      setState({ kind: "error", message: "Server neodpověděl." });
+    } finally {
+      busy.current = false;
     }
   }
 
   const loading = state.kind === "loading";
   return (
-    <div className={`flex flex-col gap-1.5 ${compact ? "" : "items-start"}`}>
+    <div className="flex flex-col items-start gap-1.5 sm:items-end">
       <button
         type="button"
         onClick={refresh}
         disabled={loading}
-        className="tw-btn inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink disabled:opacity-60"
+        aria-busy={loading}
+        className="tw-btn inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink disabled:cursor-wait disabled:opacity-70"
       >
         <RefreshIcon size={16} className={loading ? "animate-spin" : undefined} />
-        {loading ? "Zjišťujeme aktuální cenu…" : "Aktualizovat cenu"}
+        {loading ? "Zjišťujeme cenu…" : "Aktualizovat cenu"}
       </button>
-      <p aria-live="polite" className="m-0 max-w-sm text-[13px] leading-snug text-muted">
-        {state.kind === "idle" && `Cena zjištěna ${formatRelative(offer.lastCheckedAt)}. Dotaz jen na tento let a termín.`}
-        {loading && "Ptáme se Google Flights jen na tuto trasu a tyto dny…"}
+      <p aria-live="polite" className="m-0 max-w-xs text-[13px] leading-snug text-muted sm:text-right">
         {state.kind === "done" &&
-          `${state.current === state.previous ? "Cena se nezměnila" : `Cena ${state.current < state.previous ? "klesla" : "stoupla"} z ${formatCzk(state.previous)} na ${formatCzk(state.current)}`}${state.sameFlight ? "" : " (nejlevnější let teď nabízí jiná kombinace)"}${state.complete ? "" : " — zpáteční let se nepodařilo upřesnit"}. ${state.credits > 0 ? `Spotřeba: ${state.credits} kredit(y).` : "Z mezipaměti, bez kreditu."}`}
-        {state.kind === "error" && <span className="text-danger-fg">{state.message}</span>}
+          `${state.current === state.previous ? "Cena se nezměnila." : `Cena ${state.current < state.previous ? "klesla" : "stoupla"} z ${formatCzk(state.previous)} na ${formatCzk(state.current)}.`}${state.sameFlight ? "" : " Nejlevnější je teď jiný let."}${state.complete ? "" : " Zpáteční let se nepodařilo upřesnit."}`}
+        {state.kind === "error" && <span className="text-danger-fg">{state.message} Zobrazujeme poslední známou cenu.</span>}
       </p>
     </div>
   );
@@ -66,18 +74,23 @@ export function RefreshPriceButton({ offer, compact = false }: { offer: Catalogu
 
 /** Booking options from Google Flights — opened via Google's own redirect (form POST), as Google Flights does. */
 export function BookingOptions({ offer }: { offer: CatalogueOffer }) {
-  const [state, setState] = useState<{ kind: "idle" | "loading" } | { kind: "done"; choices: BookingChoice[]; credits: number } | { kind: "error"; message: string }>({ kind: "idle" });
+  const [state, setState] = useState<{ kind: "idle" | "loading" } | { kind: "done"; choices: BookingChoice[] } | { kind: "error"; message: string }>({ kind: "idle" });
+
+  const busy = useRef(false);
 
   async function load() {
-    if (state.kind === "loading") return;
+    if (busy.current) return;
+    busy.current = true;
     setState({ kind: "loading" });
     try {
       const res = await fetch("/api/flights/booking", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId: offer.id }) });
       const body = await res.json();
       if (!res.ok) setState({ kind: "error", message: body.error ?? "Rezervační možnosti se nepodařilo načíst." });
-      else setState({ kind: "done", choices: body.choices, credits: body.creditsUsed });
+      else setState({ kind: "done", choices: body.choices });
     } catch {
       setState({ kind: "error", message: "Server neodpověděl." });
+    } finally {
+      busy.current = false;
     }
   }
 
@@ -121,7 +134,7 @@ export function BookingOptions({ offer }: { offer: CatalogueOffer }) {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-xs text-muted">Odkazy vedou přes přesměrování Google Flights. {state.credits > 0 ? `Spotřeba: ${state.credits} kredit(y).` : "Z mezipaměti, bez kreditu."}</p>
+      <p className="m-0 text-xs text-muted">Odkazy vedou přes přesměrování Google Flights.</p>
     </div>
   );
 }
