@@ -74,7 +74,9 @@ export function TripDetail({
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
   const [guestsOverride, setGuests] = useState<number | null>(null);
-  const [preset, setPreset] = useState<AccommodationPresetId>("value");
+  // The accommodation style starts from the preferences; a choice on this page wins.
+  const [presetOverride, setPreset] = useState<AccommodationPresetId | null>(null);
+  const preset = presetOverride ?? preferences.accommodation;
   const [shareState, setShareState] = useState<string | null>(null);
   const guests = guestsOverride ?? preferences.adults;
 

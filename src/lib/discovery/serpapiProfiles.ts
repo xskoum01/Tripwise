@@ -4,7 +4,7 @@ import type { DestinationMode, OriginAirport, SearchTripsInput } from "@/lib/sea
  * Discovery profiles for the SerpApi-backed catalogue scan. Each profile ×
  * departure airport is one Google Travel Explore search (1 credit unless
  * cached). Profiles can be enabled/disabled with DISCOVERY_SERPAPI_PROFILES
- * (comma-separated ids) and refreshed individually from Nastavení.
+ * (comma-separated ids) and refreshed individually from the administration page.
  */
 
 export type DiscoveryProfileId = "cheap-europe" | "weekend" | "beach" | "warm" | "regional" | "last-minute" | "summer";

@@ -1,3 +1,4 @@
+import { isAdminAvailable } from "@/lib/admin/access";
 import { NextResponse } from "next/server";
 import { categoryLabel, CATEGORIES } from "@/lib/serpapi/budget";
 import { getSerpApiClient } from "@/lib/serpapi/client";
@@ -5,8 +6,9 @@ import { DISCOVERY_PROFILES, enabledProfiles } from "@/lib/discovery/serpapiProf
 
 export const dynamic = "force-dynamic";
 
-/** Credit usage and limits for Nastavení / diagnostics. Never returns the API key. */
+/** Credit usage and limits for the development-only administration page. Never returns the API key. */
 export async function GET(request: Request) {
+  if (!isAdminAvailable()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const client = getSerpApiClient();
   const configured = client.isConfigured();
   const refresh = new URL(request.url).searchParams.get("refresh") === "1";
