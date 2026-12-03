@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ACCOMMODATION_PRESETS, buildBookingLink, destinationKindFor, type AccommodationPresetId } from "@/lib/accommodation/booking";
 import type { DestinationPhoto } from "@/lib/destinations/photos";
 import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
-import { buildManualInstructions, resolveFlightLink } from "@/lib/flights/flightLink";
+import { buildManualInstructions, flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
@@ -45,6 +45,10 @@ export function TripDetail({
   dates?: CatalogueOffer[];
 }) {
   const nowDate = useMemo(() => new Date(now), [now]);
+  // Client-side navigation scrolls to the page segment and hides the site header — start at the top.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [offer.id]);
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
   const [guestsOverride, setGuests] = useState<number | null>(null);
@@ -158,7 +162,7 @@ export function TripDetail({
         <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
           <a href={flightLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-forest px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
             <PlaneSmallIcon />
-            {flightLink.tier === "exact" ? `Koupit letenku u ${flightLink.airlineName}` : `Letenka u ${flightLink.airlineName}`}
+            {flightCtaLabel(flightLink)}
           </a>
           <a href={bookingLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-ink px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
             <HomeIcon />
@@ -196,7 +200,7 @@ export function TripDetail({
           styleName={styleName}
           onGuests={setGuests}
           flightUrl={flightLink.url}
-          flightLabel={flightLink.tier === "homepage" ? `Otevřít web ${flightLink.airlineName}` : "Koupit letenku u aerolinky"}
+          flightLabel={flightCtaLabel(flightLink)}
           bookingUrl={bookingLink.url}
         />
       </div>

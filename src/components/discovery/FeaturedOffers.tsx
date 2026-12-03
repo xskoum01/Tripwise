@@ -30,7 +30,7 @@ export function FeaturedOffers({ picks, photos }: { picks: FeaturedPick[]; photo
             Výlety, které stojí za to stihnout
           </h2>
         </div>
-        <a href="#katalog" className="text-[15px] font-semibold text-forest">
+        <a href="#katalog" className="inline-block py-2.5 text-[15px] font-semibold text-forest">
           Zobrazit všechny →
         </a>
       </div>

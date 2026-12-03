@@ -4,18 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { priceKindOf } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import { resolveFlightLink } from "@/lib/flights/flightLink";
+import { flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
 import { formatCzk, formatDayShort, formatRelative, nightsLabel, originGenitive, pluralCz, timeOf } from "@/lib/format/czech";
 import { ExternalIcon } from "@/components/ui/icons";
 
 const VISIBLE = 8;
-
-function linkLabel(tier: ReturnType<typeof resolveFlightLink>["tier"], airline: string): string {
-  if (tier === "exact") return `Koupit u ${airline}`;
-  if (tier === "google") return "Google Flights";
-  if (tier === "homepage") return `Web ${airline}`;
-  return `Otevřít u ${airline}`;
-}
 
 /**
  * "Termíny do …" — every currently known date for this destination, one under
@@ -77,10 +70,10 @@ export function DateOptions({ city, dates, currentId, adults, now }: { city: str
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${linkLabel(link.tier, link.airlineName)}: ${formatDayShort(offer.departDate)} – ${formatDayShort(offer.returnDate)}`}
+                  aria-label={`${flightCtaLabel(link)}: ${formatDayShort(offer.departDate)} – ${formatDayShort(offer.returnDate)}`}
                   className="tw-btn inline-flex items-center gap-1.5 rounded-xl bg-forest px-3.5 py-2.5 text-sm font-semibold text-white no-underline hover:text-white"
                 >
-                  {linkLabel(link.tier, link.airlineName)}
+                  {flightCtaLabel(link)}
                   <ExternalIcon size={13} />
                 </a>
                 {!current && (

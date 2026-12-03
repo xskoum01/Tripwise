@@ -256,6 +256,8 @@ export type ItineraryOption = {
   completeness?: ItineraryCompleteness;
   /** When the source produced the price (e.g. SerpApi search processed_at). */
   sourceDataAt?: string;
+  /** When Tripwise last confirmed this price (set for offers reused from the catalogue). */
+  checkedAt?: string;
   /** Original price as returned by the provider before CZK normalisation. */
   originalPrice?: { amount: number; currency: string };
   /** Public (non-API) links, safe for the browser. */

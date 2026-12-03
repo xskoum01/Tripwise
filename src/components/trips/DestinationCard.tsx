@@ -20,7 +20,7 @@ export function DestinationCard({
   now,
   priority,
   onFavouriteChange,
-  otherDates = [],
+  otherDates,
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -28,7 +28,10 @@ export function DestinationCard({
   now: string;
   priority?: boolean;
   onFavouriteChange?: (saved: boolean) => void;
-  /** Further offers for the same destination, shown on demand. */
+  /**
+   * Further offers for the same destination, shown on demand. Pass [] in grouped
+   * grids so every card has the same footer height.
+   */
   otherDates?: CatalogueOffer[];
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -105,7 +108,10 @@ export function DestinationCard({
           <span className="text-[13px] text-muted">Odhad celého výletu</span>
           <span className="text-base font-bold text-forest">{offer.totalTripEstimateCzk !== undefined ? `≈ ${formatCzk(offer.totalTripEstimateCzk)}` : "neznámý"}</span>
         </div>
-        {otherDates.length > 0 && (
+        {otherDates && otherDates.length === 0 && (
+          <div className="-mx-1 rounded-xl px-3 py-2.5 text-sm text-muted">Jediný nalezený termín</div>
+        )}
+        {otherDates && otherDates.length > 0 && (
           <div className="relative z-[2] -mx-1">
             <button
               type="button"

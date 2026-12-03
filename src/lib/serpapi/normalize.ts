@@ -1,4 +1,5 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
+import { czechAirlineNames } from "@/lib/format/czech";
 import type { FlightSegment, ItineraryOption, OriginAirport } from "@/lib/search/types";
 
 /**
@@ -138,7 +139,7 @@ export function exploreDestinationToItinerary(dest: ExploreDestination, origin: 
     totalPrice: Math.round(dest.flight_price),
     currency: ctx.currency,
     originalPrice: { amount: dest.flight_price, currency: ctx.currency },
-    airline: dest.airline ?? "Letecká společnost",
+    airline: dest.airline ? czechAirlineNames(dest.airline) : "Letecká společnost",
     sourceUrl: link ?? "https://www.google.com/travel/flights",
     deepLink: link,
     publicLinks: link ? { googleExplore: link } : undefined,

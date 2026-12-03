@@ -79,3 +79,11 @@ describe("dates for one destination (trip detail)", () => {
     expect(rowsFromOther[0].id).toBe("dup-cheaper");
   });
 });
+
+describe("catalogue reuse in search", () => {
+  it("keeps the real check time so reused offers are not shown as checked just now", () => {
+    const state = mergeItineraries(emptyCatalogue(), exploreTrips, opts).state;
+    const trip = itineraryFromOffer(state.offers[0]);
+    expect(trip.checkedAt).toBe(state.offers[0].lastCheckedAt);
+  });
+});

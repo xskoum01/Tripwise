@@ -1,5 +1,5 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
-import { originName } from "@/lib/format/czech";
+import { czechAirlineNames, originName } from "@/lib/format/czech";
 import type { ItineraryOption } from "@/lib/search/types";
 import { offerIdFor } from "./offerId";
 import type { CatalogueOffer, DiscoverySource } from "./types";
@@ -88,5 +88,12 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
  */
 export function withCurrentDisplay(offer: CatalogueOffer): CatalogueOffer {
   const profile = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
-  return { ...offer, city: profile.city, country: profile.country || offer.country, categories: profile.categories, airportNote: profile.airportNote };
+  return {
+    ...offer,
+    city: profile.city,
+    country: profile.country || offer.country,
+    categories: profile.categories,
+    airportNote: profile.airportNote,
+    flight: { ...offer.flight, airline: czechAirlineNames(offer.flight.airline) },
+  };
 }

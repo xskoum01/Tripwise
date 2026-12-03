@@ -120,7 +120,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
       </p>
 
       {n > 0 ? (
-        <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
+        <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
           {groups.map((group, index) => (
             <div key={group.key} className="min-w-0">
               <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} priority={index < 4} />

@@ -229,7 +229,7 @@ export function WatchPage() {
             </h2>
             <span className="text-sm text-muted">Automaticky obnovené nabídky z posledních 48 hodin</span>
           </div>
-          <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
+          <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
             {newOffers.map((group) => (
               <div key={group.key} className="min-w-0">
                 <DestinationCard offer={group.primary} otherDates={group.others} photo={catalogue.photos[group.primary.destinationCode]} now={now.toISOString()} />

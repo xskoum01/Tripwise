@@ -35,7 +35,23 @@ export function AccommodationSection({
         Kde přespat
       </h2>
       <p className="m-0 mb-[18px] text-base text-muted">Vyber styl — Booking.com otevřeme s termínem, hosty a filtry.</p>
-      <div role="radiogroup" aria-label="Styl ubytování" className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+      <div
+        role="radiogroup"
+        aria-label="Styl ubytování"
+        className="grid gap-3.5"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}
+        onKeyDown={(event) => {
+          const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+          const step = keys[event.key];
+          if (!step) return;
+          event.preventDefault();
+          const ids = ACCOMMODATION_PRESETS.map((p) => p.id);
+          const next = ids[(ids.indexOf(preset) + step + ids.length) % ids.length];
+          onPreset(next);
+          const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]");
+          buttons[ids.indexOf(next)]?.focus();
+        }}
+      >
         {ACCOMMODATION_PRESETS.map((item) => {
           const on = item.id === preset;
           return (
@@ -44,6 +60,7 @@ export function AccommodationSection({
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={on ? 0 : -1}
               onClick={() => onPreset(item.id)}
               className={`flex flex-col gap-2.5 rounded-[20px] border-2 px-[18px] pb-5 pt-[18px] text-left text-ink transition-colors hover:border-forest ${on ? "border-forest bg-[#FBFDFB]" : "border-line bg-white"}`}
             >

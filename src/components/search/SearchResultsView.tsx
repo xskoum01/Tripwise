@@ -13,7 +13,7 @@ export type ResultSort = "match" | "price" | "total" | "temp";
 
 function Grid({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
   return (
-    <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
+    <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
       {groupByDestination(offers).map((group) => (
         <div key={group.key} className="min-w-0">
           <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} />

@@ -127,3 +127,16 @@ export function dateOf(dateTime: string | undefined): string | undefined {
   if (!dateTime || dateTime.length < 10) return undefined;
   return dateTime.slice(0, 10);
 }
+
+/** "z" / "ze" before a number in genitive: ze 2, ze 3, ze 4, ze 7 letišť; z 5, z 8. */
+export function fromWithNumber(n: number): string {
+  return [2, 3, 4, 6, 7].includes(n) ? "ze" : "z";
+}
+
+/**
+ * Airline names from Google come joined in English ("Ryanair and Vueling",
+ * "Transavia, KLM, and Vueling") — the app is Czech, so join them with "+".
+ */
+export function czechAirlineNames(value: string): string {
+  return value.replace(/,?\s+and\s+/g, " + ").replace(/,\s+/g, " + ");
+}

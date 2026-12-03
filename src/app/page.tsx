@@ -6,7 +6,7 @@ import { RecentStrip } from "@/components/discovery/RecentStrip";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
 import { isHighlightWorthy, pickFeatured } from "@/lib/discovery/browse";
 import { getCatalogueSnapshot } from "@/lib/discovery/queries";
-import { formatRelative, pluralCz } from "@/lib/format/czech";
+import { formatRelative, fromWithNumber, pluralCz } from "@/lib/format/czech";
 
 // The page reads the stored catalogue on every request (cheap file read).
 // It never triggers provider searches — refreshing is a separate, explicit action.
@@ -23,7 +23,7 @@ export default async function DiscoverPage() {
   const highlightable = offers.filter(isHighlightWorthy);
   const eyebrow =
     offers.length > 0
-      ? `V katalogu je ${offers.length} ${pluralCz(offers.length, "aktuální nabídka", "aktuální nabídky", "aktuálních nabídek")} z ${airports} ${pluralCz(airports, "letiště", "letišť", "letišť")}`
+      ? `V katalogu je ${offers.length} ${pluralCz(offers.length, "aktuální nabídka", "aktuální nabídky", "aktuálních nabídek")} ${fromWithNumber(airports)} ${airports} ${pluralCz(airports, "letiště", "letišť", "letišť")}`
       : "Katalog čeká na první objevování";
 
   return (

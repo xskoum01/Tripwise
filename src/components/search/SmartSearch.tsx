@@ -38,7 +38,8 @@ function hourOf(time: string): number {
 function toOffers(trips: ItineraryOption[], now: Date): CatalogueOffer[] {
   const seen = new Set<string>();
   return trips.filter(isRealPricedItinerary).flatMap((trip) => {
-    const offer = offerFromItinerary(trip, { now, source: "search", ttlHours: 72 });
+    // Offers reused from the catalogue keep their real check time (not "právě teď").
+    const offer = offerFromItinerary(trip, { now: trip.checkedAt ? new Date(trip.checkedAt) : now, source: "search", ttlHours: 72 });
     if (seen.has(offer.id)) return [];
     seen.add(offer.id);
     return [offer];
@@ -69,7 +70,7 @@ export function SmartSearch() {
   const { response, loading, error, lastInput, run } = useTripSearch();
   const { save } = useSavedSearches();
 
-  const [query, setQuery] = useState(initialQuery || EXAMPLES[0][1]);
+  const [query, setQuery] = useState(initialQuery);
   const [cleared, setCleared] = useState<ClearableConstraint[]>([]);
   const [budgetTypeOverride, setBudgetTypeOverride] = useState<TravelSearchRequest["budgetType"]>(undefined);
   const [advOpen, setAdvOpen] = useState(false);
@@ -80,6 +81,7 @@ export function SmartSearch() {
   const [savedState, setSavedState] = useState<"idle" | "saved">("idle");
   const [searchedAt, setSearchedAt] = useState<string>(() => new Date().toISOString());
   const autoRan = useRef(false);
+  const resultsRef = useRef<HTMLElement>(null);
 
   async function search(options: { wish?: string; cleared?: ClearableConstraint[]; budgetType?: TravelSearchRequest["budgetType"]; advanced?: AdvancedState; savedId?: string | null; refresh?: boolean } = {}) {
     const wish = (options.wish ?? query).trim();
@@ -103,6 +105,8 @@ export function SmartSearch() {
     };
     setComparison(null);
     setSavedState("idle");
+    // Bring the (loading) results into view — otherwise nothing visibly changes after submit.
+    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     router.replace(`/hledat?q=${encodeURIComponent(wish)}`, { scroll: false });
     const result = await run(input);
     if (!result) return;
@@ -201,6 +205,7 @@ export function SmartSearch() {
             id="q"
             rows={2}
             value={query}
+            placeholder="Např. „Kamkoli k moři v lednu na týden, odlet Praha nebo Vídeň“"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -208,11 +213,11 @@ export function SmartSearch() {
                 newQuery(query);
               }
             }}
-            className="mt-2 block w-full resize-none border-0 bg-transparent text-[clamp(19px,2.2vw,24px)] font-medium leading-[1.4] tracking-[-0.01em] text-ink outline-none"
+            className="mt-2 block w-full resize-none border-0 bg-transparent text-[clamp(19px,2.2vw,24px)] font-medium leading-[1.4] tracking-[-0.01em] text-ink outline-none placeholder:text-line-muted"
           />
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3.5">
             <span className="text-[13px] text-muted">Rozumíme češtině i zkratkám jako „PRG“ nebo „prodloužený víkend“.</span>
-            <button type="submit" disabled={loading} className="tw-btn inline-flex items-center gap-2.5 rounded-[14px] border-0 bg-forest px-[22px] py-[15px] text-base font-semibold text-white disabled:opacity-70">
+            <button type="submit" disabled={loading || !query.trim()} className="tw-btn inline-flex items-center gap-2.5 rounded-[14px] border-0 bg-forest px-[22px] py-[15px] text-base font-semibold text-white disabled:opacity-70">
               {loading ? "Hledáme…" : "Hledat výlety"}
               <ArrowRightIcon />
             </button>
@@ -281,7 +286,7 @@ export function SmartSearch() {
         )}
       </section>
 
-      <section aria-labelledby="r-h" className="mt-14">
+      <section ref={resultsRef} aria-labelledby="r-h" className="mt-14 scroll-mt-4">
         {comparison && <div className="mb-5 rounded-[18px] bg-forest-soft px-5 py-4 text-[15px] font-medium text-forest-dark">{comparisonText(comparison)}</div>}
         {error && <div className="mb-5 rounded-[18px] bg-danger-bg px-5 py-4 text-[15px] font-medium text-danger-fg">{error}</div>}
 

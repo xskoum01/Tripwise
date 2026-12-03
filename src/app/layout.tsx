@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#F6F2EA",
 };
 
@@ -24,8 +25,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="cs" className={`${inter.variable} ${bricolage.variable}`}>
       <body className="min-h-screen bg-canvas font-sans text-ink">
         <SiteHeader />
-        {children}
-        <SiteFooter />
+        {/* Bottom padding keeps content clear of the mobile tab bar. */}
+        <div id="obsah" tabIndex={-1} className="pb-[calc(64px+env(safe-area-inset-bottom))] outline-none sm:pb-0">
+          {children}
+          <SiteFooter />
+        </div>
       </body>
     </html>
   );
