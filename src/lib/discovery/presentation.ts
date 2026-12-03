@@ -36,6 +36,9 @@ export function priceKindExplanation(offer: CatalogueOffer): string {
   if (offer.source.provider === "serpapi-explore") {
     return "Orientační cena z Google Travel Explore. Konkrétní lety a aktuální cenu načteš tlačítkem „Aktualizovat cenu“.";
   }
+  if (offer.source.provider === "serpapi-calendar") {
+    return "Orientační cena z cenového kalendáře Google Flights. Konkrétní lety a aktuální cenu načteš tlačítkem „Aktualizovat cenu“.";
+  }
   if (offer.source.provider === "ryanair-unofficial") {
     return "Orientační cena z veřejného ceníku Ryanairu (neoficiální zdroj pro osobní použití). Dostupnost ani finální cenu negarantujeme — ověř je u aerolinky.";
   }

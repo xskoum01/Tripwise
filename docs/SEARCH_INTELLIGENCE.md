@@ -1,0 +1,149 @@
+# Search intelligence — duration policy & Calendar date optimiser
+
+## What changed
+
+**Separated concepts** (previously one `minNights/maxNights` pair):
+
+| Concept | Where | Notes |
+|---|---|---|
+| User requirement | `parseTravelWish` → `durationSource: "explicit"` | Wish numbers, advanced filters, discovery profiles. Always wins, never widened. |
+| Inferred preference | `durationPolicy.ts` → `durationPolicy.ideal` | From the trip intent (beach, city break …), never from destination traits. |
+| Provider query parameter | `exploreDurationForRequest()` | Explore's weekend/week/two-weeks bucket. Never written back into the request. |
+| Final eligibility | `minNights/maxNights` = `durationPolicy.acceptable` | Hard filter; results are filtered by it after the provider call. |
+
+**Czech semantics** (`tripLength.ts`): N nocí = N nights, N dní = N − 1 nights, word numerals
+("dvě noci"), "týden" ≈ 6–8 nights, "dva týdny" ≈ 13–15, "víkend" = weekend (2–3, beach 3–4, never > 4),
+"prodloužený víkend" = 3–4. Date phrases ("první týden v červnu", "příští týden") are not lengths.
+Weekend eligibility now uses the real dates (stay includes a Friday or Saturday night).
+
+**Duration policy** (defaults, `DURATION_POLICY_<INTENT>="min-max"` overrides the ideal range):
+
+| Intent | Ideal | Acceptable (hard filter) | Recommended from |
+|---|---|---|---|
+| Anywhere | 2–7 | 1–10 | 2 |
+| City break | 2–3 | 1–5 | 2 |
+| Sightseeing | 3–5 | 2–7 | 3 |
+| Beach | 5–8 | 4–10 | 4 |
+| Island | 7–10 | 5–14 | 6 |
+| Beach weekend | 3–4 | 2–4 | 3 |
+| Weekend | 2–3 | 1–4 | 2 |
+| Explicit | user-defined | user-defined | user min |
+
+Last minute (wish or window ≤ 21 days) keeps the intent's lengths and orders optimiser routes by proximity.
+
+**Duration suitability** (0–1, isolated): 1 inside the ideal range, −0.2 per night outside, 0 outside
+the acceptable range; known short usable time at the destination costs at most 0.15, unknown times
+cost nothing. Used only for: optimiser priority, recommendation eligibility (`featured.bestValue`),
+a bounded −8…0 ranking adjustment among relevant results (not for "nejlevnější"), and the
+representative date of a catalogue card (cheapest unless outside the ideal length and an ideal-length
+date costs ≤ 10 % / 300 Kč more; "Nejlevnější" sort stays price-first). Global scoring weights are unchanged.
+
+**Never losing real offers**: offers that only miss the requested length are returned as
+`catalogueOnlyResults` (not shown as matches) and still enter the catalogue. Relaxed / off-topic
+results stay in their own sections.
+
+**Fallback**: decided on results that fit the requested length (`relevantCount`), not the raw count.
+
+## Google Flights Calendar date optimiser (feature flag, off by default)
+
+`engine=google_flights_calendar` (`date_range_start/end`, `round_trip_days`) → `prices[]`
+(`outbound_date`, `return_date`, `price`, `low_price`). Normalised as indicative **price-only**
+offers (`provider: "serpapi-calendar"`); nothing else is invented.
+
+* **Specific destination, flexible dates** (`calendarRouteDateFinder`): one Calendar request for the
+  exact policy length replaces the Explore date lookup (works beyond Explore's 6-month horizon); the
+  cheapest date goes to Google Flights, other good dates are added as price-only offers. Calendar
+  failure → the old Explore lookup.
+* **Flexible search** (`planDateOptimization` → `runDateOptimizer`): only when fewer than
+  `DATE_OPTIMIZER_MIN_SUITABLE_RESULTS` well-suited results exist, for the cheapest routes that pass
+  every non-duration constraint and have no suitable date in the results or the catalogue.
+* Before every call: catalogue, response cache (`peekCache`, free), per-action `CreditBudget` (shared
+  with the search / scan — no separate allowance), global remainder ≥ `DATE_OPTIMIZER_MIN_REMAINING_CREDITS`.
+* Additive only; timeouts, quota and empty calendars degrade to "no extra dates".
+
+| Env | Default |
+|---|---|
+| `DATE_OPTIMIZER_ENABLED` | `false` |
+| `DATE_OPTIMIZER_MAX_ROUTES` | 2 |
+| `DATE_OPTIMIZER_MAX_CALENDAR_REQUESTS` | 2 |
+| `DATE_OPTIMIZER_CACHE_TTL_MINUTES` | 360 |
+| `DATE_OPTIMIZER_MIN_REMAINING_CREDITS` | 60 |
+| `DATE_OPTIMIZER_MIN_SUITABLE_RESULTS` | 4 |
+| `DATE_OPTIMIZER_OFFERS_PER_ROUTE` | 3 |
+| `DATE_OPTIMIZER_IN_DISCOVERY` | `false` |
+
+## Regression baseline (identical recorded responses, offline)
+
+`src/lib/search/__tests__/searchBaseline.test.ts` replays recorded SerpApi responses
+(`fixtures/recorded`) through `searchTrips` for a fixed scenario matrix; the same file ran on `main`
+(fd9872d) and on this branch. Run with `BASELINE_OUT=out.json [BASELINE_OPTIMIZER=true] npx vitest run src/lib/search/__tests__/searchBaseline.test.ts`.
+Cells: shown matches / matches of the expected length · unique destinations · cheapest match (Kč) ·
+paid calls · request nights. Replay time is 0–11 ms per scenario on every version.
+
+| Scenario | Before (main) | After, optimiser off | After, optimiser on |
+|---|---|---|---|
+| Kamkoliv levně | 12/12 · 10 dest · 828 · 2 cr · 1–5 n | 12/12 · 10 dest · 828 · 2 cr · 1–10 n | 12/12 · 10 dest · 828 · 2 cr · 1–10 n |
+| Z Prahy kamkoliv | 12/12 · 12 dest · 972 · 1 cr · 1–5 n | 12/12 · 12 dest · 972 · 1 cr · 1–10 n | 12/12 · 12 dest · 972 · 1 cr · 1–10 n |
+| Z Pardubic kamkoliv | 0/0 · 0 dest · – · 1 cr · 1–5 n | 0/0 · 0 dest · – · 1 cr · 1–10 n | 0/0 · 0 dest · – · 1 cr · 1–10 n |
+| K moři v lednu | 6/0 · 5 dest · 1246 · 2 cr · 1–5 n | 12/10 · 12 dest · 1435 · 2 cr · 4–10 n | 12/10 · 12 dest · 1435 · 2 cr · 4–10 n |
+| K moři v červnu | 1/0 · 1 dest · 1425 · 0 cr · 1–5 n | 0/0 · 0 dest · – · 0 cr · 4–10 n | 0/0 · 0 dest · – · 0 cr · 4–10 n |
+| Na týden k moři v lednu | 6/0 · 5 dest · 1246 · 2 cr · 1–5 n | 12/12 · 12 dest · 1435 · 2 cr · 6–8 n | 12/12 · 12 dest · 1435 · 2 cr · 6–8 n |
+| Na víkend k moři | 11/5 · 9 dest · 1164 · 2 cr · 1–5 n | 12/6 · 9 dest · 1164 · 2 cr · 2–4 n | 12/6 · 9 dest · 1164 · 2 cr · 2–4 n |
+| Víkend v Římě | 0/0 · 0 dest · – · 3 cr · 3–5 n | 2/2 · 1 dest · 1538 · 3 cr · 1–4 n | 2/2 · 1 dest · 1538 · 3 cr · 1–4 n |
+| Na dvě noci do Barcelony v únoru | 0/0 · 0 dest · – · 1 cr · 3–5 n | 0/0 · 0 dest · – · 1 cr · 2–2 n | 3/3 · 1 dest · 1503 · 2 cr · 2–2 n |
+| K moři na 3 noci | 12/4 · 9 dest · 1164 · 2 cr · 1–4 n | 5/5 · 5 dest · 1339 · 2 cr · 3–3 n | 5/5 · 5 dest · 1339 · 2 cr · 3–3 n |
+| Z Vídně do Dubrovniku v červnu na týden | 0/0 · 0 dest · – · 0 cr · 3–5 n | 0/0 · 0 dest · – · 0 cr · 6–8 n | 3/3 · 1 dest · 1484 · 2 cr · 6–8 n |
+| City break v únoru | 11/10 · 9 dest · 972 · 2 cr · 1–5 n | 11/10 · 9 dest · 972 · 2 cr · 1–5 n | 11/10 · 9 dest · 972 · 2 cr · 1–5 n |
+| Z Vídně kamkoliv na 5 nocí v lednu | 12/0 · 12 dest · 828 · 1 cr · 1–5 n | 0/0 · 0 dest · – · 1 cr · 5–5 n | 3/3 · 1 dest · 2093 · 3 cr · 5–5 n |
+| Objevování cheap-europe:PRG | 30/30 · 30 dest · 1031 · 1 cr · 5–10 n | 30/30 · 30 dest · 1031 · 1 cr · 5–10 n | 30/30 · 30 dest · 1031 · 1 cr · 5–10 n |
+| Objevování cheap-europe:VIE | 0/0 · 0 dest · – · 1 cr · 5–10 n | 0/0 · 0 dest · – · 1 cr · 5–10 n | 0/0 · 0 dest · – · 1 cr · 5–10 n |
+| Objevování weekend:PRG | 30/30 · 30 dest · 972 · 1 cr · 1–4 n | 30/30 · 30 dest · 972 · 1 cr · 1–4 n | 30/30 · 30 dest · 972 · 1 cr · 1–4 n |
+| Objevování weekend:VIE | 30/30 · 30 dest · 828 · 1 cr · 1–4 n | 30/30 · 30 dest · 828 · 1 cr · 1–4 n | 30/30 · 30 dest · 828 · 1 cr · 1–4 n |
+| Objevování beach:PRG | 14/20 · 14 dest · 1031 · 1 cr · 5–10 n | 14/20 · 14 dest · 1031 · 1 cr · 5–10 n | 14/20 · 14 dest · 1031 · 1 cr · 5–10 n |
+| Objevování summer:PRG | 0/0 · 0 dest · – · 0 cr · 5–10 n | 0/0 · 0 dest · – · 0 cr · 5–10 n | 0/0 · 0 dest · – · 0 cr · 5–10 n |
+| Objevování regional:PED | 0/0 · 0 dest · – · 1 cr · 5–10 n | 0/0 · 0 dest · – · 1 cr · 5–10 n | 0/0 · 0 dest · – · 1 cr · 5–10 n |
+
+| Scenario | Valid real offers (before / after / after+opt) | Unique destinations of all real offers |
+|---|---|---|
+| Kamkoliv levně | 60 / 60 / 60 | 39 / 39 / 39 |
+| Z Prahy kamkoliv | 30 / 30 / 30 | 30 / 30 / 30 |
+| Z Pardubic kamkoliv | 0 / 0 / 0 | 0 / 0 / 0 |
+| K moři v lednu | 12 / 20 / 20 | 10 / 20 / 20 |
+| K moři v červnu | 2 / 1 / 1 | 2 / 1 / 1 |
+| Na týden k moři v lednu | 12 / 20 / 20 | 10 / 20 / 20 |
+| Na víkend k moři | 17 / 21 / 21 | 14 / 14 / 14 |
+| Víkend v Římě | 0 / 3 / 3 | 0 / 1 / 1 |
+| Na dvě noci do Barcelony v únoru | 0 / 0 / 4 | 0 / 0 / 1 |
+| K moři na 3 noci | 21 / 21 / 21 | 14 / 15 / 15 |
+| Z Vídně do Dubrovniku v červnu na týden | 0 / 0 / 4 | 0 / 0 / 1 |
+| City break v únoru | 13 / 13 / 13 | 11 / 11 / 11 |
+| Z Vídně kamkoliv na 5 nocí v lednu | 15 / 15 / 18 | 15 / 15 / 15 |
+| Objevování cheap-europe:PRG | 30 / 30 / 30 | 30 / 30 / 30 |
+| Objevování cheap-europe:VIE | 0 / 0 / 0 | 0 / 0 / 0 |
+| Objevování weekend:PRG | 30 / 30 / 30 | 30 / 30 / 30 |
+| Objevování weekend:VIE | 30 / 30 / 30 | 30 / 30 / 30 |
+| Objevování beach:PRG | 20 / 20 / 20 | 20 / 20 / 20 |
+| Objevování summer:PRG | 0 / 0 / 0 | 0 / 0 / 0 |
+| Objevování regional:PED | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Catalogue (168 offers, 56 destinations): representative card dates identical before/after on this
+snapshot (no destination had an ideal-length date within 10 %); discovery scan intake identical.
+
+## Live Calendar benchmark (2026-12-04, 4 credits, Account API 211 → 207)
+
+| Query | Response | Valid dates | Cheapest | Max |
+|---|---|---|---|---|
+| VIE→DBV, June 2027, 7 nights | 1.0 s | 30 | 8.–15. 6. · 1 484 Kč | 4 036 Kč |
+| PRG→BCN, Feb 2027, 2 nights | 2.7 s | 28 | 26.–28. 2. · 1 503 Kč | 3 994 Kč |
+| VIE→MLA, 10 Jan–9 Feb 2027, 5 nights | 1.2 s | 31 | 10.–15. 1. · 922 Kč | 4 929 Kč |
+| VIE→KRK, 5–31 Jan 2027, 5 nights (planned by the flexible trigger) | 1.3 s | 27 | 22.–27. 1. · 2 093 Kč | 3 654 Kč |
+
+Each Calendar request costs 1 credit. The responses are stored (without parameters/keys) as replay fixtures.
+
+## Limitations
+
+* Calendar covers one origin → one destination and ≤ 31 outbound days per request; prices are
+  indicative (no flights, times or airline) until "Aktualizovat cenu" loads Google Flights.
+* For specific searches with multiple departure airports the Calendar uses the first one.
+* An empty Calendar for a route still costs 1 credit before the Explore fallback.
+* Usable destination time is only known for complete Google Flights itineraries (extension point).

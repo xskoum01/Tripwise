@@ -16,13 +16,18 @@ export function isRealPricedItinerary(trip: ItineraryOption): boolean {
   return true;
 }
 
-/** All real priced itineraries contained in a search response (any section). */
+/**
+ * All real priced itineraries contained in a search response (any section,
+ * including offers that only missed the requested length — they are not
+ * matches, but they stay in the general catalogue).
+ */
 export function realItinerariesFromResponse(response: SearchResponse): ItineraryOption[] {
   const candidates = [
     ...(response.results ?? []),
     ...(response.indicativeResults ?? []),
     ...(response.relaxedResults ?? []),
     ...(response.offTopicResults ?? []),
+    ...(response.catalogueOnlyResults ?? []),
   ];
   // The same itinerary can appear in several sections (results, relaxed, off-topic).
   const seen = new Set<string>();

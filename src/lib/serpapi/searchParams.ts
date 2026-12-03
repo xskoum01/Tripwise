@@ -25,6 +25,16 @@ export function exploreDurationFor(minNights = 3, maxNights = 5): ExploreDuratio
   return DURATIONS.reduce((best, d) => (Math.abs(centre(d) - mid) < Math.abs(centre(best) - mid) ? d : best));
 }
 
+/**
+ * Explore bucket for a request: chosen from the *ideal* nights of the duration
+ * policy (what we hope to find), falling back to the request range. This is a
+ * provider parameter only — it never changes the request.
+ */
+export function exploreDurationForRequest(request: Pick<TravelSearchRequest, "minNights" | "maxNights" | "durationPolicy">): ExploreDuration {
+  const [lo, hi] = request.durationPolicy?.ideal ?? [request.minNights ?? 3, request.maxNights ?? 5];
+  return exploreDurationFor(lo, hi);
+}
+
 /** "0" = any of the next 6 months; otherwise the month number, or undefined when out of range. */
 export function exploreMonthFor(request: Pick<TravelSearchRequest, "targetMonth" | "dateFrom" | "dateTo">, now: Date): { month: string; note?: string } {
   const months = new Set<string>();

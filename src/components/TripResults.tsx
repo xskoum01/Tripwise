@@ -147,6 +147,7 @@ function providerLabel(provider: string) {
     travelpayouts: "Aviasales (cache)",
     "serpapi-explore": "Google Explore (SerpApi)",
     "serpapi-flights": "Google Flights (SerpApi)",
+    "serpapi-calendar": "Google Flights kalendář (SerpApi)",
     "tripwise-catalogue": "Katalog Tripwise",
     duffel: "Duffel",
     "airline-search-link": "Search-only odkazy",

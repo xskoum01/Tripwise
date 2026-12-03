@@ -1,3 +1,4 @@
+import { suitabilityRankAdjustment } from "./durationPolicy";
 import type { ItineraryOption, PostProcessDiagnostics, TravelSearchRequest } from "./types";
 
 // ── Currency normalization ────────────────────────────────────────────────────
@@ -107,9 +108,19 @@ function limitResults(results: ItineraryOption[], maxTotal = 12, maxPerDest = 3)
 
 // ── Scoring-aware sort ────────────────────────────────────────────────────────
 
-function sortResults(results: ItineraryOption[]): ItineraryOption[] {
+/**
+ * Ranking key: the unchanged global score plus a bounded (−8…0) duration-fit
+ * adjustment. "Nejlevnější" keeps the pure score/price order.
+ */
+function rankOf(trip: ItineraryOption, request?: TravelSearchRequest): number {
+  const base = trip.score ?? 0;
+  if (!request || request.intent === "cheapest" || trip.durationSuitability === undefined) return base;
+  return base + suitabilityRankAdjustment(trip.durationSuitability);
+}
+
+function sortResults(results: ItineraryOption[], request?: TravelSearchRequest): ItineraryOption[] {
   return results.slice().sort((a, b) => {
-    const scoreDiff = (b.score ?? 0) - (a.score ?? 0);
+    const scoreDiff = rankOf(b, request) - rankOf(a, request);
     if (Math.abs(scoreDiff) > 2) return scoreDiff;
     const pa = a.priceCzk ?? a.totalPrice ?? Number.MAX_SAFE_INTEGER;
     const pb = b.priceCzk ?? b.totalPrice ?? Number.MAX_SAFE_INTEGER;
@@ -184,7 +195,7 @@ export function postProcessResults(
   const nonDominated = removeDominated(deduped);
   const afterDominated = nonDominated.length;
 
-  const sorted = sortResults(nonDominated);
+  const sorted = sortResults(nonDominated, request);
   const limited = limitResults(sorted, request.maxResults ?? 12);
 
   return {

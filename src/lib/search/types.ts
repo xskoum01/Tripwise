@@ -1,4 +1,5 @@
 import type { TripCostEstimate } from "@/lib/search/tripCost";
+import type { DurationPolicy, DurationSource } from "@/lib/search/durationPolicy";
 
 export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week";
 
@@ -52,6 +53,7 @@ export type ProviderName =
   | "travelpayouts"
   | "serpapi-explore"
   | "serpapi-flights"
+  | "serpapi-calendar"
   | "tripwise-catalogue"
   | "airline-search-link"
   | "open-meteo"
@@ -136,6 +138,14 @@ export type TravelSearchRequest = {
   automated?: boolean;
   /** Number of adult travellers (prices stay per person). */
   adults?: number;
+  /**
+   * Where minNights/maxNights come from: an explicit user requirement (wish
+   * numbers, advanced filters, discovery profile), a weekend phrase, the
+   * intent-based policy, or a cleared constraint. Explicit always wins.
+   */
+  durationSource?: DurationSource;
+  /** Resolved duration policy (ideal vs. acceptable nights) — see durationPolicy.ts. */
+  durationPolicy?: DurationPolicy;
   /** Server-side credit cap for this action — never accepted from HTTP input. */
   creditBudget?: { readonly maxCredits: number; readonly used: number; canSpend(): boolean; spend(credits: number): void };
   assumptions?: string[];
@@ -251,6 +261,10 @@ export type ItineraryOption = {
   explanation?: string;
   warnings?: string[];
   relaxationReasons?: string[];
+  /** Set when the Calendar date optimiser added this date (why it was searched). */
+  optimizedReason?: string;
+  /** 0–1 fit of the stay length to the request's duration policy (ranking only). */
+  durationSuitability?: number;
   isSandbox?: boolean;
   /** Defaults to "complete" for legacy providers that always return both legs. */
   completeness?: ItineraryCompleteness;
@@ -353,6 +367,14 @@ export type SearchResponse = {
   };
   /** Paid-API routing diagnostics (never contains credentials). */
   serpapiDiagnostics?: SerpApiSearchDiagnostics;
+  /** Google Flights Calendar date optimiser (feature-flagged) — what it did and why. */
+  dateOptimizerDiagnostics?: DateOptimizerDiagnostics;
+  /**
+   * Real priced offers that match everything except the requested length.
+   * Not shown as matches; they keep feeding the catalogue so short (or long)
+   * real offers are never lost.
+   */
+  catalogueOnlyResults?: ItineraryOption[];
   searchDiagnostics?: {
     pricedResultCount: number;
     searchOnlyCandidateCount: number;
@@ -363,11 +385,23 @@ export type SearchResponse = {
 export type SerpApiSearchDiagnostics = {
   strategy: "specific" | "flexible";
   provider?: "serpapi-explore" | "serpapi-flights";
+  /** Results of the primary provider that satisfy the requested length (drives the fallback). */
+  relevantCount?: number;
   servedFromCatalogue: boolean;
   catalogueMatches: number;
   creditsUsed: number;
   cacheHits: number;
   fallbackUsed: boolean;
   blockedReason?: string;
+  notes: string[];
+};
+
+export type DateOptimizerDiagnostics = {
+  enabled: boolean;
+  /** Why the optimiser did (not) run — deterministic trigger outcome. */
+  trigger: "disabled" | "not-needed" | "no-candidates" | "budget" | "ran";
+  routes: Array<{ origin: string; destination: string; nights: number; from: string; to: string; reason: string; outcome: "ok" | "empty" | "cache" | "error" | "skipped"; offers: number; note?: string }>;
+  creditsUsed: number;
+  cacheHits: number;
   notes: string[];
 };

@@ -2,7 +2,7 @@ import type { SerpApiClient } from "@/lib/serpapi/client";
 import type { SerpApiConfig } from "@/lib/serpapi/config";
 import { SerpApiError } from "@/lib/serpapi/errors";
 import { exploreToItineraries, type ExploreResponse } from "@/lib/serpapi/normalize";
-import { BEACHES_INTEREST, EUROPE_KGMID, exploreDurationFor, exploreMonthFor } from "@/lib/serpapi/searchParams";
+import { BEACHES_INTEREST, EUROPE_KGMID, exploreDurationForRequest, exploreMonthFor } from "@/lib/serpapi/searchParams";
 import type { ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
 
@@ -33,7 +33,7 @@ export class SerpApiExploreAdapter implements TravelSourceAdapter {
     const month = exploreMonthFor(request, this.now());
     if (month.month === "") return skippedProviderResult(this.name, month.note ?? "Termín je mimo rozsah Google Travel Explore.");
 
-    const duration = exploreDurationFor(request.minNights, request.maxNights);
+    const duration = exploreDurationForRequest(request);
     const origins = request.origins.slice(0, this.config.exploreMaxOrigins) as OriginAirport[];
     const warnings: string[] = [];
     if (request.origins.length > origins.length) warnings.push(`Explore prohledává nejvýš ${origins.length} letiště najednou: ${origins.join(", ")}.`);
