@@ -15,6 +15,7 @@ import { DestinationImage } from "@/components/trips/DestinationImage";
 import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
 import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
+import { DateOptions } from "./DateOptions";
 import { FlightSection } from "./FlightSection";
 import { WeatherSection } from "./WeatherSection";
 
@@ -27,7 +28,22 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function TripDetail({ offer, photo, now, notice, liveRefresh = false }: { offer: CatalogueOffer; photo?: DestinationPhoto; now: string; notice?: string; liveRefresh?: boolean }) {
+export function TripDetail({
+  offer,
+  photo,
+  now,
+  notice,
+  liveRefresh = false,
+  dates = [],
+}: {
+  offer: CatalogueOffer;
+  photo?: DestinationPhoto;
+  now: string;
+  notice?: string;
+  liveRefresh?: boolean;
+  /** All known dates for this destination (incl. this one), from the catalogue. */
+  dates?: CatalogueOffer[];
+}) {
   const nowDate = useMemo(() => new Date(now), [now]);
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
@@ -153,6 +169,8 @@ export function TripDetail({ offer, photo, now, notice, liveRefresh = false }: {
 
       <div className="mt-12 flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-14">
+          <DateOptions city={offer.city} dates={dates} currentId={offer.id} adults={guests} now={nowDate} />
+
           <section aria-labelledby="intro-h">
             <h2 id="intro-h" className="m-0 mb-3.5 font-display text-[30px] font-bold tracking-[-0.02em]">
               Výlet v kostce
