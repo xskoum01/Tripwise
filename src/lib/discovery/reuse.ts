@@ -63,6 +63,7 @@ export function itineraryFromOffer(offer: CatalogueOffer): ItineraryOption {
     deepLink: offer.source.url,
     publicLinks: offer.source.links,
     sourceDataAt: offer.source.sourceDataAt ?? offer.lastCheckedAt,
+    checkedAt: offer.lastCheckedAt,
     departureTime: offer.flight.departureTime,
     returnTime: offer.flight.returnTime,
     direct: offer.flight.direct,

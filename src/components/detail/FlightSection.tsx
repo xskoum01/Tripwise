@@ -1,7 +1,7 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { priceKindOf } from "@/lib/discovery/presentation";
 import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
-import type { FlightLink, ManualSearchInstructions } from "@/lib/flights/flightLink";
+import { flightCtaLabel, type FlightLink, type ManualSearchInstructions } from "@/lib/flights/flightLink";
 import { dateOf, formatDayShort, formatDuration, formatRelative, originName, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
 import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
@@ -99,7 +99,7 @@ export function FlightSection({
             rel="noopener noreferrer"
             className="tw-btn inline-flex items-center gap-2.5 rounded-[14px] bg-forest px-5 py-[15px] text-base font-semibold text-white no-underline hover:text-white"
           >
-            {link.tier === "exact" ? "Otevřít nabídku" : link.tier === "search" ? "Otevřít let na webu aerolinky" : link.tier === "google" ? "Otevřít na Google Flights" : `Otevřít web ${link.airlineName}`}
+            {flightCtaLabel(link)}
             <ExternalIcon size={16} />
           </a>
           <button

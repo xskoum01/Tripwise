@@ -156,3 +156,20 @@ export function buildManualInstructions(offer: CatalogueOffer, link: FlightLink,
 
   return { steps, copyText };
 }
+
+/**
+ * One wording for the flight CTA everywhere. Only a verified exact offer is a
+ * "purchase"; everything else opens a search, Google Flights or the website.
+ */
+export function flightCtaLabel(link: FlightLink): string {
+  switch (link.tier) {
+    case "exact":
+      return `Koupit u ${link.airlineName}`;
+    case "search":
+      return `Otevřít u ${link.airlineName}`;
+    case "google":
+      return "Otevřít na Google Flights";
+    default:
+      return `Web ${link.airlineName}`;
+  }
+}
