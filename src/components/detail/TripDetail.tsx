@@ -12,7 +12,7 @@ import { buildFlightFallback, flightCtaLabel, resolveFlightLink } from "@/lib/fl
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
-import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, BellIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
 import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
 import { DateSelector, tripHref } from "./DateSelector";
@@ -137,6 +137,17 @@ export function TripDetail({
             <HeartIcon filled={saved} />
             {saved ? "Uloženo" : "Uložit"}
           </button>
+          <button
+            type="button"
+            onClick={toggleWatch}
+            aria-pressed={watched}
+            aria-label={watched ? "Cenu hlídáme" : "Hlídat cenu"}
+            className={`tw-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border-0 px-3 py-3 text-[15px] font-semibold min-[400px]:px-4 ${watched ? "bg-forest text-white" : "bg-white text-ink"}`}
+          >
+            <BellIcon />
+            {/* Icon-only on very narrow phones so the three hero actions fit next to each other. */}
+            <span className="hidden min-[400px]:inline">{watched ? "Cenu hlídáme" : "Hlídat cenu"}</span>
+          </button>
           <button type="button" onClick={share} aria-label="Sdílet výlet" className="tw-btn grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-ink">
             <ShareIcon />
           </button>
@@ -196,7 +207,7 @@ export function TripDetail({
           {/* Date choice and its flight belong together — tighter than the gap between sections. */}
           <div className="flex flex-col gap-7">
             <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
-            <FlightSection offer={offer} link={flightLink} fallback={fallback} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} liveRefresh={liveRefresh} />
+            <FlightSection offer={offer} link={flightLink} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
           </div>
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
