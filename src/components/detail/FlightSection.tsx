@@ -178,9 +178,12 @@ export function FlightSection({
       )}
 
       <div className="mt-3 rounded-[18px] border border-line bg-white">
-        <div className="px-5 pb-5 pt-4">
-          <h3 className="m-0 mb-3 text-base font-semibold">Porovnat cenu letenky</h3>
-          <div className="flex flex-wrap items-center gap-2">
+        <details className="group/compare px-5">
+          <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+            Porovnat cenu letenky
+            <ChevronDownIcon className="transition-transform group-open/compare:rotate-180" />
+          </summary>
+          <div className="flex flex-wrap items-center gap-2 pb-5">
             {comparison.map((item) => (
               <a
                 key={item.name}
@@ -194,7 +197,7 @@ export function FlightSection({
               </a>
             ))}
           </div>
-        </div>
+        </details>
 
         <details className="group border-t border-line-soft px-5" open={link.tier === "homepage"}>
           <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
