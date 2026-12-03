@@ -5,7 +5,7 @@ import type { FlightFallback, FlightLink } from "@/lib/flights/flightLink";
 import { czechAirlineNames, dateOf, formatCzk, formatDayShort, formatDuration, originName, pluralCz, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
 import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
-import { BookingOptions, RefreshPriceButton } from "./LiveFlightActions";
+import { RefreshPriceButton } from "./LiveFlightActions";
 
 type Leg = {
   kind: "Tam" | "Zpět";
@@ -177,15 +177,10 @@ export function FlightSection({
         </p>
       )}
 
-      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5">
-        <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
-          Další rezervační možnosti
-          <ChevronDownIcon className="transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="flex flex-col gap-4 pb-5">
-          {liveRefresh && completeness === "complete" && <BookingOptions offer={offer} />}
+      <div className="mt-3 rounded-[18px] border border-line bg-white">
+        <div className="px-5 pb-5 pt-4">
+          <h3 className="m-0 mb-3 text-base font-semibold">Porovnat cenu letenky</h3>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-sm font-semibold text-body">Porovnat:</span>
             {comparison.map((item) => (
               <a
                 key={item.name}
@@ -200,43 +195,43 @@ export function FlightSection({
             ))}
           </div>
         </div>
-      </details>
 
-      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
-        <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
-          Nefunguje rezervační odkaz?
-          <ChevronDownIcon className="transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="pb-5">
-          <p className="m-0 mb-3 text-sm text-muted">Tyto údaje zadej na webu aerolinky:</p>
-          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
-            <dt className="text-muted">Trasa</dt>
-            <dd className="m-0 font-semibold">
-              {fallback.from} → {fallback.to}
-            </dd>
-            {fallback.legs.map((leg) => (
-              <div key={leg.label} className="contents">
-                <dt className="text-muted">{leg.label}</dt>
-                <dd className="m-0 font-semibold">{[leg.date, leg.time, leg.flightNumbers].filter(Boolean).join(" · ")}</dd>
-              </div>
-            ))}
-            <dt className="text-muted">Cestující</dt>
-            <dd className="m-0 font-semibold">{fallback.passengers}</dd>
-          </dl>
-          {fallback.airlineLink && (
-            <a
-              href={fallback.airlineLink.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tw-btn mt-4 inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink no-underline hover:text-ink"
-            >
-              {fallback.airlineLink.label}
-              <ExternalIcon size={14} />
-            </a>
-          )}
-          {fallback.airlineLink?.prefilled && <p className="m-0 mt-2 text-[13px] text-muted">Trasa, termín a počet cestujících budou předvyplněné.</p>}
-        </div>
-      </details>
+        <details className="group border-t border-line-soft px-5" open={link.tier === "homepage"}>
+          <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+            Nefunguje rezervační odkaz?
+            <ChevronDownIcon className="transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="pb-5">
+            <p className="m-0 mb-3 text-sm text-muted">Tyto údaje zadej na webu aerolinky:</p>
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
+              <dt className="text-muted">Trasa</dt>
+              <dd className="m-0 font-semibold">
+                {fallback.from} → {fallback.to}
+              </dd>
+              {fallback.legs.map((leg) => (
+                <div key={leg.label} className="contents">
+                  <dt className="text-muted">{leg.label}</dt>
+                  <dd className="m-0 font-semibold">{[leg.date, leg.time, leg.flightNumbers].filter(Boolean).join(" · ")}</dd>
+                </div>
+              ))}
+              <dt className="text-muted">Cestující</dt>
+              <dd className="m-0 font-semibold">{fallback.passengers}</dd>
+            </dl>
+            {fallback.airlineLink && (
+              <a
+                href={fallback.airlineLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tw-btn mt-4 inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink no-underline hover:text-ink"
+              >
+                {fallback.airlineLink.label}
+                <ExternalIcon size={14} />
+              </a>
+            )}
+            {fallback.airlineLink?.prefilled && <p className="m-0 mt-2 text-[13px] text-muted">Trasa, termín a počet cestujících budou předvyplněné.</p>}
+          </div>
+        </details>
+      </div>
     </section>
   );
 }
