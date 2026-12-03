@@ -145,6 +145,9 @@ function providerLabel(provider: string) {
   const labels: Record<string, string> = {
     "ryanair-unofficial": "Ryanair",
     travelpayouts: "Aviasales (cache)",
+    "serpapi-explore": "Google Explore (SerpApi)",
+    "serpapi-flights": "Google Flights (SerpApi)",
+    "tripwise-catalogue": "Katalog Tripwise",
     duffel: "Duffel",
     "airline-search-link": "Search-only odkazy",
     kiwi: "Kiwi",

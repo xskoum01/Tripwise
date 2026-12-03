@@ -1,11 +1,32 @@
 import { getServerEnv } from "@/lib/config/env";
+import { getSerpApiConfig } from "@/lib/serpapi/config";
 import type { ProviderStatus } from "@/lib/search/types";
 
 export function getProviderStatuses(): ProviderStatus[] {
   const env = getServerEnv();
   const isDevelopment = process.env.NODE_ENV !== "production";
 
+  const serpapiKey = Boolean(getSerpApiConfig().apiKey);
+  const serpapiOn = serpapiKey && process.env.SERPAPI_ENABLED !== "false";
   return [
+    {
+      name: "serpapi-explore",
+      configured: serpapiKey,
+      enabled: serpapiOn,
+      mode: "indicative",
+      message: serpapiOn
+        ? "Google Travel Explore přes SerpApi — flexibilní hledání a objevování (orientační ceny, placené kredity)."
+        : "Nastav SERPAPI_API_KEY pro Google Travel Explore a Google Flights přes SerpApi.",
+    },
+    {
+      name: "serpapi-flights",
+      configured: serpapiKey,
+      enabled: serpapiOn,
+      mode: "indicative",
+      message: serpapiOn
+        ? "Google Flights přes SerpApi — konkrétní destinace, časy, čísla letů a zpáteční lety (placené kredity)."
+        : "Nastav SERPAPI_API_KEY pro Google Flights přes SerpApi.",
+    },
     {
       name: "skyscanner-live",
       configured: Boolean(env.skyscannerApiKey),

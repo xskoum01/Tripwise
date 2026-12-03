@@ -24,5 +24,11 @@ export function realItinerariesFromResponse(response: SearchResponse): Itinerary
     ...(response.relaxedResults ?? []),
     ...(response.offTopicResults ?? []),
   ];
-  return candidates.filter(isRealPricedItinerary);
+  // The same itinerary can appear in several sections (results, relaxed, off-topic).
+  const seen = new Set<string>();
+  return candidates.filter((trip) => {
+    if (!isRealPricedItinerary(trip) || seen.has(trip.id)) return false;
+    seen.add(trip.id);
+    return true;
+  });
 }

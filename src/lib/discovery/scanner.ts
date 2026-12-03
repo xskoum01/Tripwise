@@ -4,6 +4,7 @@ import type { DiscoveryConfig } from "./config";
 import { realItinerariesFromResponse } from "./eligibility";
 import type { CatalogueRepository } from "./repository";
 import { buildScanProfiles } from "./scanProfiles";
+import { buildDiscoverySteps, type DiscoveryProfile } from "./serpapiProfiles";
 import type { CatalogueState, ScanProfile, ScanProfileResult, ScanSummary } from "./types";
 
 export class ScanInProgressError extends Error {
@@ -18,6 +19,25 @@ export class ScanTooSoonError extends Error {
   }
 }
 
+/** One search of a scan — legacy window profile or SerpApi discovery profile. */
+export type ScanStep = { id: string; label: string; input: SearchTripsInput };
+
+/**
+ * Builds the scan plan. With SerpApi: discovery profiles (one Explore search
+ * per profile × airport, sharing one credit cap). Without: the original
+ * origin-group × date-window plan for the Ryanair/Travelpayouts providers.
+ */
+export function buildScanSteps(config: DiscoveryConfig, now: Date, serpapi?: { profiles: DiscoveryProfile[]; creditBudget: SearchTripsInput["creditBudget"] }): ScanStep[] {
+  if (serpapi) {
+    return buildDiscoverySteps(serpapi.profiles, now).map((step) => ({
+      id: step.id,
+      label: step.label,
+      input: { ...step.input, overrides: { ...step.input.overrides, creditBudget: serpapi.creditBudget } },
+    }));
+  }
+  return buildScanProfiles(config, now).map((profile) => ({ id: profile.id, label: profile.label, input: scanProfileToSearchInput(profile, config) }));
+}
+
 export type ScannerDependencies = {
   repository: CatalogueRepository;
   /** The existing search engine (`searchTrips`) — injected for testability. */
@@ -25,6 +45,8 @@ export type ScannerDependencies = {
   /** Optional post-processing for new destinations (e.g. photo resolution). */
   onDestinations?: (codes: string[]) => Promise<void>;
   config: DiscoveryConfig;
+  /** SerpApi discovery plan (profiles + shared credit cap); omit for the legacy plan. */
+  serpapi?: { profiles: DiscoveryProfile[]; creditBudget: SearchTripsInput["creditBudget"] };
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
 };
@@ -51,6 +73,13 @@ export function scanProfileToSearchInput(profile: ScanProfile, config: Discovery
       assumptions: [],
     },
   };
+}
+
+function serpapiNote(response: SearchResponse): string | undefined {
+  const d = response.serpapiDiagnostics;
+  if (!d) return undefined;
+  const parts = [d.blockedReason, d.creditsUsed > 0 ? `${d.creditsUsed} kredit(y)` : undefined, d.cacheHits > 0 ? `${d.cacheHits}× z cache` : undefined].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
 function profileStatus(response: SearchResponse, realOffers: number): ScanProfileResult["status"] {
@@ -82,7 +111,7 @@ export function isScanRunningInProcess(): boolean {
   return inProcessScan !== undefined;
 }
 
-async function executeScan({ repository, search, onDestinations, config, now = () => new Date(), sleep = defaultSleep }: ScannerDependencies): Promise<ScanSummary> {
+async function executeScan({ repository, search, onDestinations, config, serpapi, now = () => new Date(), sleep = defaultSleep }: ScannerDependencies): Promise<ScanSummary> {
   const startedAt = now();
 
   // Acquire the persistent lock (protects against parallel processes, e.g. two dev servers).
@@ -97,7 +126,7 @@ async function executeScan({ repository, search, onDestinations, config, now = (
     return { ...state, scanLock: { startedAt: startedAt.toISOString() } };
   });
 
-  const profiles = buildScanProfiles(config, startedAt);
+  const profiles = buildScanSteps(config, startedAt, serpapi);
   const results: ScanProfileResult[] = [];
   let added = 0;
   let updated = 0;
@@ -115,7 +144,11 @@ async function executeScan({ repository, search, onDestinations, config, now = (
       if (index > 0) await sleep(config.delayBetweenProfilesMs);
 
       try {
-        const response = await search(scanProfileToSearchInput(profile, config));
+        if (serpapi?.creditBudget && !serpapi.creditBudget.canSpend()) {
+          results.push({ profileId: profile.id, label: profile.label, status: "skipped", realOffers: 0, message: "Limit kreditů na jedno objevování vyčerpán.", providerStatuses: [] });
+          continue;
+        }
+        const response = await search(profile.input);
         const real = realItinerariesFromResponse(response);
         real.forEach((trip) => destinationCodes.add(trip.destinationAirportCode));
         const status = profileStatus(response, real.length);
@@ -133,11 +166,13 @@ async function executeScan({ repository, search, onDestinations, config, now = (
           status,
           realOffers: real.length,
           providerStatuses: response.providerRunStatuses.map((run) => ({ provider: run.provider, status: run.status, resultCount: run.resultCount })),
-          message: status === "skipped" ? "Žádný cenový zdroj není zapnutý." : undefined,
+          message: serpapiNote(response) ?? (status === "skipped" ? "Žádný cenový zdroj není zapnutý." : undefined),
         });
 
         consecutiveFailures = status === "failed" ? consecutiveFailures + 1 : 0;
-        if (status === "skipped") aborted = "Není zapnutý žádný zdroj s cenami letenek.";
+        // Without SerpApi a skipped step means no priced provider at all → stop.
+        // With SerpApi a skip is profile-specific (e.g. month out of range) → continue.
+        if (status === "skipped" && !serpapi) aborted = "Není zapnutý žádný zdroj s cenami letenek.";
       } catch (error) {
         consecutiveFailures += 1;
         results.push({

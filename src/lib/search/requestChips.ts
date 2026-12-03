@@ -1,3 +1,4 @@
+import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { formatCzk, formatShortRange, originName } from "@/lib/format/czech";
 import type { ClearableConstraint, TravelSearchRequest } from "./types";
 
@@ -18,7 +19,13 @@ export function chipsForRequest(request: TravelSearchRequest): RequestChip[] {
     const label = request.minNights === request.maxNights ? `${request.minNights} nocí` : `${request.minNights}–${request.maxNights} nocí`;
     chips.push({ key: "length", kind: "Délka", label: label.replace(/^1 nocí$/, "1 noc") });
   }
-  if (request.destinationMode !== "any") chips.push({ key: "destination", kind: "Typ", label: MODE_LABELS[request.destinationMode] ?? request.destinationMode });
+  if (request.destinationCodes?.length) {
+    const cities = [...new Set(request.destinationCodes.map((code) => getDestinationProfile(code).city))];
+    chips.push({ key: "destination", kind: "Destinace", label: cities.join(", ") });
+  } else if (request.destinationAreaLabel) {
+    chips.push({ key: "destination", kind: "Destinace", label: request.destinationAreaLabel });
+  }
+  if (request.destinationMode !== "any" && !request.destinationCodes?.length) chips.push({ key: "destination", kind: "Typ", label: MODE_LABELS[request.destinationMode] ?? request.destinationMode });
   if (request.maxBudget !== undefined) {
     chips.push({ key: "budget", kind: "Rozpočet", label: `${formatCzk(request.maxBudget)} ${request.budgetType === "total" ? "za celý výlet" : "za letenku"}` });
   }

@@ -185,7 +185,7 @@ export function postProcessResults(
   const afterDominated = nonDominated.length;
 
   const sorted = sortResults(nonDominated);
-  const limited = limitResults(sorted);
+  const limited = limitResults(sorted, request.maxResults ?? 12);
 
   return {
     results: limited,

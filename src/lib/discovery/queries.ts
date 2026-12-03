@@ -1,6 +1,7 @@
 import { getCachedPhotos } from "@/lib/destinations/photoService";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import { getServerEnv } from "@/lib/config/env";
+import { getSerpApiConfig } from "@/lib/serpapi/config";
 import { activeOffers } from "./catalogue";
 import { getDiscoveryConfig } from "./config";
 import { withCurrentDisplay } from "./offerFactory";
@@ -27,7 +28,8 @@ export function getScanAvailability(): ScanAvailability {
   const env = getServerEnv();
   const config = getDiscoveryConfig();
   const ryanairActive = env.enableRyanairUnofficial && (process.env.NODE_ENV !== "production" || env.allowUnofficialInProduction);
-  const hasPricedProvider = Boolean(ryanairActive || env.travelpayoutsToken || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
+  const serpapiActive = Boolean(getSerpApiConfig().apiKey) && process.env.SERPAPI_ENABLED !== "false";
+  const hasPricedProvider = Boolean(serpapiActive || ryanairActive || env.travelpayoutsToken || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
   if (process.env.NODE_ENV === "production" && !config.allowScanInProduction) {
     return { allowed: false, reason: "Ruční obnovení je v produkčním sestavení vypnuté (ALLOW_DISCOVERY_SCAN_IN_PRODUCTION).", hasPricedProvider };
   }

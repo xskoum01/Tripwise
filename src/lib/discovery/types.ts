@@ -2,6 +2,7 @@ import type { DestinationCategory } from "@/lib/destinations/profiles";
 import type {
   AvailabilityStatus,
   FlightSegment,
+  ItineraryCompleteness,
   LinkType,
   OriginAirport,
   PriceStatus,
@@ -39,6 +40,8 @@ export type OfferFlight = {
   departureTime: string;
   returnTime: string;
   baggageIncluded?: string[];
+  /** price-only (Explore), outbound-only, or complete (both legs known). Missing = complete (legacy). */
+  completeness?: ItineraryCompleteness;
 };
 
 export type OfferSource = {
@@ -49,6 +52,10 @@ export type OfferSource = {
   priceStatus: PriceStatus;
   /** Best link the provider gave us (exact offer, search page or homepage). */
   url: string;
+  /** Public Google links (never SerpApi/API URLs). */
+  links?: { googleFlights?: string; googleExplore?: string };
+  /** When the provider produced the price (e.g. SerpApi processed_at). */
+  sourceDataAt?: string;
   linkType: LinkType;
   linkNote?: string;
   availabilityNote?: string;

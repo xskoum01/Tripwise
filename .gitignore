@@ -18,3 +18,4 @@ __pycache__/
 
 # Local discovery catalogue & photo cache (runtime data, may contain personal searches)
 .data/
+.data-test/

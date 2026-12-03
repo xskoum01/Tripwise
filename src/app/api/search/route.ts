@@ -7,9 +7,9 @@ import type { SearchTripsInput } from "@/lib/search/types";
 export async function POST(request: Request) {
   const isDevelopment = process.env.NODE_ENV !== "production";
 
-  let body: (Omit<SearchTripsInput, "wish"> & { wish?: string }) | undefined;
+  let body: (Omit<SearchTripsInput, "wish"> & { wish?: string; refresh?: boolean }) | undefined;
   try {
-    body = (await request.json()) as Omit<SearchTripsInput, "wish"> & { wish?: string };
+    body = (await request.json()) as Omit<SearchTripsInput, "wish"> & { wish?: string; refresh?: boolean };
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -19,7 +19,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await searchTrips({ ...body, wish: body.wish ?? "" });
+    // Server-only fields are never taken from the browser.
+    const { creditBudget: _budget, purpose: _purpose, skipCatalogue: _skip, overrides, ...rest } = body as typeof body & { refresh?: boolean; adults?: number };
+    void _budget;
+    void _purpose;
+    void _skip;
+    const safeOverrides = overrides ? Object.fromEntries(Object.entries(overrides).filter(([key]) => !["creditBudget", "purpose", "skipCatalogue"].includes(key))) : undefined;
+    const refresh = (body as { refresh?: unknown }).refresh === true;
+    const adultsRaw = Number((body as { adults?: unknown }).adults);
+    const response = await searchTrips({
+      ...rest,
+      overrides: safeOverrides,
+      wish: body.wish ?? "",
+      purpose: "interactive",
+      skipCatalogue: refresh,
+      adults: Number.isFinite(adultsRaw) ? Math.min(9, Math.max(1, Math.round(adultsRaw))) : undefined,
+    });
 
     // Real priced results become catalogue offers (dedup + price observations),
     // which gives every result a trip detail page. Best effort only.
