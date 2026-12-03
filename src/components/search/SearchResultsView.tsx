@@ -14,7 +14,7 @@ export type ResultSort = "match" | "price" | "total" | "temp";
 function Grid({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
   return (
     <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
-      {groupByDestination(offers).map((group) => (
+      {groupByDestination(offers, { priceFirst: true }).map((group) => (
         <div key={group.key} className="min-w-0">
           <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} />
         </div>
@@ -144,7 +144,7 @@ export function ResultsGrid({ offers, photos, now }: { offers: CatalogueOffer[];
 export function resultTitle(offers: CatalogueOffer[]): string {
   const count = offers.length;
   if (count === 0) return "Nic jsme nenašli";
-  const destinations = groupByDestination(offers).length;
+  const destinations = groupByDestination(offers, { priceFirst: true }).length;
   if (destinations === count) return `Našli jsme ${count} ${pluralCz(count, "výlet", "výlety", "výletů")}`;
   return `Našli jsme ${count} ${pluralCz(count, "termín", "termíny", "termínů")} do ${destinations} ${pluralCz(destinations, "destinace", "destinací", "destinací")}`;
 }

@@ -1,5 +1,6 @@
 import { distanceFromOriginKm, getDestinationProfile } from "@/lib/destinations/profiles";
 import { originGenitive } from "@/lib/format/czech";
+import { pickRepresentative } from "@/lib/search/durationPolicy";
 import type { CatalogueOffer } from "./types";
 
 /**
@@ -194,7 +195,7 @@ export type DestinationGroup = { key: string; primary: CatalogueOffer; others: C
  * One entry per destination (city + country), keeping the incoming order of
  * destinations: the cheapest date becomes the card, the rest are "další termíny".
  */
-export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[] {
+export function groupByDestination(offers: CatalogueOffer[], options: { priceFirst?: boolean } = {}): DestinationGroup[] {
   const groups = new Map<string, DestinationGroup>();
   for (const offer of offers) {
     const key = `${offer.city}|${offer.country}`;
@@ -202,12 +203,14 @@ export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[]
     if (group) group.others.push(offer);
     else groups.set(key, { key, primary: offer, others: [] });
   }
-  // The card headlines the cheapest date; the other dates are listed chronologically.
+  // The card headlines the cheapest date — unless that is an impractically
+  // short/long stay and a well-suited date costs at most ~10 % more (see
+  // pickRepresentative). The other dates are listed chronologically.
   return [...groups.values()].map((group) => {
     const all = [group.primary, ...group.others];
-    const cheapest = all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best));
-    const others = all.filter((offer) => offer !== cheapest).sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
-    return { key: group.key, primary: cheapest, others };
+    const primary = options.priceFirst ? all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best)) : pickRepresentative(all);
+    const others = all.filter((offer) => offer !== primary).sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
+    return { key: group.key, primary, others };
   });
 }
 

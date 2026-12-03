@@ -94,3 +94,8 @@ Read https://serpapi.com/legal in full (our automated review only obtained a par
 - **Google's own terms** for Google Flights / Travel data were not reviewed.
 - Automated/scheduled use limits are not addressed — keep scheduling disabled until clarified.
 Until then: personal / private use only.
+
+## Search intelligence
+
+Duration policy, Czech trip-length semantics and the feature-flagged Google Flights Calendar date optimiser
+(`google_flights_calendar`) are described in [SEARCH_INTELLIGENCE.md](SEARCH_INTELLIGENCE.md).

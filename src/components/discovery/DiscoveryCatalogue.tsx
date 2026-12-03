@@ -50,7 +50,8 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
   const nowDate = useMemo(() => new Date(now), [now]);
   const facets = useMemo(() => facetsOf(offers), [offers]);
   const visible = useMemo(() => applyFilters(offers, filters, nowDate), [offers, filters, nowDate]);
-  const groups = useMemo(() => groupByDestination(visible), [visible]);
+  // "Nejlevnější" keeps the cheapest date as the headline; otherwise a well-suited stay may lead.
+  const groups = useMemo(() => groupByDestination(visible, { priceFirst: filters.sort === "price" }), [visible, filters.sort]);
   const set = <K extends keyof BrowseFilters>(key: K, value: BrowseFilters[K]) => setFilters((current) => ({ ...current, [key]: value }));
   const n = visible.length;
   const d = groups.length;

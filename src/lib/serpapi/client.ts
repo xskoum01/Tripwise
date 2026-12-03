@@ -19,7 +19,7 @@ if (typeof window !== "undefined") {
   throw new Error("serpapi/client must only be imported on the server");
 }
 
-export type SerpApiEngine = "google_travel_explore" | "google_flights";
+export type SerpApiEngine = "google_travel_explore" | "google_flights" | "google_flights_calendar";
 export type SerpApiParams = { engine: SerpApiEngine } & Record<string, string>;
 
 /** Per-action credit cap (see CreditBudget). */
@@ -103,6 +103,13 @@ export class SerpApiClient {
       }
     })();
     return this.accountInFlight;
+  }
+
+  /** Cached response for exactly these params, if any — no credit, no network, no ledger entry. */
+  async peekCache<T = Record<string, unknown>>(params: SerpApiParams): Promise<T | undefined> {
+    const full: Record<string, string> = { currency: this.config.currency, gl: this.config.gl, hl: this.config.hl, ...params };
+    const cached = await this.cache.get(cacheKeyFor(full));
+    return cached ? (cached.data as T) : undefined;
   }
 
   async search<T = Record<string, unknown>>(params: SerpApiParams, options: SerpApiSearchOptions): Promise<SerpApiResult<T>> {
@@ -199,7 +206,7 @@ function num(value: unknown): number | undefined {
 function isEmpty(body: unknown): boolean {
   if (typeof body !== "object" || body === null) return true;
   const b = body as Record<string, unknown>;
-  const lists = ["destinations", "flights", "best_flights", "other_flights", "booking_options"].map((k) => b[k]).filter(Array.isArray) as unknown[][];
+  const lists = ["destinations", "flights", "best_flights", "other_flights", "booking_options", "prices"].map((k) => b[k]).filter(Array.isArray) as unknown[][];
   return lists.length === 0 || lists.every((l) => l.length === 0);
 }
 
@@ -213,6 +220,7 @@ function stripHeavyFields(body: Record<string, unknown>): Record<string, unknown
     total_time_taken: meta.total_time_taken,
     google_flights_url: meta.google_flights_url,
     google_travel_explore_url: meta.google_travel_explore_url,
+    google_flights_calendar_url: meta.google_flights_calendar_url,
   };
   const { search_metadata: _m, search_parameters: _p, ...rest } = body;
   void _m;

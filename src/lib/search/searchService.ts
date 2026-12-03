@@ -17,17 +17,24 @@ import { activeOffers } from "@/lib/discovery/catalogue";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { itineraryFromOffer, offerMatchesRequest } from "@/lib/discovery/reuse";
 import { CreditBudget } from "@/lib/serpapi/budget";
+import { getDateOptimizerConfig, type DateOptimizerConfig } from "@/lib/dateOptimizer/config";
+import { runDateOptimizer, type CalendarSource } from "@/lib/dateOptimizer/optimizer";
+import { planDateOptimization, policyOf, suitabilityOf } from "@/lib/dateOptimizer/plan";
+import { calendarRouteDateFinder } from "@/lib/dateOptimizer/routeDates";
+import { serpApiCalendarSource } from "@/lib/dateOptimizer/serpapiCalendarSource";
+import { isRecommendedStay, spansWeekend, usableDestinationHours } from "./durationPolicy";
 import { getSerpApiClient } from "@/lib/serpapi/client";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
-import { exploreDurationFor } from "@/lib/serpapi/searchParams";
+import { exploreDurationForRequest } from "@/lib/serpapi/searchParams";
 import { errorProviderResult, type TravelSourceAdapter } from "./adapters/baseAdapter";
-import { parseTravelWish } from "./parseTravelWish";
+import { parseTravelWish, tripLengthFromWish, withDurationPolicy } from "./parseTravelWish";
 import { normalizeCurrency, postProcessResults } from "./postProcessResults";
 import { buildProviderLink } from "./providerLinks";
 import { scoreItinerary } from "./scoring";
 import { estimateTripTotalCost } from "@/lib/search/tripCost";
 import type {
   ClearableConstraint,
+  DateOptimizerDiagnostics,
   ItineraryOption,
   LinkType,
   ProviderRunStatus,
@@ -81,7 +88,27 @@ function fallbackAdapters(env: ServerEnv): TravelSourceAdapter[] {
 const MIN_PRIMARY_RESULTS = 3;
 const CATALOGUE_MIN_FLEXIBLE = 6;
 
-type RoutedRun = { adapterResults: ProviderSearchResult[]; serpapi?: SerpApiSearchDiagnostics };
+type DateOptimizerContext = { config: DateOptimizerConfig; source?: CalendarSource; diagnostics: DateOptimizerDiagnostics };
+
+type RoutedRun = {
+  adapterResults: ProviderSearchResult[];
+  serpapi?: SerpApiSearchDiagnostics;
+  /** Credit cap shared by the primary provider and the date optimiser. */
+  budget?: TravelSearchRequest["creditBudget"];
+  optimizer: DateOptimizerContext;
+};
+
+function newOptimizerDiagnostics(config: DateOptimizerConfig): DateOptimizerDiagnostics {
+  return { enabled: config.enabled, trigger: config.enabled ? "not-needed" : "disabled", routes: [], creditsUsed: 0, cacheHits: 0, notes: [] };
+}
+
+/** Results that satisfy the requested length (and weekend wish) — what the fallback decision is based on. */
+function fitsRequestedLength(trip: ItineraryOption, request: TravelSearchRequest): boolean {
+  if (request.minNights && trip.nights < request.minNights) return false;
+  if (request.maxNights && trip.nights > request.maxNights) return false;
+  if (request.weekendOnly && !spansWeekend(trip.dates.depart, trip.dates.return)) return false;
+  return true;
+}
 
 /**
  * Search routing:
@@ -94,11 +121,15 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
   const client = getSerpApiClient();
   const config = getSerpApiConfig();
   const local = localAdapters(env);
+  const optimizerConfig = getDateOptimizerConfig();
+  const optimizer: DateOptimizerContext = { config: optimizerConfig, diagnostics: newOptimizerDiagnostics(optimizerConfig) };
 
   if (!client.isConfigured() || process.env.SERPAPI_ENABLED === "false") {
     const adapterResults = await Promise.all([...fallbackAdapters(env), ...local].map((adapter) => runAdapter(adapter, request, env)));
-    return { adapterResults };
+    if (optimizerConfig.enabled) optimizer.diagnostics.notes.push("SerpApi není k dispozici — optimalizace termínů neběží.");
+    return { adapterResults, optimizer };
   }
+  optimizer.source = serpApiCalendarSource(client, config, { category: request.purpose === "discovery" ? "discovery" : "interactive", manual: !request.automated });
 
   const strategy: SerpApiSearchDiagnostics["strategy"] = request.destinationCodes?.length ? "specific" : "flexible";
   const diag: SerpApiSearchDiagnostics = { strategy, servedFromCatalogue: false, catalogueMatches: 0, creditsUsed: 0, cacheHits: 0, fallbackUsed: false, notes: [] };
@@ -120,25 +151,34 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
         durationMs: 0,
       };
       const localResults = await Promise.all(local.map((adapter) => runAdapter(adapter, request, env)));
-      return { adapterResults: [catalogueResult, ...localResults], serpapi: diag };
+      return { adapterResults: [catalogueResult, ...localResults], serpapi: diag, optimizer };
     }
   }
 
   // 2) SerpApi primary provider with a per-search credit cap.
   const budget = request.creditBudget ?? new CreditBudget(config.maxCreditsPerSearch);
   const routedRequest: TravelSearchRequest = { ...request, creditBudget: budget };
-  const primary: TravelSourceAdapter = strategy === "specific" ? new SerpApiFlightsAdapter(client, config) : new SerpApiExploreAdapter(client, config);
+  const dateFinder = optimizerConfig.enabled && optimizer.source ? calendarRouteDateFinder({ config: optimizerConfig, source: optimizer.source, diagnostics: optimizer.diagnostics }) : undefined;
+  const primary: TravelSourceAdapter = strategy === "specific" ? new SerpApiFlightsAdapter(client, config, undefined, dateFinder) : new SerpApiExploreAdapter(client, config);
   diag.provider = primary.name as SerpApiSearchDiagnostics["provider"];
   const [primaryResult, ...localResults] = await Promise.all([runAdapter(primary, routedRequest, env), ...local.map((adapter) => runAdapter(adapter, request, env))]);
   diag.creditsUsed = primaryResult.creditsUsed ?? 0;
   diag.cacheHits = primaryResult.cacheHits ?? 0;
   if (primaryResult.status === "skipped" && primaryResult.warnings[0]) diag.blockedReason = primaryResult.warnings[0];
 
-  // 3) Fallback chain.
+  // 3) Fallback chain — decided on results that fit the requested length, not
+  //    on the raw count (30 two-night offers do not answer "a week by the sea").
   const adapterResults = [primaryResult, ...localResults];
-  if (primaryResult.status !== "success" || primaryResult.results.length < MIN_PRIMARY_RESULTS) {
+  diag.relevantCount = primaryResult.results.filter((trip) => fitsRequestedLength(trip, request)).length;
+  if (primaryResult.status !== "success" || diag.relevantCount < MIN_PRIMARY_RESULTS) {
     diag.fallbackUsed = true;
-    diag.notes.push(primaryResult.status === "success" ? "SerpApi vrátilo málo výsledků — doplnili jsme další zdroje." : "SerpApi nebylo k dispozici — použili jsme záložní zdroje.");
+    diag.notes.push(
+      primaryResult.status !== "success"
+        ? "SerpApi nebylo k dispozici — použili jsme záložní zdroje."
+        : primaryResult.results.length >= MIN_PRIMARY_RESULTS
+          ? "SerpApi vrátilo málo výsledků požadované délky — doplnili jsme další zdroje."
+          : "SerpApi vrátilo málo výsledků — doplnili jsme další zdroje.",
+    );
     adapterResults.push(...(await Promise.all(fallbackAdapters(env).map((adapter) => runAdapter(adapter, request, env)))));
     if (primaryResult.status !== "success" && primaryResult.results.length === 0 && request.purpose !== "discovery") {
       // Budget exhausted or API down: offer whatever the catalogue still has (even older offers).
@@ -151,7 +191,39 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
       }
     }
   }
-  return { adapterResults, serpapi: diag };
+  return { adapterResults, serpapi: diag, budget, optimizer };
+}
+
+/**
+ * Flexible searches: Calendar date optimiser for promising destinations whose
+ * found dates do not fit the duration policy. Additive; shares the search's
+ * CreditBudget; any failure just means no extra dates.
+ */
+async function optimizeDates(request: TravelSearchRequest, routed: RoutedRun, candidates: ItineraryOption[]): Promise<ProviderSearchResult | undefined> {
+  const { config, source, diagnostics } = routed.optimizer;
+  if (!config.enabled || !source || request.destinationCodes?.length) return undefined;
+  try {
+    const now = new Date();
+    const catalogue = activeOffers(await getCatalogueRepository().read(), now).map((o) => ({ origin: o.origin, destinationCode: o.destinationCode, departDate: o.departDate, nights: o.nights }));
+    const plan = planDateOptimization({ request, candidates, catalogue, matchesNonDuration: (trip) => matchesExceptDuration(trip, request), config, now });
+    diagnostics.trigger = plan.trigger;
+    diagnostics.notes.push(...plan.notes);
+    if (plan.jobs.length === 0) return undefined;
+    const run = await runDateOptimizer(plan.jobs, { request, policy: plan.policy, existing: candidates, config, source, budget: routed.budget ?? request.creditBudget }, diagnostics);
+    return {
+      provider: "serpapi-calendar",
+      status: "success",
+      results: run.results,
+      warnings: run.results.length > 0 ? ["Cenový kalendář Google Flights: orientační ceny pro termíny vhodné délky."] : [],
+      creditsUsed: diagnostics.creditsUsed,
+      cacheHits: diagnostics.cacheHits,
+      requestCount: diagnostics.routes.filter((r) => r.outcome !== "skipped").length,
+      durationMs: 0,
+    };
+  } catch (error) {
+    diagnostics.notes.push(`Optimalizace termínů selhala: ${error instanceof Error ? error.message : "neznámá chyba"}`);
+    return undefined;
+  }
 }
 
 function byScore(a: { score?: number }, b: { score?: number }) {
@@ -210,7 +282,20 @@ function matchesExceptDestinationMode(trip: ItineraryOption, request: TravelSear
   if (request.minNights && trip.nights < request.minNights) return false;
   if (request.maxNights && trip.nights > request.maxNights) return false;
   if (request.directOnly && !trip.direct) return false;
-  if (request.weekendOnly && trip.weekendFit < 75) return false;
+  if (request.weekendOnly && !spansWeekend(trip.dates.depart, trip.dates.return)) return false;
+  return true;
+}
+
+// Every hard constraint except the trip length / weekend — used for the date
+// optimiser and to keep length-mismatched real offers for the catalogue.
+function matchesExceptDuration(trip: ItineraryOption, request: TravelSearchRequest) {
+  if (!request.origins.includes(trip.origin)) return false;
+  if (!matchesDestination(trip, request)) return false;
+  if (!isInDateRange(trip, request)) return false;
+  if (!withinBudget(trip, request)) return false;
+  if (!matchesDestinationMode(trip, request)) return false;
+  if (request.minTemperatureC && trip.expectedTemperatureC !== undefined && trip.expectedTemperatureC < request.minTemperatureC) return false;
+  if (request.directOnly && !trip.direct) return false;
   return true;
 }
 
@@ -230,7 +315,7 @@ function matchesHardConstraints(trip: ItineraryOption, request: TravelSearchRequ
   if (!matchesDestinationMode(trip, request)) return false;
   if (request.minTemperatureC && (trip.expectedTemperatureC ?? 0) < request.minTemperatureC) return false;
   if (request.directOnly && !trip.direct) return false;
-  if (request.weekendOnly && trip.weekendFit < 75) return false;
+  if (request.weekendOnly && !spansWeekend(trip.dates.depart, trip.dates.return)) return false;
   return true;
 }
 
@@ -288,9 +373,13 @@ function buildRelaxationMessages(request: TravelSearchRequest, relaxedResults: I
   return messages;
 }
 
-function featured(results: ItineraryOption[]) {
+function featured(results: ItineraryOption[], request: TravelSearchRequest) {
+  // Recommendation eligibility: the headline pick should be a stay of a sensible
+  // length for the intent (a 1-night "beach holiday" is never the best value).
+  const policy = policyOf(request);
+  const recommended = results.find((trip) => isRecommendedStay({ nights: trip.nights, usableHours: usableDestinationHours(trip) }, policy));
   return {
-    bestValue: results[0],
+    bestValue: recommended ?? results[0],
     cheapest: [...results].sort(byPrice)[0],
     mostComfortable: [...results].sort((a, b) => (b.scoreBreakdown?.comfort ?? 0) - (a.scoreBreakdown?.comfort ?? 0))[0],
     bestWeekend: [...results].sort((a, b) => b.weekendFit - a.weekendFit)[0],
@@ -430,41 +519,58 @@ export function buildSearchRequest(input: SearchTripsInput): TravelSearchRequest
     request = clearConstraint(request, constraint);
     request = { ...request, assumptions: [...(request.assumptions ?? []), CLEARED_LABELS[constraint]] };
   }
+  let explicitOverride = false;
   if (overrides) {
     const definedOverrides = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
     request = { ...request, ...definedOverrides };
+    explicitOverride = definedOverrides.minNights !== undefined && definedOverrides.maxNights !== undefined;
     // Explicit dates replace whatever date phrase the wish contained.
     if (definedOverrides.dateFrom || definedOverrides.dateTo) {
       request = { ...request, dateLabel: undefined, targetMonth: undefined, datePrecision: undefined };
     }
   }
-  return request;
+  // Re-resolve the duration policy after UI adjustments: explicit nights
+  // (wish or filters) win, a cleared length is broad, otherwise the intent
+  // (which overrides may have changed, e.g. destination type) decides.
+  const length = tripLengthFromWish(input.wish);
+  if (explicitOverride || (request.durationSource === "explicit" && !cleared?.includes("length"))) {
+    return withDurationPolicy(request, { length, explicit: true });
+  }
+  if (cleared?.includes("length")) return withDurationPolicy(request, { cleared: true });
+  return withDurationPolicy(request, { length });
 }
 
 /**
  * Google Travel Explore only knows three trip lengths (weekend / week / two
- * weeks). For flexible searches served by SerpApi the requested night range is
- * widened to the closest Explore bucket — and the user is told so.
+ * weeks). The bucket is a *provider query parameter* only: the request keeps
+ * the user's nights and results are filtered by them afterwards. The user is
+ * told when the provider cannot express the exact length.
  */
-function adaptToExplore(request: TravelSearchRequest): TravelSearchRequest {
-  if (request.destinationCodes?.length || !getSerpApiClient().isConfigured() || process.env.SERPAPI_ENABLED === "false") return request;
-  const bucket = exploreDurationFor(request.minNights, request.maxNights);
-  const min = Math.min(request.minNights ?? bucket.nights[0], bucket.nights[0]);
-  const max = Math.max(request.maxNights ?? bucket.nights[1], bucket.nights[1]);
-  if (min === request.minNights && max === request.maxNights) return request;
-  return {
-    ...request,
-    minNights: min,
-    maxNights: max,
-    assumptions: [...(request.assumptions ?? []), `Google Explore hledá pobyty typu „${bucket.label}“ — délku jsme rozšířili na ${min}–${max} nocí.`],
-  };
+function noteProviderDuration(request: TravelSearchRequest): TravelSearchRequest {
+  if (!getSerpApiClient().isConfigured() || process.env.SERPAPI_ENABLED === "false") return request;
+  const bucket = exploreDurationForRequest(request);
+  const [lo, hi] = [request.minNights ?? bucket.nights[0], request.maxNights ?? bucket.nights[1]];
+  if (lo >= bucket.nights[0] && hi <= bucket.nights[1] && (lo !== bucket.nights[0] || hi !== bucket.nights[1])) {
+    const unit = hi === 1 ? "noc" : hi <= 4 ? "noci" : "nocí";
+    const wanted = lo === hi ? `${lo} ${unit}` : `${lo}–${hi} ${unit}`;
+    return {
+      ...request,
+      assumptions: [...(request.assumptions ?? []), `Google hledá pobyty typu „${bucket.label}“ — výsledky filtrujeme na ${wanted}.`],
+    };
+  }
+  return request;
 }
 
 export async function searchTrips(input: SearchTripsInput): Promise<SearchResponse> {
   const env = getServerEnv();
-  const parsedRequest = adaptToExplore(buildSearchRequest(input));
+  const parsedRequest = noteProviderDuration(buildSearchRequest(input));
   const routed = await runRoutedProviders(parsedRequest, env);
-  const adapterResults = routed.adapterResults;
+  const optimized = await optimizeDates(
+    parsedRequest,
+    routed,
+    routed.adapterResults.flatMap((result) => result.results).filter((t) => t.provider !== "airline-search-link").map(normalizeCurrency),
+  );
+  const adapterResults = optimized ? [...routed.adapterResults, optimized] : routed.adapterResults;
   const providerWarnings = adapterResults.flatMap((result) => result.warnings.map((warning) => `${result.provider}: ${warning}`));
   const providerRunStatuses: ProviderRunStatus[] = adapterResults.map((result) => ({
     provider: result.provider,
@@ -512,7 +618,12 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     };
   });
 
-  const scoredResults = withTripCost.map((trip) => scoreItinerary(trip, parsedRequest)).sort(byScore);
+  // Global scoring is unchanged; the duration fit is attached separately and
+  // only used for ordering relevant results and recommendation eligibility.
+  const durationPolicy = policyOf(parsedRequest);
+  const scoredResults = withTripCost
+    .map((trip) => ({ ...scoreItinerary(trip, parsedRequest), durationSuitability: suitabilityOf(trip, durationPolicy) }))
+    .sort(byScore);
 
   // Weather diagnostics — computed after scoring so we can inspect all enriched results.
   const weatherDiagnostics = {
@@ -598,6 +709,11 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
           .slice(0, 6)
       : [];
 
+  // Real offers that only miss the requested length: never shown as matches,
+  // but kept for the catalogue (short real offers are never thrown away).
+  const shownIds = new Set([...primaryResults, ...indicativeResults, ...relaxedResults, ...offTopicResults].map((t) => t.id));
+  const catalogueOnlyResults = realResults.filter((trip) => !shownIds.has(trip.id) && !matchesHardConstraints(trip, parsedRequest) && matchesExceptDuration(trip, parsedRequest));
+
   // Ryanair unofficial diagnostics
   const ryanairScored = scoredResults.filter((t) => t.provider === "ryanair-unofficial");
   const ryanairDiagnostics = {
@@ -632,7 +748,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     assumptions: parsedRequest.assumptions ?? [],
     unsupportedConstraints: parsedRequest.unsupportedConstraints ?? [],
     relaxationMessages: buildRelaxationMessages(parsedRequest, relaxedResults),
-    featured: featured(primaryResults),
+    featured: featured(primaryResults, parsedRequest),
     postProcessDiagnostics: diagnostics,
     sandboxResults,
     searchOnlyResults,
@@ -648,5 +764,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     ryanairDiagnostics,
     searchDiagnostics,
     serpapiDiagnostics: routed.serpapi,
+    dateOptimizerDiagnostics: routed.optimizer.diagnostics,
+    catalogueOnlyResults,
   };
 }

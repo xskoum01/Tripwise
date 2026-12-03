@@ -1,4 +1,6 @@
 import { parseDestinations } from "./destinationParser";
+import { resolveDurationPolicy, type DurationPolicy } from "./durationPolicy";
+import { parseTripLength, type ParsedTripLength } from "./tripLength";
 import type { BudgetType, DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
 
 export const defaultSearchRequest: TravelSearchRequest = {
@@ -13,15 +15,58 @@ export const defaultSearchRequest: TravelSearchRequest = {
   weekendOnly: false,
   destinationMode: "any",
   intent: "value",
-  assumptions: ["Pokud nezadáte délku cesty, hledáme výchozí délku 3-5 nocí."],
+  assumptions: [],
   unsupportedConstraints: [],
 };
+
+const DURATION_NOTE_PREFIX = "Délka cesty:";
+
+function nightsText([lo, hi]: [number, number]) {
+  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
+function durationNote(policy: DurationPolicy): string | undefined {
+  if (policy.source === "explicit") return undefined;
+  if (policy.source === "cleared") return undefined;
+  if (policy.source === "weekend") {
+    return `${DURATION_NOTE_PREFIX} „${policy.label}“ bereme jako ${nightsText(policy.ideal)} noci (nejvýš ${policy.acceptable[1]}).`;
+  }
+  return `${DURATION_NOTE_PREFIX} nezadaná — pro ${policy.label} preferujeme ${nightsText(policy.ideal)} nocí, zobrazíme i ${nightsText(policy.acceptable)}.`;
+}
+
+/**
+ * Resolves the duration policy and writes its *acceptable* range into
+ * minNights/maxNights. Explicit lengths are kept exactly as given.
+ */
+export function withDurationPolicy(
+  request: TravelSearchRequest,
+  options: { length?: ParsedTripLength; explicit?: boolean; cleared?: boolean; now?: Date } = {},
+): TravelSearchRequest {
+  const explicitNights: [number, number] | undefined =
+    options.explicit && request.minNights !== undefined && request.maxNights !== undefined ? [request.minNights, request.maxNights] : undefined;
+  const policy = resolveDurationPolicy(request, { length: options.length, explicitNights, cleared: options.cleared, now: options.now });
+  const note = durationNote(policy);
+  const assumptions = (request.assumptions ?? []).filter((item) => !item.startsWith(DURATION_NOTE_PREFIX));
+  return {
+    ...request,
+    minNights: policy.acceptable[0],
+    maxNights: policy.acceptable[1],
+    durationSource: policy.source,
+    durationPolicy: policy,
+    assumptions: note ? [...assumptions, note] : assumptions,
+  };
+}
 
 function normalizeText(text: string) {
   return text
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "");
+}
+
+/** Trip length phrase of a wish ("na dvě noci", "týden", "víkend"), if any. */
+export function tripLengthFromWish(wish: string): ParsedTripLength | undefined {
+  return parseTripLength(normalizeText(wish));
 }
 
 function inferOrigins(text: string) {
@@ -320,8 +365,7 @@ function inferBudgetType(text: string): BudgetType {
 export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest> = {}): TravelSearchRequest {
   const text = normalizeText(wish);
   const budgetMatch = text.match(/(?:do|max)\s*([0-9][0-9\s.]*)/);
-  const lengthMatch = text.match(/\b(\d+)\s*(?:-|–|az)\s*(\d+)\s*(?:dni|dny|noci|noc)\b/);
-  const exactLengthMatch = text.match(/\b(\d+)\s*(?:dni|dny|noci|noc)\b/);
+  const tripLength = parseTripLength(text);
   const origins = inferOrigins(text);
   const destinationMode = inferDestinationMode(text);
   const minTemperatureC = inferTemperature(text);
@@ -392,15 +436,13 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
     parsed.destinationAreaLabel = destination.areaLabel;
   }
 
-  if (lengthMatch) {
-    parsed.minNights = Number(lengthMatch[1]);
-    parsed.maxNights = Number(lengthMatch[2]);
-    parsed.assumptions = parsed.assumptions?.filter((item) => !item.includes("výchozí délku"));
-  } else if (exactLengthMatch) {
-    parsed.minNights = Number(exactLengthMatch[1]);
-    parsed.maxNights = Number(exactLengthMatch[1]);
-    parsed.assumptions = parsed.assumptions?.filter((item) => !item.includes("výchozí délku"));
+  // Trip length: the wish wins; otherwise caller-provided nights count as an
+  // explicit requirement; otherwise the intent-based duration policy decides.
+  if (tripLength?.kind === "explicit") {
+    parsed.minNights = tripLength.minNights;
+    parsed.maxNights = tripLength.maxNights;
+    return withDurationPolicy(parsed, { length: tripLength, explicit: true });
   }
-
-  return parsed;
+  const callerNights = base.minNights !== undefined && base.maxNights !== undefined;
+  return withDurationPolicy(parsed, { length: tripLength, explicit: callerNights && tripLength === undefined });
 }
