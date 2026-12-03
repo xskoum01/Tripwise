@@ -1,11 +1,10 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
-import type { FlightLink, ManualSearchInstructions } from "@/lib/flights/flightLink";
+import type { FlightFallback, FlightLink } from "@/lib/flights/flightLink";
 import { czechAirlineNames, dateOf, formatCzk, formatDayShort, formatDuration, originName, pluralCz, timeOf } from "@/lib/format/czech";
 import type { FlightSegment } from "@/lib/search/types";
 import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
-import { CopyButton } from "./CopyButton";
 import { BookingOptions, RefreshPriceButton } from "./LiveFlightActions";
 
 type Leg = {
@@ -86,7 +85,7 @@ function LegRow({ leg, airline, directHint, missingNote }: { leg: Leg; airline: 
 export function FlightSection({
   offer,
   link,
-  instructions,
+  fallback,
   now,
   watched,
   onToggleWatch,
@@ -95,7 +94,7 @@ export function FlightSection({
 }: {
   offer: CatalogueOffer;
   link: FlightLink;
-  instructions: ManualSearchInstructions;
+  fallback: FlightFallback;
   now: Date;
   watched: boolean;
   onToggleWatch: () => void;
@@ -178,44 +177,64 @@ export function FlightSection({
         </p>
       )}
 
-      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
+      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5">
         <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
           Další rezervační možnosti
           <ChevronDownIcon className="transition-transform group-open:rotate-180" />
         </summary>
-        <div className="flex flex-col gap-5 pb-5">
+        <div className="flex flex-col gap-4 pb-5">
           {liveRefresh && completeness === "complete" && <BookingOptions offer={offer} />}
-
-          <div>
-            <div className="mb-2 text-sm font-semibold text-body">Porovnat cenu jinde</div>
-            <div className="flex flex-wrap gap-2">
-              {comparison.map((item) => (
-                <a
-                  key={item.name}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-ink"
-                >
-                  {item.name}
-                  <ExternalIcon size={13} />
-                </a>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm font-semibold text-body">Porovnat:</span>
+            {comparison.map((item) => (
+              <a
+                key={item.name}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink no-underline hover:border-ink"
+              >
+                {item.name}
+                <ExternalIcon size={13} />
+              </a>
+            ))}
           </div>
+        </div>
+      </details>
 
-          <div>
-            <div className="mb-2 text-sm font-semibold text-body">{link.tier === "homepage" ? "Jak najít tento let ručně" : "Odkaz nefunguje? Návod na ruční hledání"}</div>
-            <ol className="m-0 mb-3 flex flex-col gap-2 pl-5 text-[15px] leading-[1.55] text-body">
-              {instructions.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-            <div className="flex flex-wrap items-start gap-3">
-              <pre className="m-0 min-w-0 flex-[1_1_320px] overflow-x-auto whitespace-pre-wrap rounded-xl bg-paper p-3.5 font-sans text-sm leading-relaxed text-body">{instructions.copyText}</pre>
-              <CopyButton text={instructions.copyText} label="Zkopírovat údaje o letu" />
-            </div>
-          </div>
+      <details className="group mt-3 rounded-[18px] border border-line bg-white px-5" open={link.tier === "homepage"}>
+        <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+          Nefunguje rezervační odkaz?
+          <ChevronDownIcon className="transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="pb-5">
+          <p className="m-0 mb-3 text-sm text-muted">Tyto údaje zadej na webu aerolinky:</p>
+          <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[15px]">
+            <dt className="text-muted">Trasa</dt>
+            <dd className="m-0 font-semibold">
+              {fallback.from} → {fallback.to}
+            </dd>
+            {fallback.legs.map((leg) => (
+              <div key={leg.label} className="contents">
+                <dt className="text-muted">{leg.label}</dt>
+                <dd className="m-0 font-semibold">{[leg.date, leg.time, leg.flightNumbers].filter(Boolean).join(" · ")}</dd>
+              </div>
+            ))}
+            <dt className="text-muted">Cestující</dt>
+            <dd className="m-0 font-semibold">{fallback.passengers}</dd>
+          </dl>
+          {fallback.airlineLink && (
+            <a
+              href={fallback.airlineLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tw-btn mt-4 inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink no-underline hover:text-ink"
+            >
+              {fallback.airlineLink.label}
+              <ExternalIcon size={14} />
+            </a>
+          )}
+          {fallback.airlineLink?.prefilled && <p className="m-0 mt-2 text-[13px] text-muted">Trasa, termín a počet cestujících budou předvyplněné.</p>}
         </div>
       </details>
     </section>

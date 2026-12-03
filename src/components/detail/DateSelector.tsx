@@ -41,7 +41,7 @@ export function DateSelector({ dates, selectedId, onSelect }: { dates: Catalogue
       <h2 id="dates-h" className="m-0 mb-3.5 font-display text-[30px] font-bold tracking-[-0.02em]">
         Vyber si termín
       </h2>
-      <ul ref={listRef} className="relative -mx-4 my-0 flex list-none snap-x gap-2.5 overflow-x-auto px-4 pb-2 pt-0.5 sm:mx-0 sm:px-0.5">
+      <ul ref={listRef} className="relative -mx-4 my-0 flex list-none snap-x gap-3 overflow-x-auto px-4 pb-1.5 pt-0.5 sm:mx-0 sm:px-0.5">
         {dates.map((offer) => {
           const selected = offer.id === selectedId;
           return (
@@ -51,12 +51,12 @@ export function DateSelector({ dates, selectedId, onSelect }: { dates: Catalogue
                 href={tripHref(offer.id)}
                 onClick={(event) => choose(event, offer)}
                 aria-current={selected ? "true" : undefined}
-                className={`flex min-h-11 flex-col justify-center rounded-2xl border px-4 py-2.5 no-underline transition-colors ${
+                className={`flex min-w-[150px] flex-col justify-center gap-0.5 rounded-[18px] border px-5 py-3.5 no-underline transition-colors ${
                   selected ? "border-forest bg-forest text-white hover:text-white" : "border-line bg-white text-ink hover:border-line-strong hover:text-ink"
                 }`}
               >
-                <span className="whitespace-nowrap text-[15px] font-bold">{formatShortRange(offer.departDate, offer.returnDate)}</span>
-                <span className={`whitespace-nowrap text-[13px] ${selected ? "text-white/85" : "text-muted"}`}>
+                <span className="whitespace-nowrap font-display text-[20px] font-bold leading-tight tracking-[-0.01em]">{formatShortRange(offer.departDate, offer.returnDate)}</span>
+                <span className={`whitespace-nowrap text-sm ${selected ? "text-white/85" : "text-muted"}`}>
                   {originName(offer.origin)} ({offer.origin})
                 </span>
               </a>

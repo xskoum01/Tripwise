@@ -8,7 +8,7 @@ import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
-import { buildManualInstructions, flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
+import { buildFlightFallback, flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
@@ -82,7 +82,7 @@ export function TripDetail({
   const kind = priceKindOf(offer);
 
   const flightLink = resolveFlightLink(offer, guests);
-  const instructions = buildManualInstructions(offer, flightLink, guests);
+  const fallback = buildFlightFallback(offer, guests);
 
   // Check-in on the real arrival date (overnight flights arrive the next day).
   const arrival = dateOf(offer.flight.outbound[offer.flight.outbound.length - 1]?.arrivalDateTime);
@@ -193,9 +193,11 @@ export function TripDetail({
 
       <div className="mt-12 flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-14">
-          <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
-
-          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} liveRefresh={liveRefresh} />
+          {/* Date choice and its flight belong together — tighter than the gap between sections. */}
+          <div className="flex flex-col gap-7">
+            <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
+            <FlightSection offer={offer} link={flightLink} fallback={fallback} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} liveRefresh={liveRefresh} />
+          </div>
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
 
