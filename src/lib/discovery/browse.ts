@@ -210,3 +210,25 @@ export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[]
     return { key: group.key, primary: cheapest, others };
   });
 }
+
+const COMPLETENESS_ORDER = { complete: 0, "outbound-only": 1, "price-only": 2 } as const;
+
+/**
+ * All known dates for the destination of `offer` (same city + country), one
+ * row per departure airport + date pair: the cheapest observation wins, and a
+ * complete itinerary wins over a partial one at the same price. Sorted by date.
+ */
+export function datesForDestination(offers: CatalogueOffer[], offer: CatalogueOffer): CatalogueOffer[] {
+  const best = new Map<string, CatalogueOffer>();
+  for (const candidate of [offer, ...offers]) {
+    if (candidate.city !== offer.city || candidate.country !== offer.country) continue;
+    const key = `${candidate.origin}|${candidate.departDate}|${candidate.returnDate}`;
+    const current = best.get(key);
+    const rank = (o: CatalogueOffer) => COMPLETENESS_ORDER[o.flight.completeness ?? "complete"];
+    if (current?.id === offer.id) continue; // the date the user is looking at always keeps its row
+    if (!current || candidate.id === offer.id || candidate.priceCzk < current.priceCzk || (candidate.priceCzk === current.priceCzk && rank(candidate) < rank(current))) {
+      best.set(key, candidate);
+    }
+  }
+  return [...best.values()].sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
+}

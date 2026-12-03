@@ -2,6 +2,7 @@ import { getCachedPhotos } from "@/lib/destinations/photoService";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import { getServerEnv } from "@/lib/config/env";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
+import { datesForDestination } from "./browse";
 import { activeOffers } from "./catalogue";
 import { getDiscoveryConfig } from "./config";
 import { withCurrentDisplay } from "./offerFactory";
@@ -55,12 +56,14 @@ export async function getCatalogueSnapshot(now: Date = new Date()): Promise<Cata
 }
 
 /** Offer by id including expired (not yet pruned) offers — detail pages and favourites. */
-export async function getOfferById(id: string): Promise<{ offer: CatalogueOffer; photos: PhotoMap } | undefined> {
+export async function getOfferById(id: string, now: Date = new Date()): Promise<{ offer: CatalogueOffer; photos: PhotoMap; dates: CatalogueOffer[] } | undefined> {
   const state = await getCatalogueRepository().read();
   const stored = state.offers.find((candidate) => candidate.id === id);
   if (!stored) return undefined;
   const offer = withCurrentDisplay(stored);
-  return { offer, photos: await getCachedPhotos([offer.destinationCode]) };
+  // Other currently valid dates for the same destination (catalogue only — no API call).
+  const dates = datesForDestination(activeOffers(state, now).map(withCurrentDisplay), offer);
+  return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates };
 }
 
 export async function getOffersByIds(ids: string[]): Promise<{ offers: CatalogueOffer[]; photos: PhotoMap }> {

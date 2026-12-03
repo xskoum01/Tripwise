@@ -64,3 +64,18 @@ describe("catalogue with SerpApi offers", () => {
     expect(state.offers.filter((o) => offerMatchesRequest(o, request, later))).toHaveLength(0);
   });
 });
+
+describe("dates for one destination (trip detail)", () => {
+  it("lists one row per departure airport + dates, cheapest wins, current date always kept, sorted by date", async () => {
+    const { datesForDestination } = await import("../browse");
+    const state = mergeItineraries(emptyCatalogue(), exploreTrips, opts).state;
+    const base = state.offers[0];
+    const sameCityLater = { ...base, id: "later", departDate: "2099-01-10", returnDate: "2099-01-14", priceCzk: base.priceCzk + 500 };
+    const duplicateCheaper = { ...base, id: "dup-cheaper", priceCzk: base.priceCzk - 100 };
+    const otherCity = { ...base, id: "other", city: "Jinde" };
+    const rows = datesForDestination([sameCityLater, duplicateCheaper, otherCity], base);
+    expect(rows.map((r) => r.id)).toEqual([base.id, "later"]);
+    const rowsFromOther = datesForDestination([base, sameCityLater, otherCity], duplicateCheaper);
+    expect(rowsFromOther[0].id).toBe("dup-cheaper");
+  });
+});
