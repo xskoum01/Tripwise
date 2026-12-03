@@ -4,6 +4,7 @@ import { getServerEnv } from "@/lib/config/env";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
 import { datesForDestination } from "./browse";
 import { activeOffers } from "./catalogue";
+import { withRelevantRoutes } from "./routeRelevance";
 import { getDiscoveryConfig } from "./config";
 import { withCurrentDisplay } from "./offerFactory";
 import { getCatalogueRepository } from "./repository";
@@ -42,8 +43,10 @@ export function getScanAvailability(): ScanAvailability {
 
 export async function getCatalogueSnapshot(now: Date = new Date()): Promise<CatalogueSnapshot> {
   const state = await getCatalogueRepository().read();
-  const offers = activeOffers(state, now).map(withCurrentDisplay);
   const config = getDiscoveryConfig();
+  // Discovery presentation only: impractical regional routes are hidden here,
+  // before any grouping or featured picks. Stored offers are untouched.
+  const offers = withRelevantRoutes(activeOffers(state, now), config.excludedRoutes).map(withCurrentDisplay);
   const lockAge = state.scanLock ? now.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
   return {
     offers,
