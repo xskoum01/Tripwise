@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { PhotoMap } from "@/lib/destinations/photos";
+import { groupByDestination } from "@/lib/discovery/browse";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatCzk, pluralCz } from "@/lib/format/czech";
 import type { ItineraryOption, SearchResponse } from "@/lib/search/types";
@@ -13,9 +14,9 @@ export type ResultSort = "match" | "price" | "total" | "temp";
 function Grid({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
   return (
     <div className="grid gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
-      {offers.map((offer) => (
-        <div key={offer.id} className="min-w-0">
-          <DestinationCard offer={offer} photo={photos[offer.destinationCode]} now={now} />
+      {groupByDestination(offers).map((group) => (
+        <div key={group.key} className="min-w-0">
+          <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} />
         </div>
       ))}
     </div>
@@ -108,8 +109,12 @@ export function ResultsGrid({ offers, photos, now }: { offers: CatalogueOffer[];
   return <Grid offers={offers} photos={photos} now={now} />;
 }
 
-export function resultTitle(count: number): string {
-  return count > 0 ? `Našli jsme ${count} ${pluralCz(count, "výlet", "výlety", "výletů")}` : "Nic jsme nenašli";
+export function resultTitle(offers: CatalogueOffer[]): string {
+  const count = offers.length;
+  if (count === 0) return "Nic jsme nenašli";
+  const destinations = groupByDestination(offers).length;
+  if (destinations === count) return `Našli jsme ${count} ${pluralCz(count, "výlet", "výlety", "výletů")}`;
+  return `Našli jsme ${count} ${pluralCz(count, "termín", "termíny", "termínů")} do ${destinations} ${pluralCz(destinations, "destinace", "destinací", "destinací")}`;
 }
 
 export function emptyStateCopy(response: SearchResponse, cheapestAlternative?: CatalogueOffer): { title: string; text: string } {

@@ -27,7 +27,57 @@ export type DestinationProfile = {
   wikiTitle?: string;
   /** Short note shown next to the destination, e.g. which airport serves it. */
   airportNote?: string;
+  /**
+   * Leisure appeal for highlighting (not for search matching):
+   * 3 = iconic / seaside holiday, 2 = good city break, 1 = mostly practical
+   * or regional connection (e.g. Košice from Prague).
+   */
+  appeal: 1 | 2 | 3;
 };
+
+// Iconic cities and sea/sun destinations — preferred in highlights.
+const TOP_APPEAL = new Set([
+  "AGP", "ALC", "BCN", "VLC", "SVQ", "MAD", "PMI", "IBZ", "TFS", "LPA", "ACE", "FUE",
+  "LIS", "OPO", "FAO", "FNC",
+  "FCO", "CIA", "VCE", "TSF", "FLR", "PSA", "NAP", "BRI", "BDS", "CTA", "PMO", "CAG", "AHO", "OLB", "MXP", "BGY",
+  "NCE", "MRS", "CDG", "ORY", "BVA", "BIQ", "AMS",
+  "STN", "LTN", "LGW", "LHR", "SEN", "EDI", "DUB", "CPH", "ARN", "OSL",
+  "SPU", "DBV", "ZAD", "PUY", "TIV",
+  "ATH", "JTR", "JMK", "CHQ", "HER", "RHO", "CFU", "KGS", "ZTH", "PVK", "KLX", "SKG",
+  "LCA", "PFO", "MLA", "AYT", "DLM", "IST", "SAW", "HRG", "RMF", "SSH", "RAK", "AGA", "TLV", "AMM", "TBS", "KUT",
+]);
+
+// Practical or regional hops that rarely make a "trip worth catching".
+const LOW_APPEAL = new Set(["KSC", "BTS", "OSR", "PED", "BRQ", "PRG", "VIE", "KTW", "WMI", "LCJ", "POZ", "EIN", "NRN", "HHN", "WRO", "CRL", "TSR", "IAS", "SKP", "BNX", "TGD", "ZAZ"]);
+
+function appealFor(code: string): 1 | 2 | 3 {
+  if (TOP_APPEAL.has(code)) return 3;
+  if (LOW_APPEAL.has(code)) return 1;
+  return 2;
+}
+
+/** Approximate coordinates of the supported departure airports. */
+const ORIGIN_COORDS: Record<string, DestinationCoordinates> = {
+  PRG: { lat: 50.1, lng: 14.26 },
+  VIE: { lat: 48.11, lng: 16.57 },
+  BRQ: { lat: 49.15, lng: 16.69 },
+  PED: { lat: 50.01, lng: 15.74 },
+  BTS: { lat: 48.17, lng: 17.21 },
+  OSR: { lat: 49.7, lng: 18.11 },
+  KTW: { lat: 50.47, lng: 19.08 },
+};
+
+/** Great-circle distance (km) between a departure airport and a destination, if both are known. */
+export function distanceFromOriginKm(origin: string, destinationCode: string): number | undefined {
+  const a = ORIGIN_COORDS[origin];
+  const b = PROFILE_BY_CODE.get(destinationCode)?.coords;
+  if (!a || !b) return undefined;
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)));
+}
 
 type Row = [
   code: string,
@@ -202,6 +252,7 @@ const PROFILE_BY_CODE = new Map<string, DestinationProfile>(
       coords: { lat, lng },
       wikiTitle: extra?.wikiTitle ?? city,
       airportNote: extra?.airportNote,
+      appeal: appealFor(code),
     },
   ]),
 );
@@ -233,6 +284,7 @@ export function getDestinationProfile(code: string, fallback?: { city?: string; 
     country: toCzechCountry(registry?.country ?? fallback?.country),
     categories: modesToCategories(getDestinationModes(code)),
     wikiTitle: city,
+    appeal: appealFor(code),
   };
 }
 

@@ -78,3 +78,12 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
     priceHistory: [{ at: nowIso, priceCzk, source: options.source }],
   };
 }
+
+/**
+ * Re-applies current display data (Czech names, categories) to a stored offer,
+ * so offers saved before a profile was added or fixed show the right names.
+ */
+export function withCurrentDisplay(offer: CatalogueOffer): CatalogueOffer {
+  const profile = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
+  return { ...offer, city: profile.city, country: profile.country || offer.country, categories: profile.categories, airportNote: profile.airportNote };
+}

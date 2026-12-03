@@ -3,6 +3,7 @@ import type { PhotoMap } from "@/lib/destinations/photos";
 import { getServerEnv } from "@/lib/config/env";
 import { activeOffers } from "./catalogue";
 import { getDiscoveryConfig } from "./config";
+import { withCurrentDisplay } from "./offerFactory";
 import { getCatalogueRepository } from "./repository";
 import type { CatalogueOffer, ScanSummary } from "./types";
 
@@ -26,7 +27,7 @@ export function getScanAvailability(): ScanAvailability {
   const env = getServerEnv();
   const config = getDiscoveryConfig();
   const ryanairActive = env.enableRyanairUnofficial && (process.env.NODE_ENV !== "production" || env.allowUnofficialInProduction);
-  const hasPricedProvider = Boolean(ryanairActive || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
+  const hasPricedProvider = Boolean(ryanairActive || env.travelpayoutsToken || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
   if (process.env.NODE_ENV === "production" && !config.allowScanInProduction) {
     return { allowed: false, reason: "Ruční obnovení je v produkčním sestavení vypnuté (ALLOW_DISCOVERY_SCAN_IN_PRODUCTION).", hasPricedProvider };
   }
@@ -38,7 +39,7 @@ export function getScanAvailability(): ScanAvailability {
 
 export async function getCatalogueSnapshot(now: Date = new Date()): Promise<CatalogueSnapshot> {
   const state = await getCatalogueRepository().read();
-  const offers = activeOffers(state, now);
+  const offers = activeOffers(state, now).map(withCurrentDisplay);
   const config = getDiscoveryConfig();
   const lockAge = state.scanLock ? now.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
   return {
@@ -54,14 +55,15 @@ export async function getCatalogueSnapshot(now: Date = new Date()): Promise<Cata
 /** Offer by id including expired (not yet pruned) offers — detail pages and favourites. */
 export async function getOfferById(id: string): Promise<{ offer: CatalogueOffer; photos: PhotoMap } | undefined> {
   const state = await getCatalogueRepository().read();
-  const offer = state.offers.find((candidate) => candidate.id === id);
-  if (!offer) return undefined;
+  const stored = state.offers.find((candidate) => candidate.id === id);
+  if (!stored) return undefined;
+  const offer = withCurrentDisplay(stored);
   return { offer, photos: await getCachedPhotos([offer.destinationCode]) };
 }
 
 export async function getOffersByIds(ids: string[]): Promise<{ offers: CatalogueOffer[]; photos: PhotoMap }> {
   const wanted = new Set(ids);
   const state = await getCatalogueRepository().read();
-  const offers = state.offers.filter((offer) => wanted.has(offer.id));
+  const offers = state.offers.filter((offer) => wanted.has(offer.id)).map(withCurrentDisplay);
   return { offers, photos: await getCachedPhotos(offers.map((offer) => offer.destinationCode)) };
 }

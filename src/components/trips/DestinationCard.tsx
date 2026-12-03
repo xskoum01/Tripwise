@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import type { DestinationPhoto } from "@/lib/destinations/photos";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
-import { formatCzk, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
-import { CalendarIcon, HeartIcon, PlaneIcon, SunIcon } from "@/components/ui/icons";
+import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
+import { CalendarIcon, ChevronDownIcon, HeartIcon, PlaneIcon, SunIcon } from "@/components/ui/icons";
 import { DestinationImage } from "./DestinationImage";
 
 /**
@@ -19,6 +20,7 @@ export function DestinationCard({
   now,
   priority,
   onFavouriteChange,
+  otherDates = [],
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -26,7 +28,10 @@ export function DestinationCard({
   now: string;
   priority?: boolean;
   onFavouriteChange?: (saved: boolean) => void;
+  /** Further offers for the same destination, shown on demand. */
+  otherDates?: CatalogueOffer[];
 }) {
+  const [expanded, setExpanded] = useState(false);
   const { isFavourite, toggle } = useFavourites();
   const saved = isFavourite(offer.id);
   const nowDate = new Date(now);
@@ -100,6 +105,37 @@ export function DestinationCard({
           <span className="text-[13px] text-muted">Odhad celého výletu</span>
           <span className="text-base font-bold text-forest">{offer.totalTripEstimateCzk !== undefined ? `≈ ${formatCzk(offer.totalTripEstimateCzk)}` : "neznámý"}</span>
         </div>
+        {otherDates.length > 0 && (
+          <div className="relative z-[2] -mx-1">
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              className="flex w-full items-center justify-between gap-2 rounded-xl bg-canvas px-3 py-2.5 text-sm font-semibold text-forest-dark hover:bg-forest-soft"
+            >
+              {expanded ? "Skrýt další termíny" : `+ ${otherDates.length} ${pluralCz(otherDates.length, "další termín", "další termíny", "dalších termínů")}`}
+              <ChevronDownIcon size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+            </button>
+            {expanded && (
+              <ul className="m-0 mt-1.5 flex list-none flex-col p-0">
+                {otherDates.map((other) => (
+                  <li key={other.id}>
+                    <Link
+                      href={`/vylet/${encodeURIComponent(other.id)}`}
+                      className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-ink no-underline hover:bg-canvas hover:text-ink"
+                    >
+                      <span>
+                        {formatShortRange(other.departDate, other.returnDate)} · {nightsLabel(other.nights)}
+                        <span className="text-muted"> · z {other.origin}</span>
+                      </span>
+                      <b className="whitespace-nowrap font-bold">{formatCzk(other.priceCzk)}</b>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

@@ -7,7 +7,11 @@ import { formatCzk, formatRelative } from "@/lib/format/czech";
 /** "Právě nalezeno" — the most recently discovered offers. */
 export function RecentStrip({ offers, photos, now, updatedLabel }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string; updatedLabel: string }) {
   if (offers.length === 0) return null;
-  const recent = [...offers].sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt)).slice(0, 8);
+  const seen = new Set<string>();
+  const recent = [...offers]
+    .sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt) || a.priceCzk - b.priceCzk)
+    .filter((offer) => (seen.has(offer.city) ? false : (seen.add(offer.city), true)))
+    .slice(0, 8);
   const nowDate = new Date(now);
 
   return (

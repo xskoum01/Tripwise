@@ -4,7 +4,7 @@ import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
 import { EmptyCatalogue, HowItWorks, WatchCta } from "@/components/discovery/HomeSections";
 import { RecentStrip } from "@/components/discovery/RecentStrip";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
-import { pickFeatured } from "@/lib/discovery/browse";
+import { isHighlightWorthy, pickFeatured } from "@/lib/discovery/browse";
 import { getCatalogueSnapshot } from "@/lib/discovery/queries";
 import { formatRelative, pluralCz } from "@/lib/format/czech";
 
@@ -20,6 +20,7 @@ export default async function DiscoverPage() {
   const lastCheck = offers.reduce<string | undefined>((latest, offer) => (!latest || offer.lastCheckedAt > latest ? offer.lastCheckedAt : latest), undefined);
   const updatedLabel = lastCheck ? `Poslední kontrola ${formatRelative(lastCheck, now)}` : "Zatím bez kontroly";
 
+  const highlightable = offers.filter(isHighlightWorthy);
   const eyebrow =
     offers.length > 0
       ? `V katalogu je ${offers.length} ${pluralCz(offers.length, "aktuální nabídka", "aktuální nabídky", "aktuálních nabídek")} z ${airports} ${pluralCz(airports, "letiště", "letišť", "letišť")}`
@@ -32,7 +33,7 @@ export default async function DiscoverPage() {
         <EmptyCatalogue allowed={scanAvailability.allowed} disabledReason={scanAvailability.reason} running={snapshot.scanRunning} />
       ) : (
         <>
-          <RecentStrip offers={offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
+          <RecentStrip offers={highlightable.length >= 5 ? highlightable : offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
           <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
           <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} />
           <div className="mx-auto mt-8 flex max-w-site flex-wrap items-center justify-between gap-4 px-4 sm:px-6">

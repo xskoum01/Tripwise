@@ -1,3 +1,4 @@
+import { distanceFromOriginKm, getDestinationProfile } from "@/lib/destinations/profiles";
 import { originGenitive } from "@/lib/format/czech";
 import type { CatalogueOffer } from "./types";
 
@@ -9,7 +10,7 @@ import type { CatalogueOffer } from "./types";
 export type CategoryFilter = "all" | "beach" | "city" | "weekend" | "warm" | "u2000" | "last";
 export type BudgetFilter = "all" | "f2000" | "f3000" | "t10000" | "t15000";
 export type DurationFilter = "all" | "wk" | "mid" | "long";
-export type SortOrder = "new" | "price" | "soon";
+export type SortOrder = "recommended" | "new" | "price" | "soon";
 
 export type BrowseFilters = {
   category: CategoryFilter;
@@ -20,7 +21,7 @@ export type BrowseFilters = {
   sort: SortOrder;
 };
 
-export const DEFAULT_FILTERS: BrowseFilters = { category: "all", airport: "all", period: "all", budget: "all", duration: "all", sort: "new" };
+export const DEFAULT_FILTERS: BrowseFilters = { category: "all", airport: "all", period: "all", budget: "all", duration: "all", sort: "recommended" };
 
 export const CATEGORY_OPTIONS: Array<[CategoryFilter, string]> = [
   ["all", "Všechny výlety"],
@@ -114,8 +115,35 @@ export function applyFilters(offers: CatalogueOffer[], filters: BrowseFilters, n
   return sortOffers(filtered, filters.sort);
 }
 
+// ── Interest ranking ─────────────────────────────────────────────────────────
+// A cheap flight is not automatically a good trip: Prague → Košice is cheap but
+// rarely what people want to discover. Rank by destination appeal, distance
+// and value; regional hops never get highlighted.
+
+const MIN_HIGHLIGHT_DISTANCE_KM = 450;
+
+/** Worth featuring as a trip (not a short regional hop or low-appeal destination). */
+export function isHighlightWorthy(offer: CatalogueOffer): boolean {
+  const { appeal } = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
+  const distance = distanceFromOriginKm(offer.origin, offer.destinationCode);
+  return appeal >= 2 && (distance === undefined || distance >= MIN_HIGHLIGHT_DISTANCE_KM);
+}
+
+export function interestScore(offer: CatalogueOffer): number {
+  const { appeal } = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
+  const distance = distanceFromOriginKm(offer.origin, offer.destinationCode);
+  let score = appeal === 3 ? 50 : appeal === 2 ? 30 : 0;
+  if (distance !== undefined) score += distance < MIN_HIGHLIGHT_DISTANCE_KM ? -30 : (Math.min(distance, 2500) / 2500) * 15;
+  if (offer.categories.includes("sea") || offer.categories.includes("warm")) score += 8;
+  if ((offer.weather?.maxTempC ?? 0) >= 18) score += 5;
+  const perNight = (offer.totalTripEstimateCzk ?? offer.priceCzk) / Math.max(1, offer.nights);
+  score += Math.max(0, Math.min(20, ((2500 - perNight) / 2500) * 20));
+  return score;
+}
+
 export function sortOffers(offers: CatalogueOffer[], sort: SortOrder): CatalogueOffer[] {
   const copy = [...offers];
+  if (sort === "recommended") return copy.sort((a, b) => interestScore(b) - interestScore(a) || a.priceCzk - b.priceCzk);
   if (sort === "price") return copy.sort((a, b) => a.priceCzk - b.priceCzk);
   if (sort === "soon") return copy.sort((a, b) => a.departDate.localeCompare(b.departDate));
   return copy.sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt) || b.lastCheckedAt.localeCompare(a.lastCheckedAt) || a.priceCzk - b.priceCzk);
@@ -136,27 +164,49 @@ export type FeaturedPick = { offer: CatalogueOffer; tag: string };
  * transparent rules (tags say why an offer was picked).
  */
 export function pickFeatured(offers: CatalogueOffer[], now: Date, hasPhoto: (code: string) => boolean): FeaturedPick[] {
+  const worthy = offers.filter(isHighlightWorthy);
   const used = new Set<string>();
   const picks: FeaturedPick[] = [];
   const take = (candidates: CatalogueOffer[], tag: (offer: CatalogueOffer) => string) => {
-    const offer = candidates.find((o) => !used.has(o.destinationCode));
+    const offer = candidates.find((o) => !used.has(o.city));
     if (!offer) return;
-    used.add(offer.destinationCode);
+    used.add(offer.city);
     picks.push({ offer, tag: tag(offer) });
   };
-
-  const perNight = (o: CatalogueOffer) => (o.totalTripEstimateCzk ?? o.priceCzk) / Math.max(1, o.nights);
   const withPhotoFirst = (list: CatalogueOffer[]) => [...list.filter((o) => hasPhoto(o.destinationCode)), ...list.filter((o) => !hasPhoto(o.destinationCode))];
+  const byPrice = (list: CatalogueOffer[]) => [...list].sort((a, b) => a.priceCzk - b.priceCzk);
 
-  take(withPhotoFirst([...offers].sort((a, b) => perNight(a) - perNight(b))), () => "Nejlepší poměr cena / noc");
+  take(withPhotoFirst([...worthy].sort((a, b) => interestScore(b) - interestScore(a))), () => "Tip týdne");
 
-  const lastMinute = offers.filter((o) => daysUntil(o.departDate, now) <= LAST_MINUTE_DAYS).sort((a, b) => a.priceCzk - b.priceCzk);
-  if (lastMinute.length > 0) take(withPhotoFirst(lastMinute), () => "Last minute");
-  else take(withPhotoFirst([...offers].sort((a, b) => a.priceCzk - b.priceCzk)), () => "Nejlevnější letenka");
+  const lastMinute = byPrice(worthy.filter((o) => daysUntil(o.departDate, now) <= LAST_MINUTE_DAYS));
+  if (lastMinute.some((o) => !used.has(o.city))) take(withPhotoFirst(lastMinute), () => "Last minute");
+  else take(withPhotoFirst(byPrice(worthy)), () => "Nejlevnější letenka");
 
-  const weekend = offers.filter((o) => o.nights <= 3).sort((a, b) => a.priceCzk - b.priceCzk);
-  take(withPhotoFirst(weekend), (o) => `Víkend z ${originGenitive(o.origin)}`);
-  if (picks.length < 3) take(withPhotoFirst([...offers].sort((a, b) => a.priceCzk - b.priceCzk)), () => "Nejlevnější letenka");
+  take(withPhotoFirst(byPrice(worthy.filter((o) => o.nights <= 3))), (o) => `Víkend z ${originGenitive(o.origin)}`);
+  if (picks.length < 3) take(withPhotoFirst(byPrice(worthy)), () => "Nejlevnější letenka");
 
-  return picks;
+  return picks.length === 3 ? picks : [];
+}
+
+export type DestinationGroup = { key: string; primary: CatalogueOffer; others: CatalogueOffer[] };
+
+/**
+ * One entry per destination (city + country), keeping the incoming order of
+ * destinations: the cheapest date becomes the card, the rest are "další termíny".
+ */
+export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[] {
+  const groups = new Map<string, DestinationGroup>();
+  for (const offer of offers) {
+    const key = `${offer.city}|${offer.country}`;
+    const group = groups.get(key);
+    if (group) group.others.push(offer);
+    else groups.set(key, { key, primary: offer, others: [] });
+  }
+  // The card headlines the cheapest date; the other dates are listed chronologically.
+  return [...groups.values()].map((group) => {
+    const all = [group.primary, ...group.others];
+    const cheapest = all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best));
+    const others = all.filter((offer) => offer !== cheapest).sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
+    return { key: group.key, primary: cheapest, others };
+  });
 }

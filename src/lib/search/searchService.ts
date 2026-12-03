@@ -10,6 +10,7 @@ import { RyanairUnofficialAdapter } from "./adapters/ryanairUnofficialAdapter";
 import { SearchOnlyAirlineAdapter } from "./adapters/searchOnlyAirlineAdapter";
 import { SkyscannerIndicativeAdapter } from "./adapters/skyscannerIndicativeAdapter";
 import { SkyscannerLiveAdapter } from "./adapters/skyscannerLiveAdapter";
+import { TravelpayoutsAdapter } from "./adapters/travelpayoutsAdapter";
 import { errorProviderResult, type TravelSourceAdapter } from "./adapters/baseAdapter";
 import { parseTravelWish } from "./parseTravelWish";
 import { normalizeCurrency, postProcessResults } from "./postProcessResults";
@@ -35,6 +36,7 @@ const unconfiguredProviderWarnings: Partial<Record<TravelSourceAdapter["name"], 
   duffel: "Duffel není nakonfigurovaný. Přidej DUFFEL_ACCESS_TOKEN do .env.local.",
   kiwi: "Kiwi/Tequila není nakonfigurované. Přidej KIWI_API_KEY nebo TEQUILA_API_KEY do .env.local a restartuj dev server.",
   "ryanair-unofficial": "Neoficiální Ryanair zdroj je vypnutý. Nastav ENABLE_RYANAIR_UNOFFICIAL_PROVIDER=true pro osobní použití.",
+  travelpayouts: "Travelpayouts (Aviasales) není nakonfigurovaný. Přidej TRAVELPAYOUTS_API_TOKEN do .env.local.",
 };
 
 // Provider priority for personal low-cost trip hunting:
@@ -47,6 +49,8 @@ function buildAdapters(env: ServerEnv): TravelSourceAdapter[] {
     // Personal low-cost providers first
     new RyanairUnofficialAdapter(env),
     new RyanairDeepLinkAdapter(),
+    // Cached multi-airline prices (official free API)
+    new TravelpayoutsAdapter(env),
     // Commercial APIs
     new KiwiAdapter(env),
     new SkyscannerLiveAdapter(env),
@@ -359,6 +363,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     !statusByName.get("duffel")?.enabled &&
     !statusByName.get("kiwi")?.enabled &&
     !statusByName.get("ryanair-unofficial")?.enabled &&
+    !statusByName.get("travelpayouts")?.enabled &&
     !statusByName.get("mock")?.enabled;
 
   // Separate search-only results before any scoring — they have no price and

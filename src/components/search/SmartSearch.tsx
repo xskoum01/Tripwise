@@ -287,7 +287,7 @@ export function SmartSearch() {
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="r-h" aria-live="polite" className="m-0 font-display text-[32px] font-bold tracking-[-0.02em]">
-                {loading ? "Hledáme výlety…" : resultTitle(view.main.length)}
+                {loading ? "Hledáme výlety…" : resultTitle(view.main)}
               </h2>
               <p className="m-0 mt-1.5 text-[15px] text-muted">
                 {loading

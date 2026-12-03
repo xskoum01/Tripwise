@@ -1,6 +1,6 @@
 import { ACCOMMODATION_PRESETS, type AccommodationPresetId, type BookingLink } from "@/lib/accommodation/booking";
 import { formatShortRange, pluralCz } from "@/lib/format/czech";
-import { CheckIcon, ExternalIcon, InfoIcon } from "@/components/ui/icons";
+import { CheckIcon, ExternalIcon } from "@/components/ui/icons";
 
 /**
  * "Kde přespat" — three accommodation styles that open Booking.com with
@@ -34,7 +34,7 @@ export function AccommodationSection({
       <h2 id="stay-h" className="m-0 mb-1.5 font-display text-[30px] font-bold tracking-[-0.02em]">
         Kde přespat
       </h2>
-      <p className="m-0 mb-[18px] text-base text-muted">Vyber styl a otevřeme Booking.com s termínem, počtem hostů a filtry, které umíme spolehlivě nastavit.</p>
+      <p className="m-0 mb-[18px] text-base text-muted">Vyber styl — Booking.com otevřeme s termínem, hosty a filtry.</p>
       <div role="radiogroup" aria-label="Styl ubytování" className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {ACCOMMODATION_PRESETS.map((item) => {
           const on = item.id === preset;
@@ -51,7 +51,6 @@ export function AccommodationSection({
                 <span className="font-display text-xl font-bold">{item.name}</span>
                 <span className={`h-[22px] w-[22px] flex-none rounded-full border-2 ${on ? "border-forest bg-forest" : "border-line-muted bg-white"}`} />
               </span>
-              <span className="text-sm text-muted">{item.tagline}</span>
               <span className="flex flex-col gap-1.5">
                 {item.highlights.map((rule) => (
                   <span key={rule} className="flex items-start gap-2 text-sm leading-snug">
@@ -67,7 +66,7 @@ export function AccommodationSection({
 
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-forest-soft px-5 py-[18px]">
         <div className="flex-[1_1_320px]">
-          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-forest">Otevřeme Booking.com s nastavením</div>
+          <div className="text-[13px] font-bold uppercase tracking-[0.06em] text-forest">Booking.com s nastavením</div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {chips.map((chip) => (
               <span key={chip} className="rounded-full bg-white px-2.5 py-1.5 text-sm font-medium">
@@ -88,24 +87,7 @@ export function AccommodationSection({
         </a>
       </div>
 
-      {link.manualRecommendations.length > 0 && (
-        <div className="mt-3 rounded-[18px] border border-line bg-white px-5 py-4">
-          <p className="m-0 mb-1.5 text-sm font-bold">Doporučujeme nastavit ručně na Booking.com</p>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed text-body">
-            {link.manualRecommendations.map((tip) => (
-              <li key={tip}>{tip}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="mt-3 flex gap-3 rounded-[18px] border border-dashed border-line-dashed bg-paper px-5 py-4 text-sm leading-relaxed text-muted">
-        <InfoIcon size={18} className="mt-0.5 flex-none" />
-        <p className="m-0">
-          Konkrétní hotely a jejich ceny zatím neukazujeme — Tripwise nemá napojený zdroj dostupnosti ubytování a nechceme ti ukazovat smyšlené nabídky. Aktuální
-          volné pokoje uvidíš po otevření Booking.com.
-        </p>
-      </div>
+      {link.manualRecommendations.length > 0 && <p className="m-0 mt-3 text-sm text-muted">Tip: {link.manualRecommendations.join(" ")}</p>}
     </section>
   );
 }

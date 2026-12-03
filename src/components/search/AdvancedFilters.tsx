@@ -73,20 +73,22 @@ export function activeAdvancedCount(state: AdvancedState): number {
   ].filter(Boolean).length;
 }
 
-function Pills<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (value: T) => void }) {
+/** Equal-width segmented control — keeps each option group on one tidy row. */
+function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (value: T) => void; label: string }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {options.map(([id, label]) => {
+    <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-xl bg-sand p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      {options.map(([id, text]) => {
         const on = value === id;
         return (
           <button
             key={id}
             type="button"
-            aria-pressed={on}
+            role="radio"
+            aria-checked={on}
             onClick={() => onChange(id)}
-            className={`min-h-10 rounded-full border px-[13px] py-[9px] text-sm font-semibold ${on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink"}`}
+            className={`min-h-10 truncate rounded-lg border-0 px-1.5 py-2 text-sm font-semibold transition-colors ${on ? "bg-white text-ink shadow-[0_1px_3px_rgba(22,32,27,.15)]" : "bg-transparent text-body hover:text-ink"}`}
           >
-            {label}
+            {text}
           </button>
         );
       })}
@@ -95,7 +97,7 @@ function Pills<T extends string>({ value, options, onChange }: { value: T; optio
 }
 
 const legend = "mb-2.5 text-[15px] font-bold";
-const field = "rounded-[10px] border border-line-strong bg-white p-2.5 text-[15px] font-medium text-ink";
+const field = "block w-full min-w-0 rounded-[10px] border border-line-strong bg-white p-2.5 text-[15px] font-medium text-ink";
 
 export function AdvancedFilters({
   state,
@@ -136,12 +138,12 @@ export function AdvancedFilters({
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>Flexibilní termín</legend>
-          <div className="flex gap-2">
-            <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex min-w-0 flex-col gap-1 text-[13px] text-muted">
               Nejdřív
               <input type="date" value={state.dateFrom} onChange={(event) => set("dateFrom", event.target.value)} className={field} />
             </label>
-            <label className="flex flex-1 flex-col gap-1 text-[13px] text-muted">
+            <label className="flex min-w-0 flex-col gap-1 text-[13px] text-muted">
               Nejpozději
               <input type="date" value={state.dateTo} min={state.dateFrom || undefined} onChange={(event) => set("dateTo", event.target.value)} className={field} />
             </label>
@@ -150,7 +152,7 @@ export function AdvancedFilters({
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>Délka výletu</legend>
-          <select aria-label="Délka výletu" value={state.length} onChange={(event) => set("length", event.target.value as AdvancedState["length"])} className={`${field} w-full p-3`}>
+          <select aria-label="Délka výletu" value={state.length} onChange={(event) => set("length", event.target.value as AdvancedState["length"])} className={`${field} p-3`}>
             <option value="">Podle popisu</option>
             <option value="2-3">2–3 noci</option>
             <option value="4-5">4–5 nocí</option>
@@ -201,17 +203,17 @@ export function AdvancedFilters({
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>Typ destinace</legend>
-          <Pills value={state.type} onChange={(v) => set("type", v)} options={[["sea", "K moři"], ["cityBreak", "Město"], ["warm", "Za teplem"], ["any", "Cokoli"]]} />
+          <Segmented label="Typ destinace" value={state.type} onChange={(v) => set("type", v)} options={[["any", "Cokoli"], ["sea", "K moři"], ["cityBreak", "Město"], ["warm", "Teplo"]]} />
         </fieldset>
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>Počasí</legend>
-          <Pills value={state.weather} onChange={(v) => set("weather", v)} options={[["warm", "Teplo 25 °C+"], ["mild", "Příjemně 18 °C+"], ["any", "Nevadí"]]} />
+          <Segmented label="Počasí" value={state.weather} onChange={(v) => set("weather", v)} options={[["any", "Nevadí"], ["mild", "18 °C+"], ["warm", "25 °C+"]]} />
         </fieldset>
 
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>Čas odletu</legend>
-          <Pills value={state.departTime} onChange={(v) => set("departTime", v)} options={[["morning", "Ráno"], ["day", "Přes den"], ["evening", "Večer"], ["any", "Kdykoli"]]} />
+          <Segmented label="Čas odletu" value={state.departTime} onChange={(v) => set("departTime", v)} options={[["any", "Kdykoli"], ["morning", "Ráno"], ["day", "Den"], ["evening", "Večer"]]} />
         </fieldset>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line-soft pt-5">

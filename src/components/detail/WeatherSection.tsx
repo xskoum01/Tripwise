@@ -26,14 +26,14 @@ export function WeatherSection({ weather, nights }: { weather?: OfferWeather; ni
   const days = nights + 1;
   const source =
     weather?.confidence === "forecast"
-      ? "Předpověď Open-Meteo pro dny výletu"
-      : `Průměr stejných dnů za posledních ${weather?.sampleYears ?? 3} let (Open-Meteo) — ne předpověď`;
+      ? "Předpověď na dny výletu"
+      : `Průměr za posledních ${weather?.sampleYears ?? 3} roky, ne předpověď`;
 
   return (
     <section aria-labelledby="wx-h">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="wx-h" className="m-0 font-display text-[30px] font-bold tracking-[-0.02em]">
-          Počasí v termínu výletu
+          Počasí
         </h2>
         {weather && <span className="text-sm text-muted">{source}</span>}
       </div>
@@ -53,7 +53,7 @@ export function WeatherSection({ weather, nights }: { weather?: OfferWeather; ni
         </>
       ) : (
         <p className="m-0 rounded-[18px] border border-dashed border-line-dashed bg-paper px-5 py-4 text-[15px] text-muted">
-          Počasí pro tuto destinaci a termín zatím nemáme — buď chybí souřadnice destinace, nebo meteorologická služba neodpověděla.
+          Počasí pro tento termín zatím nemáme.
         </p>
       )}
     </section>
