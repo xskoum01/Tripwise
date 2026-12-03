@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellIcon, SparkleIcon } from "@/components/ui/icons";
 import { RefreshCatalogueButton } from "./RefreshCatalogueButton";
+import { ROUTES } from "@/lib/routes";
 
 export function HowItWorks() {
   const steps = [
@@ -46,7 +47,7 @@ export function WatchCta() {
             <p className="m-0 text-[15px] text-muted">Ulož si hledání nebo výlet a v Hlídači letenek uvidíš, jak se ceny vyvíjejí.</p>
           </div>
         </div>
-        <Link href="/hlidac" className="rounded-[14px] bg-ink px-[22px] py-[15px] font-semibold text-white no-underline hover:text-white">
+        <Link href={ROUTES.watchlist} className="rounded-[14px] bg-ink px-[22px] py-[15px] font-semibold text-white no-underline hover:text-white">
           Otevřít Hlídač letenek
         </Link>
       </div>
@@ -70,7 +71,7 @@ export function EmptyCatalogue({ allowed, disabledReason, running }: { allowed: 
           </p>
           <div className="flex flex-wrap items-start gap-3">
             <RefreshCatalogueButton allowed={allowed} disabledReason={disabledReason} running={running} variant="primary" />
-            <Link href="/hledat" className="tw-btn inline-flex items-center gap-2 rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
+            <Link href={ROUTES.search} className="tw-btn inline-flex items-center gap-2 rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
               <SparkleIcon size={18} />
               Chytrý vyhledávač
             </Link>

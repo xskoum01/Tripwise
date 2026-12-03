@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { HERO_PHOTO } from "@/lib/destinations/photos";
 import { ArrowRightIcon, SparkleIcon } from "@/components/ui/icons";
+import { ROUTES, searchPath } from "@/lib/routes";
 
 const SUGGESTIONS = [
   { label: "Prodloužený víkend v Itálii", wish: "Prodloužený víkend v Itálii, 3 noci, odlet z Prahy nebo Vídně." },
@@ -14,7 +15,7 @@ const SUGGESTIONS = [
 ];
 
 export function searchHref(wish: string) {
-  return `/hledat?q=${encodeURIComponent(wish)}`;
+  return searchPath({ q: wish });
 }
 
 export function DiscoveryHero({ eyebrow }: { eyebrow: string }) {
@@ -44,7 +45,7 @@ export function DiscoveryHero({ eyebrow }: { eyebrow: string }) {
             onSubmit={(event) => {
               event.preventDefault();
               const wish = query.trim();
-              router.push(wish ? searchHref(wish) : "/hledat");
+              router.push(wish ? searchHref(wish) : ROUTES.search);
             }}
             className="flex max-w-[780px] flex-wrap items-center gap-2 rounded-[20px] bg-white py-2 pl-5 pr-2 shadow-hero"
           >

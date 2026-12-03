@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { recallOffer } from "@/lib/discovery/recentOffers";
+import { recallOffersByPublicId } from "@/lib/discovery/recentOffers";
 import { favouritesStore } from "@/lib/favourites/favourites";
+import { publicTripId, ROUTES } from "@/lib/routes";
 import { TripDetail } from "./TripDetail";
 
 const noop = () => () => {};
@@ -13,11 +14,15 @@ const noop = () => () => {};
  * snapshot from favourites or this session's search results, clearly marked
  * as possibly outdated — otherwise an informative not-found state.
  */
-export function MissingOfferFallback({ id, now }: { id: string; now: string }) {
+export function MissingOfferFallback({ publicId, now }: { publicId: string; now: string }) {
   const favourites = favouritesStore.useValue();
   const mounted = useSyncExternalStore(noop, () => true, () => false);
-  const favourite = favourites.items.find((item) => item.id === id);
-  const recent = mounted && !favourite ? recallOffer(id) : undefined;
+  // Favourites and session offers are keyed by the internal id; the URL carries its public hash.
+  const favouriteMatches = favourites.items.filter((item) => publicTripId(item.id) === publicId);
+  const recentMatches = mounted && favouriteMatches.length === 0 ? recallOffersByPublicId(publicId) : [];
+  // Exactly one match, or nothing: an ambiguous link must never show a different trip.
+  const favourite = favouriteMatches.length === 1 ? favouriteMatches[0] : undefined;
+  const recent = recentMatches.length === 1 ? recentMatches[0] : undefined;
   const entry = favourite ? { offer: favourite.snapshot, photo: favourite.photo } : recent;
 
   if (!mounted) {
@@ -44,7 +49,7 @@ export function MissingOfferFallback({ id, now }: { id: string; now: string }) {
           <Link href="/" className="rounded-[14px] bg-forest px-[22px] py-3.5 font-semibold text-white no-underline hover:text-white">
             Objevovat výlety
           </Link>
-          <Link href="/hledat" className="rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
+          <Link href={ROUTES.search} className="rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
             Otevřít vyhledávač
           </Link>
         </div>

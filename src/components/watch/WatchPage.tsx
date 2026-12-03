@@ -17,6 +17,7 @@ import { BatchRunPanel } from "@/components/BatchRunPanel";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { InfoIcon, PlusIcon } from "@/components/ui/icons";
 import { Sparkline } from "./Sparkline";
+import { ROUTES, searchPath, tripPath } from "@/lib/routes";
 
 type CatalogueResponse = { offers: CatalogueOffer[]; photos: PhotoMap; lastScan?: ScanSummary };
 
@@ -80,7 +81,7 @@ export function WatchPage() {
           <h1 className="m-0 font-display text-[clamp(36px,4.4vw,56px)] font-bold leading-[1.02] tracking-[-0.03em]">Hlídač letenek</h1>
           <p className="m-0 mt-2 text-[17px] text-muted">Sleduj ceny uložených výletů a jedním klikem spouštěj uložená hledání znovu.</p>
         </div>
-        <Link href="/hledat" className="inline-flex items-center gap-2 rounded-[14px] bg-forest px-5 py-3.5 font-semibold text-white no-underline hover:text-white">
+        <Link href={ROUTES.search} className="inline-flex items-center gap-2 rounded-[14px] bg-forest px-5 py-3.5 font-semibold text-white no-underline hover:text-white">
           <PlusIcon />
           Nové hledání
         </Link>
@@ -145,7 +146,7 @@ export function WatchPage() {
                     <button type="button" onClick={() => setWatch(row.fav.id, false)} className="min-h-11 rounded-xl border-0 bg-transparent px-2 text-sm font-semibold text-muted hover:text-ink">
                       Přestat hlídat
                     </button>
-                    <Link href={`/vylet/${encodeURIComponent(row.fav.id)}`} className="rounded-xl border border-line-strong px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline">
+                    <Link href={tripPath(row.fav.id)} className="rounded-xl border border-line-strong px-3.5 py-2.5 text-[15px] font-semibold text-ink no-underline">
                       Detail
                     </Link>
                   </div>
@@ -165,7 +166,7 @@ export function WatchPage() {
         </div>
         {searches.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-line-dashed bg-paper px-6 py-10 text-center text-muted">
-            Zatím žádná. Ve <Link href="/hledat" className="text-forest">vyhledávači</Link> klikni na „Uložit hledání“.
+            Zatím žádná. Ve <Link href={ROUTES.search} className="text-forest">vyhledávači</Link> klikni na „Uložit hledání“.
           </div>
         ) : (
           <>
@@ -209,7 +210,7 @@ export function WatchPage() {
                       >
                         Smazat
                       </button>
-                      <Link href={`/hledat?q=${encodeURIComponent(search.wish)}&saved=${encodeURIComponent(search.id)}`} className="rounded-xl bg-ink px-3.5 py-[11px] text-[15px] font-semibold text-white no-underline hover:text-white">
+                      <Link href={searchPath({ q: search.wish, saved: search.id })} className="rounded-xl bg-ink px-3.5 py-[11px] text-[15px] font-semibold text-white no-underline hover:text-white">
                         Spustit hledání
                       </Link>
                     </div>

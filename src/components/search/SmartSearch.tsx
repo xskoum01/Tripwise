@@ -20,6 +20,7 @@ import { TripResults } from "@/components/TripResults";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon, SlidersIcon, SparkleIcon } from "@/components/ui/icons";
 import { activeAdvancedCount, AdvancedFilters, advancedToOverrides, EMPTY_ADVANCED, type AdvancedState } from "./AdvancedFilters";
 import { AlternativesSection, emptyStateCopy, ManualAirlineLinks, ProviderNotice, ResultsGrid, resultTitle, SerpApiNotice, SkeletonGrid, type ResultSort } from "./SearchResultsView";
+import { ROUTES, searchPath } from "@/lib/routes";
 
 const EXAMPLES: Array<[string, string]> = [
   ["Na přelom června a července k moři", "Chci na přelomu června a července na 5 dní k moři do 5 000 Kč, odlet Praha nebo Pardubice."],
@@ -107,7 +108,7 @@ export function SmartSearch() {
     setSavedState("idle");
     // Bring the (loading) results into view — otherwise nothing visibly changes after submit.
     requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    router.replace(`/hledat?q=${encodeURIComponent(wish)}`, { scroll: false });
+    router.replace(searchPath({ q: wish }), { scroll: false });
     const result = await run(input);
     if (!result) return;
     const now = new Date();
@@ -340,7 +341,7 @@ export function SmartSearch() {
                 <b>Nic ti nesedí?</b> <span className="text-muted">Ulož si hledání — v Hlídači letenek ho jedním klikem spustíš znovu a uvidíš, jak se cena změnila.</span>
               </p>
               {savedState === "saved" ? (
-                <Link href="/hlidac" className="rounded-xl bg-forest px-[18px] py-[13px] font-semibold text-white no-underline hover:text-white">
+                <Link href={ROUTES.watchlist} className="rounded-xl bg-forest px-[18px] py-[13px] font-semibold text-white no-underline hover:text-white">
                   Uloženo · otevřít Hlídač
                 </Link>
               ) : (
@@ -384,7 +385,7 @@ function EmptyResults({ response, alternative, onFlip, onSave, saved }: { respon
           </button>
         )}
         {saved ? (
-          <Link href="/hlidac" className="rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
+          <Link href={ROUTES.watchlist} className="rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink no-underline">
             Uloženo · otevřít Hlídač
           </Link>
         ) : (

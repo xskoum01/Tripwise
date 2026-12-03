@@ -10,6 +10,7 @@ import { useCatalogueOffers } from "@/lib/favourites/useCatalogueOffers";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
 import { useSavedSearches } from "@/lib/savedSearches/useSavedSearches";
 import { DestinationCard } from "@/components/trips/DestinationCard";
+import { ROUTES, tripPath } from "@/lib/routes";
 
 type Row = { fav: FavouriteTrip; offer: CatalogueOffer; inCatalogue: boolean; expired: boolean; delta: number };
 
@@ -107,7 +108,7 @@ export function FavouritesPage() {
           </p>
           <p className="m-0 text-forest-ink">Hledání i hlídané lety najdeš v Hlídači letenek — jedním klikem je spustíš znovu.</p>
         </div>
-        <Link href="/hlidac" className="rounded-[14px] bg-ink px-5 py-3.5 font-semibold text-white no-underline hover:text-white">
+        <Link href={ROUTES.watchlist} className="rounded-[14px] bg-ink px-5 py-3.5 font-semibold text-white no-underline hover:text-white">
           Otevřít Hlídač letenek
         </Link>
       </section>
@@ -174,7 +175,7 @@ function CompareTable({ rows, photos }: { rows: Row[]; photos: Record<string, { 
             <th scope="row" className="px-6 py-[18px]" />
             {rows.map((r) => (
               <td key={r.fav.id} className="px-4 py-[18px]">
-                <Link href={`/vylet/${encodeURIComponent(r.fav.id)}`} className="inline-block rounded-xl bg-forest px-4 py-3 font-semibold text-white no-underline hover:text-white">
+                <Link href={tripPath(r.fav.id)} className="inline-block rounded-xl bg-forest px-4 py-3 font-semibold text-white no-underline hover:text-white">
                   Otevřít výlet
                 </Link>
               </td>

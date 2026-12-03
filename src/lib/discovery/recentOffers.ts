@@ -1,6 +1,7 @@
 "use client";
 
 import type { DestinationPhoto } from "@/lib/destinations/photos";
+import { publicTripId } from "@/lib/routes/publicId";
 import type { CatalogueOffer } from "./types";
 
 /**
@@ -33,6 +34,7 @@ export function rememberOffers(entries: Entry[]): void {
   }
 }
 
-export function recallOffer(id: string): Entry | undefined {
-  return read().find((entry) => entry.offer.id === id);
+/** Offers seen in this session whose public trip id matches (normally 0 or 1). */
+export function recallOffersByPublicId(publicId: string): Entry[] {
+  return read().filter((entry) => publicTripId(entry.offer.id) === publicId);
 }

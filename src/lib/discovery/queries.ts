@@ -7,6 +7,8 @@ import { activeOffers } from "./catalogue";
 import { getDiscoveryConfig } from "./config";
 import { withCurrentDisplay } from "./offerFactory";
 import { getCatalogueRepository } from "./repository";
+import { parseTripSlug } from "@/lib/routes/paths";
+import { publicTripId } from "@/lib/routes/publicId";
 import type { CatalogueOffer, ScanSummary } from "./types";
 
 /**
@@ -64,6 +66,25 @@ export async function getOfferById(id: string, now: Date = new Date()): Promise<
   // Other currently valid dates for the same destination (catalogue only — no API call).
   const dates = datesForDestination(activeOffers(state, now).map(withCurrentDisplay), offer);
   return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates };
+}
+
+export type TripLookup =
+  | { kind: "invalid" }
+  | { kind: "missing"; publicId: string }
+  | ({ kind: "found" } & NonNullable<Awaited<ReturnType<typeof getOfferById>>>);
+
+/**
+ * Stored offer (active or expired) behind a public trip slug. Only an
+ * unambiguous match counts: a hash collision is reported as missing, never
+ * resolved to a guess.
+ */
+export async function getOfferBySlug(slug: string, now: Date = new Date()): Promise<TripLookup> {
+  const parsed = parseTripSlug(slug);
+  if (!parsed) return { kind: "invalid" };
+  const state = await getCatalogueRepository().read();
+  const matches = state.offers.filter((offer) => publicTripId(offer.id) === parsed.publicId);
+  const found = matches.length === 1 ? await getOfferById(matches[0].id, now) : undefined;
+  return found ? { kind: "found", ...found } : { kind: "missing", publicId: parsed.publicId };
 }
 
 export async function getOffersByIds(ids: string[]): Promise<{ offers: CatalogueOffer[]; photos: PhotoMap }> {

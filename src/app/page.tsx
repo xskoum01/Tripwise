@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { DiscoveryCatalogue } from "@/components/discovery/DiscoveryCatalogue";
 import { DiscoveryHero } from "@/components/discovery/DiscoveryHero";
 import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
@@ -11,6 +12,8 @@ import { formatRelative, fromWithNumber, pluralCz } from "@/lib/format/czech";
 // The page reads the stored catalogue on every request (cheap file read).
 // It never triggers provider searches — refreshing is a separate, explicit action.
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: { absolute: "Tripwise – Objevuj svět výhodně" }, alternates: { canonical: "/" } };
 
 export default async function DiscoverPage() {
   const snapshot = await getCatalogueSnapshot();

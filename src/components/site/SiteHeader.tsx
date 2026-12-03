@@ -5,15 +5,16 @@ import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { BellIcon, CompassIcon, GearIcon, HeartIcon, LogoMark, SearchIcon } from "@/components/ui/icons";
+import { ROUTES } from "@/lib/routes";
 
 type NavLink = { href: string; label: string; short: string; icon: ComponentType<{ size?: number }>; match: (p: string) => boolean; badge?: "watch" };
 
 const LINKS: NavLink[] = [
-  { href: "/", label: "Objevuj", short: "Objevuj", icon: CompassIcon, match: (p) => p === "/" || p.startsWith("/vylet") },
-  { href: "/hledat", label: "Vyhledávač", short: "Hledat", icon: SearchIcon, match: (p) => p.startsWith("/hledat") },
-  { href: "/hlidac", label: "Hlídač letenek", short: "Hlídač", icon: BellIcon, match: (p) => p.startsWith("/hlidac"), badge: "watch" },
-  { href: "/oblibene", label: "Oblíbené", short: "Oblíbené", icon: HeartIcon, match: (p) => p.startsWith("/oblibene") },
-  { href: "/nastaveni", label: "Nastavení", short: "Nastavení", icon: GearIcon, match: (p) => p.startsWith("/nastaveni") },
+  { href: ROUTES.home, label: "Objevuj", short: "Objevuj", icon: CompassIcon, match: (p) => p === ROUTES.home || p.startsWith(ROUTES.trips) },
+  { href: ROUTES.search, label: "Vyhledávač", short: "Hledat", icon: SearchIcon, match: (p) => p.startsWith(ROUTES.search) },
+  { href: ROUTES.watchlist, label: "Hlídač letenek", short: "Hlídač", icon: BellIcon, match: (p) => p.startsWith(ROUTES.watchlist), badge: "watch" },
+  { href: ROUTES.favorites, label: "Oblíbené", short: "Oblíbené", icon: HeartIcon, match: (p) => p.startsWith(ROUTES.favorites) },
+  { href: ROUTES.settings, label: "Nastavení", short: "Nastavení", icon: GearIcon, match: (p) => p.startsWith(ROUTES.settings) },
 ];
 
 export function SiteHeader() {

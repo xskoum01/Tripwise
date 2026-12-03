@@ -9,6 +9,7 @@ import { useFavourites } from "@/lib/favourites/favourites";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
 import { CalendarIcon, ChevronDownIcon, HeartIcon, PlaneIcon, SunIcon } from "@/components/ui/icons";
 import { DestinationImage } from "./DestinationImage";
+import { tripPath } from "@/lib/routes";
 
 /**
  * "Karta výletu" from the approved design. Shared by the discovery homepage,
@@ -41,7 +42,7 @@ export function DestinationCard({
   const fresh = freshnessLabel(offer, nowDate);
   const kind = priceKindOf(offer);
   const temp = offer.weather?.maxTempC;
-  const href = `/vylet/${encodeURIComponent(offer.id)}`;
+  const href = tripPath(offer.id);
   const aria = `${offer.city}, ${offer.country} — zpáteční letenka ${formatCzk(offer.priceCzk)}, ${formatShortRange(offer.departDate, offer.returnDate)}, otevřít detail výletu`;
 
   return (
@@ -127,7 +128,7 @@ export function DestinationCard({
                 {otherDates.map((other) => (
                   <li key={other.id}>
                     <Link
-                      href={`/vylet/${encodeURIComponent(other.id)}`}
+                      href={tripPath(other.id)}
                       className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-ink no-underline hover:bg-canvas hover:text-ink"
                     >
                       <span>
