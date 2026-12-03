@@ -325,6 +325,51 @@ function jet2(i: AirlineVerificationInput): AirlineVerificationLink {
   return searchLink(`https://www.jet2.com/cheapflights?${p}`, "Ověřit u Jet2", "low", "jet2");
 }
 
+// ── One-way links ────────────────────────────────────────────────────────────
+//
+// Used when the two directions of a trip are sold by different airlines.
+// Only airlines whose one-way URL parameters are known get a pre-filled
+// search; every other airline gets its homepage (never a guessed URL).
+
+export type AirlineOneWayInput = {
+  airlineId: string;
+  origin: string;
+  destination: string;
+  date: string; // YYYY-MM-DD
+  adults?: number;
+};
+
+// Checked by hand on 2026-12-04: opens "Jednosměrná" PRG → ALC with date and passenger count pre-filled.
+function ryanairOneWay(i: AirlineOneWayInput): AirlineVerificationLink {
+  const p = new URLSearchParams({
+    adults: String(i.adults ?? 1),
+    teens: "0", children: "0", infants: "0",
+    dateOut: i.date,
+    dateIn: "",
+    originIata: i.origin,
+    destinationIata: i.destination,
+    isConnectedFlight: "false",
+    discount: "0", promoCode: "",
+    isReturn: "false",
+  });
+  return searchLink(`https://www.ryanair.com/cz/cs/trip/flights/select?${p}`, "Ověřit u Ryanairu", "high", "ryanair");
+}
+
+const ONE_WAY_BUILDERS: Record<string, (i: AirlineOneWayInput) => AirlineVerificationLink> = {
+  ryanair: ryanairOneWay,
+};
+
+/** Best one-way link for one direction: pre-filled search when supported, else the airline homepage. */
+export function buildAirlineOneWayLink(input: AirlineOneWayInput): AirlineVerificationLink {
+  const builder = ONE_WAY_BUILDERS[input.airlineId];
+  if (!builder || AIRLINE_LINK_VALIDATION[input.airlineId]?.validationStatus === "manual-broken") return homepageLink(input.airlineId);
+  try {
+    return builder(input);
+  } catch {
+    return homepageLink(input.airlineId);
+  }
+}
+
 // ── Main builder ──────────────────────────────────────────────────────────────
 
 /**

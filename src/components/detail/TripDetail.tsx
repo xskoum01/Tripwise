@@ -8,7 +8,8 @@ import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
-import { buildFlightFallback, flightCtaLabel, resolveFlightLink } from "@/lib/flights/flightLink";
+import { resolveBookingPlan } from "@/lib/flights/bookingPlan";
+import { buildFlightFallback } from "@/lib/flights/flightLink";
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
@@ -17,6 +18,7 @@ import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
 import { DateSelector, tripHref } from "./DateSelector";
 import { FlightSection } from "./FlightSection";
+import { FlightTicketsAction } from "./FlightTicketsAction";
 import { WeatherSection } from "./WeatherSection";
 
 export function TripDetail({
@@ -81,7 +83,7 @@ export function TripDetail({
   const fresh = freshnessLabel(offer, nowDate);
   const kind = priceKindOf(offer);
 
-  const flightLink = resolveFlightLink(offer, guests);
+  const bookingPlan = resolveBookingPlan(offer, guests);
   const fallback = buildFlightFallback(offer, guests);
 
   // Check-in on the real arrival date (overnight flights arrive the next day).
@@ -191,10 +193,11 @@ export function TripDetail({
           </div>
         </div>
         <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
-          <a href={flightLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-forest px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
-            <PlaneSmallIcon />
-            {flightCtaLabel(flightLink)}
-          </a>
+          <FlightTicketsAction
+            plan={bookingPlan}
+            icon={<PlaneSmallIcon />}
+            className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-forest px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none"
+          />
           <a href={bookingLink.url} target="_blank" rel="noopener noreferrer" className="tw-btn inline-flex flex-1 items-center justify-center gap-2.5 rounded-[14px] bg-ink px-[22px] py-4 text-base font-semibold text-white no-underline hover:text-white sm:flex-none">
             <HomeIcon />
             Ubytování na Booking.com
@@ -207,7 +210,7 @@ export function TripDetail({
           {/* Date choice and its flight belong together — tighter than the gap between sections. */}
           <div className="flex flex-col gap-7">
             <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
-            <FlightSection offer={offer} link={flightLink} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
+            <FlightSection offer={offer} plan={bookingPlan} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
           </div>
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
@@ -220,8 +223,13 @@ export function TripDetail({
           nights={offer.nights}
           styleName={styleName}
           onGuests={setGuests}
-          flightUrl={flightLink.url}
-          flightLabel={flightCtaLabel(flightLink)}
+          flightAction={
+            <FlightTicketsAction
+              plan={bookingPlan}
+              align="stretch"
+              className="tw-btn inline-flex items-center justify-center gap-2 rounded-[14px] bg-forest px-[18px] py-[15px] text-center text-base font-semibold text-white no-underline hover:text-white"
+            />
+          }
           bookingUrl={bookingLink.url}
         />
       </div>
