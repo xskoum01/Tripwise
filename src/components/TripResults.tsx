@@ -144,6 +144,7 @@ const IS_DEV = process.env.NODE_ENV !== "production";
 function providerLabel(provider: string) {
   const labels: Record<string, string> = {
     "ryanair-unofficial": "Ryanair",
+    travelpayouts: "Aviasales (cache)",
     duffel: "Duffel",
     "airline-search-link": "Search-only odkazy",
     kiwi: "Kiwi",

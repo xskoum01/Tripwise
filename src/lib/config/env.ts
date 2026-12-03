@@ -16,6 +16,10 @@ export type ServerEnv = {
   ryanairUnofficialTimeoutMs: number;
   allowUnofficialInProduction: boolean;
   enableAirlineSearchLinks: boolean;
+  /** Travelpayouts (Aviasales Data API) token — free account, cached prices. */
+  travelpayoutsToken?: string;
+  /** Optional Travelpayouts affiliate marker appended to Aviasales links. */
+  travelpayoutsMarker?: string;
 };
 
 function enabled(value: string | undefined, defaultValue: boolean) {
@@ -81,5 +85,7 @@ export function getServerEnv(): ServerEnv {
     ryanairUnofficialTimeoutMs: positiveInt(process.env.RYANAIR_UNOFFICIAL_TIMEOUT_MS, 8000),
     allowUnofficialInProduction: enabled(process.env.ALLOW_UNOFFICIAL_PROVIDERS_IN_PRODUCTION, false),
     enableAirlineSearchLinks: enabled(process.env.ENABLE_AIRLINE_SEARCH_LINKS, true),
+    travelpayoutsToken: process.env.TRAVELPAYOUTS_API_TOKEN || undefined,
+    travelpayoutsMarker: process.env.TRAVELPAYOUTS_MARKER || undefined,
   };
 }

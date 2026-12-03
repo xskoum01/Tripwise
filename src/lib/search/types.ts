@@ -49,6 +49,7 @@ export type ProviderName =
   | "kiwi"
   | "ryanair-deeplink"
   | "ryanair-unofficial"
+  | "travelpayouts"
   | "airline-search-link"
   | "open-meteo"
   | "mock";

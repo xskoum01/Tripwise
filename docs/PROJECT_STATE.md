@@ -78,7 +78,9 @@ src/
 | Type | Examples | Notes |
 |------|----------|-------|
 | priced-official | Kiwi, Duffel (live), Skyscanner Live | Real prices, bookable (skeletons until configured) |
-| priced-unofficial | ryanair-unofficial | Public endpoint, personal use, no guarantee — currently the only live priced source in local use |
+| priced-unofficial | ryanair-unofficial | Public endpoint, personal use, no guarantee |
+| priced-cached | travelpayouts | Official free Aviasales Data API (token), cached ≤ ~48 h, many airlines (Wizz Air, Smartwings, easyJet …) — indicative |
+| comparison links | Google Flights, Skyscanner, Kiwi.com, Pelikán | Pre-filled searches on the trip detail (no prices fetched); formats verified 2026-12-02 |
 | search-only | airline-search-link | No price — search URL only |
 | test/sandbox | Duffel test mode | Never enters the catalogue |
 | weather/enrichment | open-meteo | Temperature, min temp, sunshine, rainy days |
@@ -89,14 +91,32 @@ src/
 `TravelSearchRequest.budgetType`: `"flight"` (default) or `"total"` (applies to `totalTripEstimateCzk`).
 The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetType`.
 
+### Source research (December 2026)
+
+| Source | Status |
+|---|---|
+| Travelpayouts / Aviasales | Implemented (`travelpayoutsAdapter.ts`), needs free `TRAVELPAYOUTS_API_TOKEN` |
+| Wizz Air | Not implemented — the public endpoints answer server requests with a "Human Verification" bot challenge; bypassing it would violate `SAFETY_RULES.md`. Wizz fares arrive via Travelpayouts and the Wizz search link |
+| Google Flights | No public API; scraping not allowed → comparison link only |
+| Skyscanner | Partner API requires approval → existing adapter skeleton + comparison link |
+| Kiwi.com | Tequila API keys not available to new public users → existing adapter (works with a key) + comparison link |
+| Pelikán | No public API → comparison link only |
+
+### Highlighting & grouping
+
+- `isHighlightWorthy` / `interestScore` (`lib/discovery/browse.ts`) rank by destination appeal
+  (`profiles.ts`), distance from the departure airport (< 450 km = regional hop) and value.
+  Featured tiles and "Právě nalezeno" only use highlight-worthy trips; the catalogue defaults to "Doporučené".
+- Catalogue, search results and the tracker show one card per destination; further dates expand inside the card.
+
 ## Current Limitations
 
 - Catalogue persistence is a local JSON file — needs a writable file system and a single server
   instance; serverless/multi-instance hosting needs another `DocumentStore` implementation.
 - No scheduled scans and no notifications: refresh is manual (MVP). Watching = price observations
   recorded when a scan or search re-finds the same trip.
-- Ryanair unofficial fare finder returns only the cheapest few destinations per origin/window, so the
-  catalogue is biased towards Ryanair routes; prices are indicative.
+- Without a Travelpayouts token the only priced source is the Ryanair unofficial fare finder (cheapest
+  few destinations per origin/window), so the catalogue is biased towards Ryanair routes; prices are indicative.
 - Favourites, preferences and saved searches live in browser localStorage (per device).
 - Trip cost estimate excludes food/entries; accommodation is a rough per-destination average.
 - Booking.com parameters were verified manually on 2026-12-02 and can change.

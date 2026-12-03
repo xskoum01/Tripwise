@@ -191,8 +191,8 @@ export function pickFeatured(offers: CatalogueOffer[], now: Date, hasPhoto: (cod
 export type DestinationGroup = { key: string; primary: CatalogueOffer; others: CatalogueOffer[] };
 
 /**
- * One entry per destination (city + country), keeping the incoming order: the
- * first offer becomes the card, the rest are shown as "další termíny".
+ * One entry per destination (city + country), keeping the incoming order of
+ * destinations: the cheapest date becomes the card, the rest are "další termíny".
  */
 export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[] {
   const groups = new Map<string, DestinationGroup>();
@@ -202,6 +202,11 @@ export function groupByDestination(offers: CatalogueOffer[]): DestinationGroup[]
     if (group) group.others.push(offer);
     else groups.set(key, { key, primary: offer, others: [] });
   }
-  for (const group of groups.values()) group.others.sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
-  return [...groups.values()];
+  // The card headlines the cheapest date; the other dates are listed chronologically.
+  return [...groups.values()].map((group) => {
+    const all = [group.primary, ...group.others];
+    const cheapest = all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best));
+    const others = all.filter((offer) => offer !== cheapest).sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
+    return { key: group.key, primary: cheapest, others };
+  });
 }

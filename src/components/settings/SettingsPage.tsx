@@ -13,6 +13,7 @@ import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueB
 
 const PROVIDER_LABELS: Record<string, string> = {
   "ryanair-unofficial": "Ryanair (neoficiální ceník, osobní použití)",
+  travelpayouts: "Travelpayouts / Aviasales — orientační ceny více aerolinek",
   "ryanair-deeplink": "Ryanair — odkazy na vyhledávání",
   kiwi: "Kiwi.com / Tequila API",
   "skyscanner-live": "Skyscanner — živé ceny",

@@ -65,6 +65,15 @@ export function getProviderStatuses(): ProviderStatus[] {
         : "Set ENABLE_RYANAIR_UNOFFICIAL_PROVIDER=true for personal-use Ryanair fare discovery (unofficial, no guarantees).",
     },
     {
+      name: "travelpayouts",
+      configured: Boolean(env.travelpayoutsToken),
+      enabled: Boolean(env.travelpayoutsToken),
+      mode: "indicative",
+      message: env.travelpayoutsToken
+        ? "Travelpayouts / Aviasales Data API: orientační ceny z mezipaměti (až ~48 h), mnoho aerolinek vč. Wizz Air a Smartwings."
+        : "Nastav TRAVELPAYOUTS_API_TOKEN (zdarma po registraci na travelpayouts.com) pro orientační ceny dalších aerolinek.",
+    },
+    {
       name: "open-meteo",
       configured: env.openMeteoEnabled,
       enabled: env.openMeteoEnabled,

@@ -27,7 +27,7 @@ export function getScanAvailability(): ScanAvailability {
   const env = getServerEnv();
   const config = getDiscoveryConfig();
   const ryanairActive = env.enableRyanairUnofficial && (process.env.NODE_ENV !== "production" || env.allowUnofficialInProduction);
-  const hasPricedProvider = Boolean(ryanairActive || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
+  const hasPricedProvider = Boolean(ryanairActive || env.travelpayoutsToken || env.kiwiApiKey || env.skyscannerApiKey || (env.duffelAccessToken && env.duffelMode === "live"));
   if (process.env.NODE_ENV === "production" && !config.allowScanInProduction) {
     return { allowed: false, reason: "Ruční obnovení je v produkčním sestavení vypnuté (ALLOW_DISCOVERY_SCAN_IN_PRODUCTION).", hasPricedProvider };
   }
