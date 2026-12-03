@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { exploreToItineraries, flightOptions, flightOptionToItinerary, type ExploreResponse, type FlightsResponse } from "@/lib/serpapi/normalize";
+import { normalizeCurrency } from "@/lib/search/postProcessResults";
+import { parseTravelWish } from "@/lib/search/parseTravelWish";
+import explore from "@/lib/serpapi/__tests__/fixtures/explore-prg.json";
+import flights from "@/lib/serpapi/__tests__/fixtures/flights-prg-fco.json";
+import returns from "@/lib/serpapi/__tests__/fixtures/flights-prg-fco-returns.json";
+import { emptyCatalogue, mergeItineraries } from "../catalogue";
+import { itineraryFromOffer, offerMatchesRequest } from "../reuse";
+
+const now = new Date("2026-12-03T12:00:00Z");
+const opts = { now, source: "scan" as const, ttlHours: 72 };
+const exploreTrips = exploreToItineraries(explore as ExploreResponse, "PRG", { currency: "CZK", maxResults: 20 }).map(normalizeCurrency);
+
+describe("catalogue with SerpApi offers", () => {
+  it("stores Explore offers with provider, original price, source timestamp and public links", () => {
+    const { state, added } = mergeItineraries(emptyCatalogue(), exploreTrips, opts);
+    expect(added).toBe(exploreTrips.length);
+    const offer = state.offers[0];
+    expect(offer.source.provider).toBe("serpapi-explore");
+    expect(offer.originalPrice?.currency).toBe("CZK");
+    expect(offer.source.sourceDataAt).toBeTruthy();
+    expect(offer.source.links?.googleExplore).toMatch(/^https:\/\/www\.google\.com\/travel\//);
+    expect(offer.flight.completeness).toBe("price-only");
+  });
+
+  it("deduplicates repeated offers and records price observations", () => {
+    const first = mergeItineraries(emptyCatalogue(), exploreTrips, opts).state;
+    const cheaper = exploreTrips.map((t) => ({ ...t, priceCzk: (t.priceCzk ?? 0) - 100 }));
+    const second = mergeItineraries(first, cheaper, { ...opts, now: new Date(now.getTime() + 3600000) });
+    expect(second.added).toBe(0);
+    expect(second.updated).toBe(exploreTrips.length);
+    expect(second.state.offers[0].priceHistory).toHaveLength(2);
+  });
+
+  it("never inserts demo or sandbox prices", () => {
+    const demo = { ...exploreTrips[0], provider: "mock" as const, availabilityStatus: "mock" as const };
+    const sandbox = { ...exploreTrips[1], isSandbox: true };
+    expect(mergeItineraries(emptyCatalogue(), [demo, sandbox], opts).added).toBe(0);
+  });
+
+  it("keeps complete Google Flights details when a price-only Explore observation arrives later", () => {
+    const options = flightOptions(flights as FlightsResponse);
+    const ret = flightOptions(returns as FlightsResponse)[0];
+    const ctx = { currency: "CZK", outboundDate: "2027-01-15", returnDate: "2027-01-21", adults: 1 };
+    const complete = normalizeCurrency(flightOptionToItinerary(options[0], ctx, ret)!);
+    const state = mergeItineraries(emptyCatalogue(), [complete], opts).state;
+    const priceOnly = { ...complete, completeness: "price-only" as const, outboundSegments: [], inboundSegments: [], segments: [], provider: "serpapi-explore" as const };
+    const merged = mergeItineraries(state, [priceOnly], { ...opts, now: new Date(now.getTime() + 60000) }).state;
+    expect(merged.offers[0].flight.completeness).toBe("complete");
+    expect(merged.offers[0].flight.inbound.length).toBeGreaterThan(0);
+  });
+
+  it("reuses fresh offers that satisfy a request and converts them back to itineraries", () => {
+    const state = mergeItineraries(emptyCatalogue(), exploreTrips, opts).state;
+    const request = { ...parseTravelWish("", { origins: ["PRG"] }), minNights: 1, maxNights: 14, maxBudget: undefined };
+    const matches = state.offers.filter((o) => offerMatchesRequest(o, request, now));
+    expect(matches.length).toBe(state.offers.length);
+    const trip = itineraryFromOffer(matches[0]);
+    expect(trip.completeness).toBe("price-only");
+    expect(trip.priceCzk).toBe(matches[0].priceCzk);
+    // stale offers are not reused
+    const later = new Date(now.getTime() + 40 * 3600000);
+    expect(state.offers.filter((o) => offerMatchesRequest(o, request, later))).toHaveLength(0);
+  });
+});

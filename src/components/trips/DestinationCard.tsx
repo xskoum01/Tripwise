@@ -51,7 +51,7 @@ export function DestinationCard({
             fresh.freshness === "stale" || fresh.freshness === "expired" ? "bg-sun-bg/95 text-sun-fg" : "bg-white/95 text-ink"
           }`}
         >
-          <span className={`h-1.5 w-1.5 flex-none rounded-full ${kind === "verified" ? "bg-forest" : "bg-[#C08A1E]"}`} />
+          <span className={`h-1.5 w-1.5 flex-none rounded-full ${kind !== "indicative" ? "bg-forest" : "bg-[#C08A1E]"}`} />
           {PRICE_KIND_SHORT[kind]} · {fresh.label}
         </span>
         <button

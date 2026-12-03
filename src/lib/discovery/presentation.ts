@@ -7,20 +7,34 @@ import type { CatalogueOffer, OfferFreshness } from "./types";
  * verified live prices and indicative prices in one place.
  */
 
-export type PriceKind = "verified" | "indicative";
+/**
+ *  - verified   — bookable offer confirmed by an official provider API
+ *  - current    — complete itinerary from a live Google Flights search (not airline-confirmed)
+ *  - indicative — discovery / cached prices (Explore, fare finders, caches)
+ */
+export type PriceKind = "verified" | "current" | "indicative";
 
 export function priceKindOf(offer: CatalogueOffer): PriceKind {
-  return offer.source.availabilityStatus === "verified" && offer.source.priceStatus === "live" ? "verified" : "indicative";
+  if (offer.source.availabilityStatus === "verified" && offer.source.priceStatus === "live") return "verified";
+  if (offer.source.provider === "serpapi-flights" && offer.source.priceStatus === "live" && offer.flight.completeness === "complete") return "current";
+  return "indicative";
 }
 
 export const PRICE_KIND_SHORT: Record<PriceKind, string> = {
   verified: "Ověřená cena",
+  current: "Aktuální cena",
   indicative: "Orientační cena",
 };
 
 export function priceKindExplanation(offer: CatalogueOffer): string {
   if (priceKindOf(offer) === "verified") {
     return "Živá cena z ověřeného zdroje v okamžiku kontroly. I tak se může do nákupu změnit.";
+  }
+  if (priceKindOf(offer) === "current") {
+    return "Cena z vyhledávání Google Flights v čase kontroly — nejde o potvrzení aerolinky a dostupnost nezaručujeme.";
+  }
+  if (offer.source.provider === "serpapi-explore") {
+    return "Orientační cena z Google Travel Explore. Konkrétní lety a aktuální cenu načteš tlačítkem „Aktualizovat cenu“.";
   }
   if (offer.source.provider === "ryanair-unofficial") {
     return "Orientační cena z veřejného ceníku Ryanairu (neoficiální zdroj pro osobní použití). Dostupnost ani finální cenu negarantujeme — ověř je u aerolinky.";

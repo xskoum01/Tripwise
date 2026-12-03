@@ -1,0 +1,64 @@
+import type { TravelSearchRequest } from "@/lib/search/types";
+
+/**
+ * Maps Tripwise requests to SerpApi parameters and reports what cannot be
+ * expressed (pure, unit-tested).
+ */
+
+export const EUROPE_KGMID = "/m/02j9z";
+export const BEACHES_INTEREST = "/m/0b3yr";
+/** Google Travel Explore only offers the next 6 months. */
+export const EXPLORE_MONTHS_AHEAD = 6;
+
+export type ExploreDuration = { value: "1" | "2" | "3"; label: string; nights: [number, number] };
+
+const DURATIONS: ExploreDuration[] = [
+  { value: "1", label: "víkend", nights: [1, 4] },
+  { value: "2", label: "týden", nights: [5, 10] },
+  { value: "3", label: "dva týdny", nights: [11, 16] },
+];
+
+/** Closest Explore trip length to the requested nights. */
+export function exploreDurationFor(minNights = 3, maxNights = 5): ExploreDuration {
+  const mid = (minNights + maxNights) / 2;
+  const centre = (d: ExploreDuration) => (d.nights[0] + d.nights[1]) / 2;
+  return DURATIONS.reduce((best, d) => (Math.abs(centre(d) - mid) < Math.abs(centre(best) - mid) ? d : best));
+}
+
+/** "0" = any of the next 6 months; otherwise the month number, or undefined when out of range. */
+export function exploreMonthFor(request: Pick<TravelSearchRequest, "targetMonth" | "dateFrom" | "dateTo">, now: Date): { month: string; note?: string } {
+  const months = new Set<string>();
+  if (request.dateFrom && request.dateTo) {
+    const cursor = new Date(`${request.dateFrom.slice(0, 7)}-01T00:00:00Z`);
+    const end = new Date(`${request.dateTo.slice(0, 7)}-01T00:00:00Z`);
+    while (cursor <= end && months.size < 13) {
+      months.add(cursor.toISOString().slice(0, 7));
+      cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    }
+  }
+  if (months.size > 1) return { month: "0", note: "Termín přes více měsíců hledáme v celém půlroce a pak filtrujeme." };
+  const yearMonth = [...months][0];
+  if (!yearMonth && request.targetMonth === undefined) return { month: "0" };
+
+  const [y, m] = yearMonth ? yearMonth.split("-").map(Number) : [undefined, request.targetMonth!];
+  const nowIndex = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  let targetIndex: number;
+  if (y !== undefined) targetIndex = y * 12 + (m - 1);
+  else {
+    targetIndex = now.getUTCFullYear() * 12 + (m - 1);
+    if (targetIndex < nowIndex) targetIndex += 12;
+  }
+  const ahead = targetIndex - nowIndex;
+  if (ahead < 0 || ahead >= EXPLORE_MONTHS_AHEAD) {
+    return { month: "", note: "Google Travel Explore umí hledat jen v nejbližších 6 měsících." };
+  }
+  return { month: String(m) };
+}
+
+/** Exact round-trip dates (advanced filters) — Google Flights needs concrete dates. */
+export function exactDatesOf(request: Pick<TravelSearchRequest, "dateFrom" | "dateTo" | "datePrecision">): { outbound: string; inbound: string } | undefined {
+  if (!request.dateFrom || !request.dateTo || request.datePrecision) return undefined;
+  const nights = Math.round((new Date(`${request.dateTo}T00:00:00Z`).getTime() - new Date(`${request.dateFrom}T00:00:00Z`).getTime()) / 86400000);
+  if (nights < 1 || nights > 30) return undefined;
+  return { outbound: request.dateFrom, inbound: request.dateTo };
+}

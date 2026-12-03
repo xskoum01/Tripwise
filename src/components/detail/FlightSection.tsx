@@ -6,8 +6,9 @@ import { dateOf, formatDayShort, formatDuration, formatRelative, originName, tim
 import type { FlightSegment } from "@/lib/search/types";
 import { BellIcon, ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { CopyButton } from "./CopyButton";
+import { BookingOptions, RefreshPriceButton } from "./LiveFlightActions";
 
-type Leg = { kind: "Tam" | "Zpět"; date: string; dep?: string; arr?: string; from: string; to: string; duration?: string; numbers: string; stops: number };
+type Leg = { kind: "Tam" | "Zpět"; date: string; dep?: string; arr?: string; from: string; to: string; duration?: string; numbers: string; stops: number; known: boolean };
 
 function legOf(kind: Leg["kind"], segments: FlightSegment[], fallbackDate: string, fallbackTime: string, fromLabel: string, toLabel: string): Leg {
   const first = segments[0];
@@ -16,7 +17,7 @@ function legOf(kind: Leg["kind"], segments: FlightSegment[], fallbackDate: strin
   return {
     kind,
     date: formatDayShort(dateOf(first?.departureDateTime) ?? fallbackDate),
-    dep: timeOf(first?.departureDateTime) ?? fallbackTime,
+    dep: timeOf(first?.departureDateTime) ?? (fallbackTime || undefined),
     // Arrival equal to departure means the provider did not send an arrival time.
     arr: last && last.arrivalDateTime !== first?.departureDateTime ? timeOf(last.arrivalDateTime) : undefined,
     from: fromLabel,
@@ -24,6 +25,7 @@ function legOf(kind: Leg["kind"], segments: FlightSegment[], fallbackDate: strin
     duration: formatDuration(declared),
     numbers: segments.map((s) => s.flightNumber).filter(Boolean).join(" + "),
     stops: Math.max(0, segments.length - 1),
+    known: segments.length > 0,
   };
 }
 
@@ -35,6 +37,7 @@ export function FlightSection({
   watched,
   onToggleWatch,
   adults,
+  liveRefresh,
 }: {
   offer: CatalogueOffer;
   link: FlightLink;
@@ -43,7 +46,10 @@ export function FlightSection({
   watched: boolean;
   onToggleWatch: () => void;
   adults: number;
+  /** SerpApi available → "Aktualizovat cenu" and booking options for this exact trip. */
+  liveRefresh: boolean;
 }) {
+  const completeness = offer.flight.completeness ?? "complete";
   const originLabel = `${originName(offer.origin)} (${offer.origin})`;
   const destLabel = `${offer.city} (${offer.destinationCode})`;
   const legs = [
@@ -76,14 +82,14 @@ export function FlightSection({
               <div className="flex min-w-[80px] flex-1 flex-col items-center gap-1">
                 <span className="text-[13px] text-muted">{leg.duration ?? " "}</span>
                 <span className="h-0.5 w-full" style={{ background: "repeating-linear-gradient(90deg, #C9C1B1 0 6px, transparent 6px 11px)" }} />
-                <span className="text-[13px] font-semibold text-forest">{leg.stops === 0 ? (offer.flight.direct ? "Přímý" : "—") : `${leg.stops} přestup`}</span>
+                <span className="text-[13px] font-semibold text-forest">{!leg.known ? (offer.flight.direct ? "Přímý (podle Google)" : "—") : leg.stops === 0 ? (offer.flight.direct ? "Přímý" : "—") : `${leg.stops} přestup`}</span>
               </div>
               <div className="text-right">
                 <div className="font-display text-[28px] font-bold">{leg.arr ?? "—"}</div>
                 <div className="text-sm text-muted">{leg.to}</div>
               </div>
             </div>
-            <div className="flex-none text-sm text-muted">{leg.numbers || "číslo letu neznámé"}</div>
+            <div className="flex-none text-sm text-muted">{leg.known ? leg.numbers || "číslo letu neznámé" : leg.kind === "Zpět" && completeness === "outbound-only" ? "zpáteční let nevybrán" : "časy zatím neznáme"}</div>
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-3 bg-paper px-6 py-5">
@@ -93,7 +99,7 @@ export function FlightSection({
             rel="noopener noreferrer"
             className="tw-btn inline-flex items-center gap-2.5 rounded-[14px] bg-forest px-5 py-[15px] text-base font-semibold text-white no-underline hover:text-white"
           >
-            {link.tier === "exact" ? "Otevřít nabídku" : link.tier === "search" ? "Otevřít let na webu aerolinky" : `Otevřít web ${link.airlineName}`}
+            {link.tier === "exact" ? "Otevřít nabídku" : link.tier === "search" ? "Otevřít let na webu aerolinky" : link.tier === "google" ? "Otevřít na Google Flights" : `Otevřít web ${link.airlineName}`}
             <ExternalIcon size={16} />
           </a>
           <button
@@ -105,11 +111,27 @@ export function FlightSection({
             <BellIcon size={18} />
             {watched ? "Cenu sledujeme" : "Hlídat cenu"}
           </button>
-          <span className="text-[13px] text-muted">
-            {kind === "verified" ? "Ověřená cena" : "Orientační cena"} zjištěná {formatRelative(offer.lastCheckedAt, now)} — před nákupem ji ověř.
-          </span>
+          {!liveRefresh && (
+            <span className="text-[13px] text-muted">
+              {kind === "verified" ? "Ověřená cena" : kind === "current" ? "Aktuální cena" : "Orientační cena"} zjištěná {formatRelative(offer.lastCheckedAt, now)} — před nákupem ji ověř.
+            </span>
+          )}
         </div>
+        {liveRefresh && (
+          <div className="flex flex-wrap items-start gap-4 border-t border-line-soft bg-white px-6 py-5">
+            <RefreshPriceButton offer={offer} />
+            {completeness === "complete" && <BookingOptions offer={offer} />}
+          </div>
+        )}
       </div>
+      {completeness !== "complete" && (
+        <p className="m-0 mt-3 rounded-[18px] bg-sun-bg px-5 py-3.5 text-[15px] text-sun-fg">
+          {completeness === "price-only"
+            ? "Tuto cenu jsme našli v Google Travel Explore — časy a čísla letů zatím neznáme."
+            : "Známe let tam; konkrétní zpáteční let zatím nebyl vybrán."}{" "}
+          {liveRefresh ? "Tlačítkem „Aktualizovat cenu“ je zjistíš pro přesně tento termín." : "Ověř je u aerolinky nebo na Google Flights."}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[18px] border border-line bg-white px-5 py-3.5">
         <span className="mr-1 text-sm font-semibold text-body">Porovnat cenu jinde:</span>

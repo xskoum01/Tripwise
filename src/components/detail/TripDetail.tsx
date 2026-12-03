@@ -27,7 +27,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function TripDetail({ offer, photo, now, notice }: { offer: CatalogueOffer; photo?: DestinationPhoto; now: string; notice?: string }) {
+export function TripDetail({ offer, photo, now, notice, liveRefresh = false }: { offer: CatalogueOffer; photo?: DestinationPhoto; now: string; notice?: string; liveRefresh?: boolean }) {
   const nowDate = useMemo(() => new Date(now), [now]);
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
@@ -130,7 +130,7 @@ export function TripDetail({ offer, photo, now, notice }: { offer: CatalogueOffe
       >
         <div className="flex flex-wrap items-center gap-7">
           <div>
-            <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os. · {kind === "verified" ? "ověřená cena" : "orientační cena"}</div>
+            <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os. · {kind === "verified" ? "ověřená cena" : kind === "current" ? "aktuální cena Google Flights" : "orientační cena"}</div>
             <div className="font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em]">{formatCzk(offer.priceCzk)}</div>
           </div>
           <div className="hidden h-12 w-px bg-line sm:block" />
@@ -159,13 +159,13 @@ export function TripDetail({ offer, photo, now, notice }: { offer: CatalogueOffe
             </h2>
             <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
               <Fact label="Let" value={offer.flight.direct ? `přímý, ${flightLink.airlineName}` : `s přestupem, ${flightLink.airlineName}`} />
-              <Fact label="Odlet" value={`${formatDayShort(offer.departDate)} v ${offer.flight.departureTime}`} />
-              <Fact label="Návrat" value={`${formatDayShort(offer.returnDate)} v ${offer.flight.returnTime}`} />
+              <Fact label="Odlet" value={`${formatDayShort(offer.departDate)}${offer.flight.departureTime ? ` v ${offer.flight.departureTime}` : ""}`} />
+              <Fact label="Návrat" value={`${formatDayShort(offer.returnDate)}${offer.flight.returnTime ? ` v ${offer.flight.returnTime}` : ""}`} />
               <Fact label="Letiště" value={`${originName(offer.origin)} → ${offer.destinationCode}${offer.airportNote ? ` (${offer.airportNote})` : ""}`} />
             </div>
           </section>
 
-          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} />
+          <FlightSection offer={offer} link={flightLink} instructions={instructions} now={nowDate} watched={watched} onToggleWatch={toggleWatch} adults={guests} liveRefresh={liveRefresh} />
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
 

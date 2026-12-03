@@ -73,11 +73,18 @@ src/
 - **Price observations**: every re-confirmation (scan or search) appends to `priceHistory` (max 40).
 - **Homepage** only reads the file — no provider searches on page views.
 
+## Primary provider: SerpApi
+
+Google Travel Explore (`serpapi-explore`) and Google Flights (`serpapi-flights`) via SerpApi, with a
+credit-budgeted shared client, catalogue reuse before paid calls and the previous providers as fallback.
+Details, benchmark, budget rules and open legal points: `docs/SERPAPI.md`.
+
 ## Provider Types
 
 | Type | Examples | Notes |
 |------|----------|-------|
 | priced-official | Kiwi, Duffel (live), Skyscanner Live | Real prices, bookable (skeletons until configured) |
+| priced (Google, paid credits) | serpapi-explore, serpapi-flights | Primary. Explore = indicative price-only; Flights = current price + times + both legs (not airline-confirmed) |
 | priced-unofficial | ryanair-unofficial | Public endpoint, personal use, no guarantee |
 | priced-cached | travelpayouts | Official free Aviasales Data API (token), cached ≤ ~48 h, many airlines (Wizz Air, Smartwings, easyJet …) — indicative |
 | comparison links | Google Flights, Skyscanner, Kiwi.com, Pelikán | Pre-filled searches on the trip detail (no prices fetched); formats verified 2026-12-02 |

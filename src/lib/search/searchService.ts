@@ -11,6 +11,15 @@ import { SearchOnlyAirlineAdapter } from "./adapters/searchOnlyAirlineAdapter";
 import { SkyscannerIndicativeAdapter } from "./adapters/skyscannerIndicativeAdapter";
 import { SkyscannerLiveAdapter } from "./adapters/skyscannerLiveAdapter";
 import { TravelpayoutsAdapter } from "./adapters/travelpayoutsAdapter";
+import { SerpApiExploreAdapter } from "./adapters/serpapiExploreAdapter";
+import { SerpApiFlightsAdapter } from "./adapters/serpapiFlightsAdapter";
+import { activeOffers } from "@/lib/discovery/catalogue";
+import { getCatalogueRepository } from "@/lib/discovery/repository";
+import { itineraryFromOffer, offerMatchesRequest } from "@/lib/discovery/reuse";
+import { CreditBudget } from "@/lib/serpapi/budget";
+import { getSerpApiClient } from "@/lib/serpapi/client";
+import { getSerpApiConfig } from "@/lib/serpapi/config";
+import { exploreDurationFor } from "@/lib/serpapi/searchParams";
 import { errorProviderResult, type TravelSourceAdapter } from "./adapters/baseAdapter";
 import { parseTravelWish } from "./parseTravelWish";
 import { normalizeCurrency, postProcessResults } from "./postProcessResults";
@@ -25,6 +34,7 @@ import type {
   ProviderSearchResult,
   SearchResponse,
   SearchTripsInput,
+  SerpApiSearchDiagnostics,
   TravelSearchRequest,
 } from "./types";
 
@@ -44,11 +54,20 @@ const unconfiguredProviderWarnings: Partial<Record<TravelSourceAdapter["name"], 
 //   2. Deep-link search helpers (ryanair-deeplink)
 //   3. Verified commercial APIs (duffel live, kiwi, skyscanner)
 //   4. Development/test sources (duffel test, mock) — excluded from primary by default
-function buildAdapters(env: ServerEnv): TravelSourceAdapter[] {
-  const adapters: TravelSourceAdapter[] = [
+/** Free / local helpers that never cost credits: airline search links (+ demo data when enabled). */
+function localAdapters(env: ServerEnv): TravelSourceAdapter[] {
+  const adapters: TravelSourceAdapter[] = [new RyanairDeepLinkAdapter()];
+  if (env.enableMockProvider) adapters.push(new MockTravelAdapter());
+  // Search-only adapter runs last; its results are separated before scoring
+  adapters.push(new SearchOnlyAirlineAdapter(env.enableAirlineSearchLinks));
+  return adapters;
+}
+
+/** Existing priced providers — the fallback chain when SerpApi is unavailable or insufficient. */
+function fallbackAdapters(env: ServerEnv): TravelSourceAdapter[] {
+  return [
     // Personal low-cost providers first
     new RyanairUnofficialAdapter(env),
-    new RyanairDeepLinkAdapter(),
     // Cached multi-airline prices (official free API)
     new TravelpayoutsAdapter(env),
     // Commercial APIs
@@ -57,11 +76,82 @@ function buildAdapters(env: ServerEnv): TravelSourceAdapter[] {
     new SkyscannerIndicativeAdapter(env),
     new DuffelAdapter(env),
   ];
+}
 
-  if (env.enableMockProvider) adapters.push(new MockTravelAdapter());
-  // Search-only adapter runs last; its results are separated before scoring
-  adapters.push(new SearchOnlyAirlineAdapter(env.enableAirlineSearchLinks));
-  return adapters;
+const MIN_PRIMARY_RESULTS = 3;
+const CATALOGUE_MIN_FLEXIBLE = 6;
+
+type RoutedRun = { adapterResults: ProviderSearchResult[]; serpapi?: SerpApiSearchDiagnostics };
+
+/**
+ * Search routing:
+ *   1. fresh catalogue offers that satisfy the request → no paid call
+ *   2. SerpApi — Google Flights for a specific destination, Google Travel Explore otherwise
+ *   3. existing providers only when SerpApi is unavailable, failed or returned too little
+ * Free local helpers (airline search links) always run.
+ */
+async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv): Promise<RoutedRun> {
+  const client = getSerpApiClient();
+  const config = getSerpApiConfig();
+  const local = localAdapters(env);
+
+  if (!client.isConfigured() || process.env.SERPAPI_ENABLED === "false") {
+    const adapterResults = await Promise.all([...fallbackAdapters(env), ...local].map((adapter) => runAdapter(adapter, request, env)));
+    return { adapterResults };
+  }
+
+  const strategy: SerpApiSearchDiagnostics["strategy"] = request.destinationCodes?.length ? "specific" : "flexible";
+  const diag: SerpApiSearchDiagnostics = { strategy, servedFromCatalogue: false, catalogueMatches: 0, creditsUsed: 0, cacheHits: 0, fallbackUsed: false, notes: [] };
+
+  // 1) Reuse fresh catalogue offers.
+  if (!request.skipCatalogue && request.purpose !== "discovery") {
+    const now = new Date();
+    const offers = activeOffers(await getCatalogueRepository().read(), now).filter((offer) => offerMatchesRequest(offer, request, now));
+    diag.catalogueMatches = offers.length;
+    const enough = strategy === "specific" ? offers.some((o) => o.flight.completeness === "complete") : offers.length >= CATALOGUE_MIN_FLEXIBLE;
+    if (enough) {
+      diag.servedFromCatalogue = true;
+      diag.notes.push(`Použili jsme ${offers.length} čerstvých nabídek z katalogu — bez placeného dotazu.`);
+      const catalogueResult: ProviderSearchResult = {
+        provider: "tripwise-catalogue",
+        status: "success",
+        results: offers.map(itineraryFromOffer),
+        warnings: ["Výsledky z katalogu Tripwise (nedávno ověřené ceny)."],
+        durationMs: 0,
+      };
+      const localResults = await Promise.all(local.map((adapter) => runAdapter(adapter, request, env)));
+      return { adapterResults: [catalogueResult, ...localResults], serpapi: diag };
+    }
+  }
+
+  // 2) SerpApi primary provider with a per-search credit cap.
+  const budget = request.creditBudget ?? new CreditBudget(config.maxCreditsPerSearch);
+  const routedRequest: TravelSearchRequest = { ...request, creditBudget: budget };
+  const primary: TravelSourceAdapter = strategy === "specific" ? new SerpApiFlightsAdapter(client, config) : new SerpApiExploreAdapter(client, config);
+  diag.provider = primary.name as SerpApiSearchDiagnostics["provider"];
+  const [primaryResult, ...localResults] = await Promise.all([runAdapter(primary, routedRequest, env), ...local.map((adapter) => runAdapter(adapter, request, env))]);
+  diag.creditsUsed = primaryResult.creditsUsed ?? 0;
+  diag.cacheHits = primaryResult.cacheHits ?? 0;
+  if (primaryResult.status === "skipped" && primaryResult.warnings[0]) diag.blockedReason = primaryResult.warnings[0];
+
+  // 3) Fallback chain.
+  const adapterResults = [primaryResult, ...localResults];
+  if (primaryResult.status !== "success" || primaryResult.results.length < MIN_PRIMARY_RESULTS) {
+    diag.fallbackUsed = true;
+    diag.notes.push(primaryResult.status === "success" ? "SerpApi vrátilo málo výsledků — doplnili jsme další zdroje." : "SerpApi nebylo k dispozici — použili jsme záložní zdroje.");
+    adapterResults.push(...(await Promise.all(fallbackAdapters(env).map((adapter) => runAdapter(adapter, request, env)))));
+    if (primaryResult.status !== "success" && primaryResult.results.length === 0 && request.purpose !== "discovery") {
+      // Budget exhausted or API down: offer whatever the catalogue still has (even older offers).
+      const now = new Date();
+      const relaxed = { ...request, skipCatalogue: true };
+      const stored = activeOffers(await getCatalogueRepository().read(), now).filter((offer) => offerMatchesRequest({ ...offer, lastCheckedAt: now.toISOString() }, relaxed, now));
+      if (stored.length > 0) {
+        diag.notes.push(`Zobrazujeme i ${stored.length} uložených nabídek z katalogu.`);
+        adapterResults.push({ provider: "tripwise-catalogue", status: "success", results: stored.map(itineraryFromOffer), warnings: ["Uložené nabídky z katalogu — ceny mohou být starší."], durationMs: 0 });
+      }
+    }
+  }
+  return { adapterResults, serpapi: diag };
 }
 
 function byScore(a: { score?: number }, b: { score?: number }) {
@@ -124,8 +214,15 @@ function matchesExceptDestinationMode(trip: ItineraryOption, request: TravelSear
   return true;
 }
 
+function matchesDestination(trip: ItineraryOption, request: TravelSearchRequest) {
+  if (request.destinationCodes?.length && !request.destinationCodes.includes(trip.destinationAirportCode)) return false;
+  if (request.destinationAreaLabel && trip.country && trip.country !== request.destinationAreaLabel) return false;
+  return true;
+}
+
 function matchesHardConstraints(trip: ItineraryOption, request: TravelSearchRequest) {
   if (!request.origins.includes(trip.origin)) return false;
+  if (!matchesDestination(trip, request)) return false;
   if (!isInDateRange(trip, request)) return false;
   if (!withinBudget(trip, request)) return false;
   if (request.minNights && trip.nights < request.minNights) return false;
@@ -239,6 +336,10 @@ function dedupeItineraries(results: ItineraryOption[]) {
 }
 
 function timeoutMsForAdapter(adapter: TravelSourceAdapter, env: ServerEnv) {
+  if (adapter.name === "serpapi-explore" || adapter.name === "serpapi-flights") {
+    // Explore responses take up to ~30 s; specific searches chain up to 3 requests.
+    return getSerpApiConfig().timeoutMs * 2 + 5000;
+  }
   return adapter.name === "ryanair-unofficial" ? env.ryanairUnofficialTimeoutMs : providerTimeoutMs;
 }
 
@@ -308,7 +409,7 @@ function clearConstraint(request: TravelSearchRequest, constraint: ClearableCons
     case "length":
       return { ...request, minNights: 2, maxNights: 14 };
     case "destination":
-      return { ...request, destinationMode: "any" };
+      return { ...request, destinationMode: "any", destinationCodes: undefined, destinationAreaId: undefined, destinationAreaLabel: undefined };
     case "origins":
       return { ...request, origins: ["PRG", "VIE"] };
     case "weather":
@@ -340,10 +441,30 @@ export function buildSearchRequest(input: SearchTripsInput): TravelSearchRequest
   return request;
 }
 
+/**
+ * Google Travel Explore only knows three trip lengths (weekend / week / two
+ * weeks). For flexible searches served by SerpApi the requested night range is
+ * widened to the closest Explore bucket — and the user is told so.
+ */
+function adaptToExplore(request: TravelSearchRequest): TravelSearchRequest {
+  if (request.destinationCodes?.length || !getSerpApiClient().isConfigured() || process.env.SERPAPI_ENABLED === "false") return request;
+  const bucket = exploreDurationFor(request.minNights, request.maxNights);
+  const min = Math.min(request.minNights ?? bucket.nights[0], bucket.nights[0]);
+  const max = Math.max(request.maxNights ?? bucket.nights[1], bucket.nights[1]);
+  if (min === request.minNights && max === request.maxNights) return request;
+  return {
+    ...request,
+    minNights: min,
+    maxNights: max,
+    assumptions: [...(request.assumptions ?? []), `Google Explore hledá pobyty typu „${bucket.label}“ — délku jsme rozšířili na ${min}–${max} nocí.`],
+  };
+}
+
 export async function searchTrips(input: SearchTripsInput): Promise<SearchResponse> {
   const env = getServerEnv();
-  const parsedRequest = buildSearchRequest(input);
-  const adapterResults = await Promise.all(buildAdapters(env).map((adapter) => runAdapter(adapter, parsedRequest, env)));
+  const parsedRequest = adaptToExplore(buildSearchRequest(input));
+  const routed = await runRoutedProviders(parsedRequest, env);
+  const adapterResults = routed.adapterResults;
   const providerWarnings = adapterResults.flatMap((result) => result.warnings.map((warning) => `${result.provider}: ${warning}`));
   const providerRunStatuses: ProviderRunStatus[] = adapterResults.map((result) => ({
     provider: result.provider,
@@ -354,6 +475,8 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     errorMessage: result.errorMessage,
     requestCount: result.requestCount,
     timeoutCount: result.timeoutCount,
+    creditsUsed: result.creditsUsed,
+    cacheHits: result.cacheHits,
   }));
   const providerStatuses = getProviderStatuses();
   const statusByName = new Map(providerStatuses.map((provider) => [provider.name, provider] as const));
@@ -364,6 +487,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     !statusByName.get("kiwi")?.enabled &&
     !statusByName.get("ryanair-unofficial")?.enabled &&
     !statusByName.get("travelpayouts")?.enabled &&
+    !statusByName.get("serpapi-explore")?.enabled &&
     !statusByName.get("mock")?.enabled;
 
   // Separate search-only results before any scoring — they have no price and
@@ -523,5 +647,6 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     earlyDepartureCount,
     ryanairDiagnostics,
     searchDiagnostics,
+    serpapiDiagnostics: routed.serpapi,
   };
 }

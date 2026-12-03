@@ -50,6 +50,9 @@ export type ProviderName =
   | "ryanair-deeplink"
   | "ryanair-unofficial"
   | "travelpayouts"
+  | "serpapi-explore"
+  | "serpapi-flights"
+  | "tripwise-catalogue"
   | "airline-search-link"
   | "open-meteo"
   | "mock";
@@ -81,6 +84,8 @@ export type ProviderRunStatus = {
   errorMessage?: string;
   requestCount?: number;
   timeoutCount?: number;
+  creditsUsed?: number;
+  cacheHits?: number;
 };
 
 export type BudgetType = "flight" | "total" | "unknown";
@@ -111,6 +116,28 @@ export type TravelSearchRequest = {
    * Adapters clamp the value to a safe range. Undefined = adapter default.
    */
   maxDestinationsPerOrigin?: number;
+  /** Specific destination airports parsed from the wish (e.g. "do Říma" → FCO,CIA). */
+  destinationCodes?: string[];
+  /** Destination country/region as a Google location kgmid (e.g. Itálie → /m/03rjj). */
+  destinationAreaId?: string;
+  /** Human label for destinationAreaId, e.g. "Itálie". */
+  destinationAreaLabel?: string;
+  /** Who is asking — drives the paid-API budget category. */
+  purpose?: "interactive" | "discovery";
+  /** Explore scope for flexible searches without a destination: Europe (default) or anywhere. */
+  exploreScope?: "europe" | "world";
+  /** Explore interest hint (beaches) for flexible searches. */
+  exploreInterest?: "beaches";
+  /** Upper bound on results kept by post-processing (default 12). */
+  maxResults?: number;
+  /** Skip reuse of fresh catalogue offers and query providers directly. */
+  skipCatalogue?: boolean;
+  /** True for scheduled (non-user) runs: no borrowing from other credit allocations. */
+  automated?: boolean;
+  /** Number of adult travellers (prices stay per person). */
+  adults?: number;
+  /** Server-side credit cap for this action — never accepted from HTTP input. */
+  creditBudget?: { readonly maxCredits: number; readonly used: number; canSpend(): boolean; spend(credits: number): void };
   assumptions?: string[];
   unsupportedConstraints?: string[];
 };
@@ -152,6 +179,14 @@ export type FlightSegment = {
   flightNumber?: string;
   durationMinutes?: number;
 };
+
+/**
+ * How much of a round trip is actually known:
+ *  - price-only   — destination, dates and price (e.g. Google Travel Explore); no times/flight numbers
+ *  - outbound-only — outbound segments known, return leg not resolved yet
+ *  - complete     — outbound and return segments known
+ */
+export type ItineraryCompleteness = "price-only" | "outbound-only" | "complete";
 
 export type ItineraryOption = {
   id: string;
@@ -217,6 +252,14 @@ export type ItineraryOption = {
   warnings?: string[];
   relaxationReasons?: string[];
   isSandbox?: boolean;
+  /** Defaults to "complete" for legacy providers that always return both legs. */
+  completeness?: ItineraryCompleteness;
+  /** When the source produced the price (e.g. SerpApi search processed_at). */
+  sourceDataAt?: string;
+  /** Original price as returned by the provider before CZK normalisation. */
+  originalPrice?: { amount: number; currency: string };
+  /** Public (non-API) links, safe for the browser. */
+  publicLinks?: { googleFlights?: string; googleExplore?: string };
   tripCostEstimate?: TripCostEstimate;
   totalTripEstimateCzk?: number;
 };
@@ -230,6 +273,10 @@ export type ProviderSearchResult = {
   durationMs?: number;
   requestCount?: number;
   timeoutCount?: number;
+  /** Paid credits consumed by this provider run (SerpApi). */
+  creditsUsed?: number;
+  /** Responses served from cache (no credit). */
+  cacheHits?: number;
 };
 
 export type PostProcessDiagnostics = {
@@ -302,9 +349,23 @@ export type SearchResponse = {
     requestCount: number;
     timeoutCount: number;
   };
+  /** Paid-API routing diagnostics (never contains credentials). */
+  serpapiDiagnostics?: SerpApiSearchDiagnostics;
   searchDiagnostics?: {
     pricedResultCount: number;
     searchOnlyCandidateCount: number;
     finalDisplayedResultCount: number;
   };
+};
+
+export type SerpApiSearchDiagnostics = {
+  strategy: "specific" | "flexible";
+  provider?: "serpapi-explore" | "serpapi-flights";
+  servedFromCatalogue: boolean;
+  catalogueMatches: number;
+  creditsUsed: number;
+  cacheHits: number;
+  fallbackUsed: boolean;
+  blockedReason?: string;
+  notes: string[];
 };

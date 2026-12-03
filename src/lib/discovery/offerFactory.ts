@@ -35,7 +35,7 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
     returnDate: trip.dates.return,
     nights: trip.nights,
     priceCzk,
-    originalPrice: trip.totalPrice !== undefined && trip.currency && trip.currency !== "CZK" ? { amount: trip.totalPrice, currency: trip.currency } : undefined,
+    originalPrice: trip.originalPrice ?? (trip.totalPrice !== undefined && trip.currency ? { amount: trip.totalPrice, currency: trip.currency } : undefined),
     totalTripEstimateCzk: trip.totalTripEstimateCzk !== undefined ? Math.round(trip.totalTripEstimateCzk) : undefined,
     costEstimate: trip.tripCostEstimate,
     weather:
@@ -58,6 +58,7 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
       departureTime: trip.departureTime,
       returnTime: trip.returnTime,
       baggageIncluded: trip.baggageIncluded,
+      completeness: trip.completeness ?? "complete",
     },
     source: {
       provider: trip.provider,
@@ -66,6 +67,8 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
       availabilityStatus: trip.availabilityStatus,
       priceStatus: trip.priceStatus,
       url: trip.deepLink ?? trip.sourceUrl,
+      links: trip.publicLinks,
+      sourceDataAt: trip.sourceDataAt,
       linkType: trip.linkType,
       linkNote: trip.linkNote,
       availabilityNote: trip.availabilityNote,

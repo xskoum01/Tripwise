@@ -4,6 +4,7 @@ import { TripDetail } from "@/components/detail/TripDetail";
 import { isExpired } from "@/lib/discovery/catalogue";
 import { getOfferById } from "@/lib/discovery/queries";
 import { formatCzk, formatShortRange } from "@/lib/format/czech";
+import { getSerpApiConfig } from "@/lib/serpapi/config";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function TripDetailPage({ params }: Props) {
       offer={found.offer}
       photo={found.photos[found.offer.destinationCode]}
       now={now.toISOString()}
+      liveRefresh={Boolean(getSerpApiConfig().apiKey) && process.env.SERPAPI_ENABLED !== "false"}
       notice={
         expired
           ? "Tato nabídka už vypršela — dlouho jsme ji znovu neověřili nebo se blíží odlet. Údaje níže jsou z poslední kontroly a nemusí platit."

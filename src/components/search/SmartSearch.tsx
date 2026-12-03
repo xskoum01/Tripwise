@@ -19,7 +19,7 @@ import { useTripSearch } from "@/lib/search/useTripSearch";
 import { TripResults } from "@/components/TripResults";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon, SlidersIcon, SparkleIcon } from "@/components/ui/icons";
 import { activeAdvancedCount, AdvancedFilters, advancedToOverrides, EMPTY_ADVANCED, type AdvancedState } from "./AdvancedFilters";
-import { AlternativesSection, emptyStateCopy, ManualAirlineLinks, ProviderNotice, ResultsGrid, resultTitle, SkeletonGrid, type ResultSort } from "./SearchResultsView";
+import { AlternativesSection, emptyStateCopy, ManualAirlineLinks, ProviderNotice, ResultsGrid, resultTitle, SerpApiNotice, SkeletonGrid, type ResultSort } from "./SearchResultsView";
 
 const EXAMPLES: Array<[string, string]> = [
   ["Na přelom června a července k moři", "Chci na přelomu června a července na 5 dní k moři do 5 000 Kč, odlet Praha nebo Pardubice."],
@@ -81,15 +81,17 @@ export function SmartSearch() {
   const [searchedAt, setSearchedAt] = useState<string>(() => new Date().toISOString());
   const autoRan = useRef(false);
 
-  async function search(options: { wish?: string; cleared?: ClearableConstraint[]; budgetType?: TravelSearchRequest["budgetType"]; advanced?: AdvancedState; savedId?: string | null } = {}) {
+  async function search(options: { wish?: string; cleared?: ClearableConstraint[]; budgetType?: TravelSearchRequest["budgetType"]; advanced?: AdvancedState; savedId?: string | null; refresh?: boolean } = {}) {
     const wish = (options.wish ?? query).trim();
     if (!wish) return;
     const nextCleared = options.cleared ?? cleared;
     const nextBudgetType = "budgetType" in options ? options.budgetType : budgetTypeOverride;
     const adv = options.advanced ?? advanced;
     const overrides = { ...advancedToOverrides(adv), ...(nextBudgetType ? { budgetType: nextBudgetType } : {}) };
-    const input: SearchTripsInput = {
+    const input: SearchTripsInput & { refresh?: boolean } = {
       wish,
+      adults: preferences.adults,
+      ...(options.refresh ? { refresh: true } : {}),
       origins: preferences.defaultOrigins.length > 0 ? preferences.defaultOrigins : ["PRG", "VIE"],
       baggage: "backpack",
       avoidEarlyFlights: false,
@@ -311,6 +313,7 @@ export function SmartSearch() {
 
         {!loading && response && (
           <>
+            <SerpApiNotice response={response} onLiveSearch={() => void search({ refresh: true })} />
             <ProviderNotice response={response} onRetry={() => lastInput && void run(lastInput)} retrying={retrying} />
             {view.main.length > 0 ? (
               <ResultsGrid offers={view.main} photos={photos} now={searchedAt} />

@@ -40,13 +40,23 @@ function mergeOffer(existing: CatalogueOffer, incoming: CatalogueOffer, ttlHours
     id: existing.id,
     // Keep richer weather / flight detail when the new observation lacks it.
     weather: incoming.weather ?? existing.weather,
-    flight: incoming.flight.outbound.length > 0 ? base.flight : existing.flight,
+    flight: richerFlight(existing.flight, incoming.flight, takeIncoming ? incoming.flight : existing.flight),
     firstSeenAt: existing.firstSeenAt,
     lastCheckedAt: incoming.lastCheckedAt,
     expiresAt: computeExpiry(incoming.lastCheckedAt, base.departDate, ttlHours),
     discoveredVia: [...new Set([...existing.discoveredVia, ...incoming.discoveredVia])],
     priceHistory,
   };
+}
+
+const COMPLETENESS_RANK = { "price-only": 0, "outbound-only": 1, complete: 2 } as const;
+
+/** Keep the most detailed flight information; between equals prefer the newer one. */
+function richerFlight(existing: CatalogueOffer["flight"], incoming: CatalogueOffer["flight"], preferred: CatalogueOffer["flight"]): CatalogueOffer["flight"] {
+  const rank = (f: CatalogueOffer["flight"]) => COMPLETENESS_RANK[f.completeness ?? (f.outbound.length > 0 && f.inbound.length > 0 ? "complete" : "price-only")];
+  if (rank(incoming) > rank(existing)) return incoming;
+  if (rank(existing) > rank(incoming)) return existing;
+  return preferred;
 }
 
 export type MergeResult = { state: CatalogueState; added: number; updated: number };

@@ -291,3 +291,8 @@ export function getDestinationProfile(code: string, fallback?: { city?: string; 
 export function getDestinationCoordinates(code: string): DestinationCoordinates | undefined {
   return PROFILE_BY_CODE.get(code)?.coords;
 }
+
+/** All destinations with display data (used by the wish parser). */
+export function allDestinationProfiles(): DestinationProfile[] {
+  return [...PROFILE_BY_CODE.values()];
+}

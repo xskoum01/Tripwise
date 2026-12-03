@@ -1,0 +1,95 @@
+{
+ "search_metadata": {
+  "status": "Success",
+  "processed_at": "2026-12-03 15:08:42 UTC",
+  "google_travel_explore_url": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoXagcIARIDUFJHcgwIBBIIL20vMDJqOXoaF2oMCAQSCC9tLzAyajl6cgcIARIDUFJHQAFIAXACggECEAKYAQE"
+ },
+ "destinations": [
+  {
+   "destination_id": "/m/01f62",
+   "name": "Barcelona",
+   "country": "Spain",
+   "destination_airport": {
+    "code": "BCN"
+   },
+   "start_date": "2027-01-23",
+   "end_date": "2027-02-01",
+   "flight_price": 1606,
+   "flight_duration": 145,
+   "number_of_stops": 0,
+   "airline": "Ryanair",
+   "airline_code": "FR",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAxLTIzagcIARIDUFJHGhUSCjIwMjctMDItMDFyBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDioMCAMSCC9tLzAxZjYy"
+  },
+  {
+   "destination_id": "/m/05qtj",
+   "name": "Paris",
+   "country": "France",
+   "destination_airport": {
+    "code": "BVA"
+   },
+   "start_date": "2027-04-08",
+   "end_date": "2027-04-15",
+   "flight_price": 2404,
+   "flight_duration": 105,
+   "number_of_stops": 0,
+   "airline": "Ryanair",
+   "airline_code": "FR",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTA0LTA4agcIARIDUFJHGhUSCjIwMjctMDQtMTVyBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDioMCAMSCC9tLzA1cXRq"
+  },
+  {
+   "destination_id": "/m/04jpl",
+   "name": "London",
+   "country": "United Kingdom",
+   "destination_airport": {
+    "code": "STN"
+   },
+   "start_date": "2027-01-22",
+   "end_date": "2027-01-30",
+   "flight_price": 1119,
+   "flight_duration": 120,
+   "number_of_stops": 0,
+   "airline": "Ryanair",
+   "airline_code": "FR",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAxLTIyagcIARIDUFJHGhUSCjIwMjctMDEtMzByBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDioMCAMSCC9tLzA0anBs"
+  },
+  {
+   "destination_id": "/m/06c62",
+   "name": "Rome",
+   "country": "Italy",
+   "destination_airport": {
+    "code": "CIA"
+   },
+   "start_date": "2027-01-15",
+   "end_date": "2027-01-23",
+   "flight_price": 1031,
+   "flight_duration": 110,
+   "number_of_stops": 0,
+   "airline": "Ryanair",
+   "airline_code": "FR",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAxLTE1agcIARIDUFJHGhUSCjIwMjctMDEtMjNyBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDioMCAMSCC9tLzA2YzYy"
+  },
+  {
+   "destination_id": "/m/0k3p",
+   "name": "Amsterdam",
+   "country": "Netherlands",
+   "destination_airport": {
+    "code": "AMS"
+   },
+   "start_date": "2027-03-12",
+   "end_date": "2027-03-20",
+   "flight_price": 2519,
+   "flight_duration": 100,
+   "number_of_stops": 0,
+   "airline": "easyJet",
+   "airline_code": "U2",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTEyagcIARIDUFJHGhUSCjIwMjctMDMtMjByBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDSoLCAMSBy9tLzBrM3A"
+  },
+  {
+   "destination_id": "/m/096gm",
+   "name": "Bucharest",
+   "country": "Romania",
+   "link": "https://www.google.com/travel/explore?hl=en&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDUFJHGglyBwgBEgNQUkdAAUgBcAGCAQsI____________AZgBAbIBDioMCAMSCC9tLzA5Nmdt"
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+import type { ItineraryOption } from "@/lib/search/types";
+import type { SerpApiClient, SerpApiSearchOptions } from "./client";
+import type { SerpApiConfig } from "./config";
+import { flightOptions, flightOptionToItinerary, parseBookingOptions, type BookingChoice, type BookingResponse, type FlightOptionRaw, type FlightsResponse } from "./normalize";
+
+/**
+ * Google Flights round-trip resolution shared by the search adapter and the
+ * trip-detail refresh: outbound options → (departure_token) return options →
+ * (booking_token) booking options.
+ */
+
+export type RoundTripQuery = {
+  origins: string[];
+  destinations: string[];
+  outboundDate: string;
+  returnDate: string;
+  adults: number;
+  directOnly?: boolean;
+  maxPricePerPerson?: number;
+};
+
+export type RoundTripResult = {
+  itineraries: ItineraryOption[];
+  /** Fully resolved itineraries (outbound + return). */
+  complete: ItineraryOption[];
+  credits: number;
+  cacheHits: number;
+  /** booking tokens by complete itinerary id (server-side only). */
+  bookingTokens: Map<string, string>;
+  priceInsights?: FlightsResponse["price_insights"];
+};
+
+function baseParams(q: RoundTripQuery): Record<string, string> {
+  return {
+    departure_id: q.origins.join(","),
+    arrival_id: q.destinations.join(","),
+    outbound_date: q.outboundDate,
+    return_date: q.returnDate,
+    type: "1",
+    adults: String(Math.max(1, Math.min(9, q.adults))),
+    ...(q.directOnly ? { stops: "1" } : {}),
+    ...(q.maxPricePerPerson ? { max_price: String(Math.round(q.maxPricePerPerson * Math.max(1, q.adults))) } : {}),
+  };
+}
+
+export type ResolveOptions = SerpApiSearchOptions & {
+  /** How many outbound options get their return leg resolved (1 credit each). */
+  resolveReturns: number;
+  /** Prefer resolving the outbound option that matches this (e.g. the offer the user opened). */
+  prefer?: { airline?: string; departureTime?: string };
+  maxOptions?: number;
+};
+
+function score(option: FlightOptionRaw, prefer: ResolveOptions["prefer"]): number {
+  if (!prefer) return 0;
+  const first = option.flights?.[0];
+  let s = 0;
+  if (prefer.airline && first?.airline && prefer.airline.toLowerCase().includes(first.airline.toLowerCase())) s += 2;
+  if (prefer.departureTime && first?.departure_airport?.time?.endsWith(prefer.departureTime)) s += 3;
+  return s;
+}
+
+export async function searchRoundTrip(client: SerpApiClient, config: SerpApiConfig, q: RoundTripQuery, options: ResolveOptions): Promise<RoundTripResult> {
+  const params = baseParams(q);
+  const ttl = config.cacheTtlMinutes.flights;
+  const first = await client.search<FlightsResponse>({ engine: "google_flights", ...params }, { ...options, cacheTtlMinutes: ttl });
+  let credits = first.charged;
+  let cacheHits = first.fromCache ? 1 : 0;
+
+  const ctx = {
+    currency: config.currency,
+    outboundDate: q.outboundDate,
+    returnDate: q.returnDate,
+    adults: q.adults,
+    googleFlightsUrl: first.data.search_metadata?.google_flights_url,
+    processedAt: first.data.search_metadata?.processed_at,
+  };
+  const outbound = flightOptions(first.data).slice(0, options.maxOptions ?? 8);
+  const byOption = new Map<FlightOptionRaw, ItineraryOption>();
+  for (const option of outbound) {
+    const trip = flightOptionToItinerary(option, ctx);
+    if (trip) byOption.set(option, trip);
+  }
+
+  const toResolve = [...outbound].filter((o) => o.departure_token).sort((a, b) => score(b, options.prefer) - score(a, options.prefer) || (a.price ?? 0) - (b.price ?? 0)).slice(0, options.resolveReturns);
+  const complete: ItineraryOption[] = [];
+  const bookingTokens = new Map<string, string>();
+
+  for (const option of toResolve) {
+    if (options.budget && !options.budget.canSpend()) break;
+    try {
+      const ret = await client.search<FlightsResponse>({ engine: "google_flights", ...params, departure_token: option.departure_token! }, { ...options, cacheTtlMinutes: ttl });
+      credits += ret.charged;
+      cacheHits += ret.fromCache ? 1 : 0;
+      const returnOption = flightOptions(ret.data)[0];
+      if (!returnOption) continue;
+      const trip = flightOptionToItinerary(option, { ...ctx, googleFlightsUrl: ret.data.search_metadata?.google_flights_url ?? ctx.googleFlightsUrl }, returnOption);
+      if (!trip) continue;
+      byOption.set(option, trip);
+      complete.push(trip);
+      if (returnOption.booking_token) bookingTokens.set(trip.id, returnOption.booking_token);
+    } catch (error) {
+      // A failed return lookup leaves the option as outbound-only — never as complete.
+      if (complete.length === 0 && error instanceof Error && "code" in error && (error as { code: string }).code === "budget_blocked") break;
+    }
+  }
+
+  return { itineraries: [...byOption.values()], complete, credits, cacheHits, bookingTokens, priceInsights: first.data.price_insights };
+}
+
+export async function fetchBookingChoices(client: SerpApiClient, config: SerpApiConfig, q: RoundTripQuery, bookingToken: string, options: SerpApiSearchOptions): Promise<{ choices: BookingChoice[]; credits: number }> {
+  const res = await client.search<BookingResponse>({ engine: "google_flights", ...baseParams(q), booking_token: bookingToken }, { ...options, cacheTtlMinutes: config.cacheTtlMinutes.booking });
+  return { choices: parseBookingOptions(res.data), credits: res.charged };
+}

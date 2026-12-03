@@ -10,8 +10,11 @@ import { DEFAULT_PREFERENCES, ORIGIN_OPTIONS, usePreferences } from "@/lib/prefe
 import { deleteSavedSearch, listSavedSearches } from "@/lib/savedSearches/storage";
 import type { ProviderStatus } from "@/lib/search/types";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
+import { SerpApiCard } from "./SerpApiCard";
 
 const PROVIDER_LABELS: Record<string, string> = {
+  "serpapi-explore": "Google Travel Explore (SerpApi) — flexibilní hledání a objevování",
+  "serpapi-flights": "Google Flights (SerpApi) — konkrétní lety a zpáteční spoje",
   "ryanair-unofficial": "Ryanair (neoficiální ceník, osobní použití)",
   travelpayouts: "Travelpayouts / Aviasales — orientační ceny více aerolinek",
   "ryanair-deeplink": "Ryanair — odkazy na vyhledávání",
@@ -124,6 +127,10 @@ export function SettingsPage() {
           ) : (
             <p className="m-0 text-muted">Načítáme…</p>
           )}
+        </Card>
+
+        <Card id="serpapi" title="Google Flights přes SerpApi" description="Hlavní zdroj cen letenek. Každé hledání, které není v mezipaměti, spotřebuje kredit z měsíční kvóty.">
+          <SerpApiCard />
         </Card>
 
         <Card id="zdroje" title="Zdroje dat" description="Které zdroje cen a doplňkových údajů jsou na serveru zapnuté. Klíče k API zůstávají jen na serveru.">

@@ -1,0 +1,38 @@
+{
+ "search_metadata": {
+  "status": "Success",
+  "processed_at": "2026-12-03 15:10:18 UTC",
+  "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=cz&curr=CZK&tfs=CBwQAhpAEgoyMDI3LTAxLTE1IiAKA1BSRxIKMjAyNy0wMS0xNRoDRkNPKgJXNDIENjEzNmoHCAESA1BSR3IHCAESA0ZDTxpAEgoyMDI3LTAxLTIxIiAKA0ZDTxIKMjAyNy0wMS0yMRoDUFJHKgJXNDIENjEzNWoHCAESA0ZDT3IHCAESA1BSR0ABSAFwAZgBAQ&tfu=EgIIAQ"
+ },
+ "booking_options": [
+  {
+   "together": {
+    "book_with": "Wizz Air",
+    "airline": true,
+    "marketed_as": [
+     "W4 6136",
+     "W4 6135"
+    ],
+    "price": 1538,
+    "booking_request": {
+     "url": "https://www.google.com/travel/clk/f",
+     "post_data": "u=TEST_TOKEN&tt=1"
+    }
+   }
+  },
+  {
+   "together": {
+    "book_with": "Gotogate",
+    "marketed_as": [
+     "W4 6136",
+     "W4 6135"
+    ],
+    "price": 1563,
+    "booking_request": {
+     "url": "https://www.google.com/travel/clk/f",
+     "post_data": "u=TEST_TOKEN&tt=1"
+    }
+   }
+  }
+ ]
+}

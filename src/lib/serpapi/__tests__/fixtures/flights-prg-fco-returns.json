@@ -1,0 +1,33 @@
+{
+ "search_metadata": {
+  "status": "Success",
+  "processed_at": "2026-12-03 15:10:13 UTC",
+  "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=cz&curr=CZK&tfs=CBwQAhpAEgoyMDI3LTAxLTE1IiAKA1BSRxIKMjAyNy0wMS0xNRoDRkNPKgJXNDIENjEzNmoHCAESA1BSR3IHCAESA0ZDTxoeEgoyMDI3LTAxLTIxagcIARIDRkNPcgcIARIDUFJHQAFIAXABmAEB&tfu=EgIIAQ"
+ },
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Leonardo da Vinci International Airport",
+      "id": "FCO",
+      "time": "2027-01-21 06:45"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-01-21 08:40"
+     },
+     "duration": 115,
+     "airline": "Wizz Air",
+     "travel_class": "Economy",
+     "flight_number": "W4 6135"
+    }
+   ],
+   "total_duration": 115,
+   "price": 1538,
+   "type": "Round trip",
+   "booking_token": "WyJDalJJWldka0xWWlBUMFI1WjBWQlEwOHplbWRDUnkwdExTMHRMWGxzYW1neU1DMXVNa0ZCUVVGQlIzTlNhR3hqVFhwSU9EQkJFZ1pYTkRZeE16VWFDZ2lDREJBQUdnTkRXa3M0SEhDeE5RPT0iLFtbIlBSRyIsIjIwMjctMDEtMTUiLCJGQ08iLG51bGwsIlc0IiwiNjEzNiJdXSxbWyJGQ08iLCIyMDI3LTAxLTIxIiwiUFJHIixudWxsLCJXNCIsIjYxMzUiXV1d"
+  }
+ ]
+}

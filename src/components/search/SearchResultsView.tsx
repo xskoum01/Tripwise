@@ -33,6 +33,38 @@ export function SkeletonGrid() {
   );
 }
 
+/** How the paid provider was used for this search (catalogue reuse, credits, exhausted budget). */
+export function SerpApiNotice({ response, onLiveSearch }: { response: SearchResponse; onLiveSearch: () => void }) {
+  const d = response.serpapiDiagnostics;
+  if (!d) return null;
+  if (d.servedFromCatalogue) {
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-forest-soft px-5 py-4 text-[15px] text-forest-dark">
+        <p className="m-0">
+          <b>Výsledky z katalogu Tripwise</b> — {d.catalogueMatches} {pluralCz(d.catalogueMatches, "nedávno ověřená nabídka odpovídá", "nedávno ověřené nabídky odpovídají", "nedávno ověřených nabídek odpovídá")} zadání, takže jsme nespotřebovali žádný kredit.
+        </p>
+        <button type="button" onClick={onLiveSearch} className="rounded-xl border border-forest/30 bg-white px-3.5 py-2.5 text-sm font-semibold text-forest-dark">
+          Hledat naživo (Google)
+        </button>
+      </div>
+    );
+  }
+  if (d.blockedReason) {
+    return (
+      <div className="mb-6 rounded-[18px] bg-sun-bg px-5 py-4 text-[15px] text-sun-fg">
+        <b>Placené vyhledávání teď neběží:</b> {d.blockedReason} {d.fallbackUsed ? "Zobrazujeme výsledky ze záložních zdrojů a katalogu." : ""}
+      </div>
+    );
+  }
+  return (
+    <p className="m-0 mb-4 text-[13px] text-muted">
+      Zdroj: {d.provider === "serpapi-flights" ? "Google Flights" : "Google Travel Explore"} přes SerpApi · {d.creditsUsed > 0 ? `${d.creditsUsed} kredit(y)` : "bez kreditu (mezipaměť)"}
+      {d.cacheHits > 0 ? ` · ${d.cacheHits}× z mezipaměti` : ""}
+      {d.fallbackUsed ? " · doplněno záložními zdroji" : ""}
+    </p>
+  );
+}
+
 /** Provider problems shown in the main UI (details stay in diagnostics). */
 export function ProviderNotice({ response, onRetry, retrying }: { response: SearchResponse; onRetry: () => void; retrying: boolean }) {
   const ryanair = response.providerRunStatuses.find((run) => run.provider === "ryanair-unofficial");

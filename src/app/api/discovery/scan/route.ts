@@ -4,6 +4,10 @@ import { getDiscoveryConfig } from "@/lib/discovery/config";
 import { getScanAvailability } from "@/lib/discovery/queries";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { runDiscoveryScan, ScanInProgressError, ScanTooSoonError } from "@/lib/discovery/scanner";
+import { enabledProfiles } from "@/lib/discovery/serpapiProfiles";
+import { CreditBudget } from "@/lib/serpapi/budget";
+import { getSerpApiClient } from "@/lib/serpapi/client";
+import { getSerpApiConfig } from "@/lib/serpapi/config";
 import { searchTrips } from "@/lib/search/searchService";
 
 export const dynamic = "force-dynamic";
@@ -14,19 +18,42 @@ export const maxDuration = 300;
  * Manual catalogue refresh (MVP). Runs the configured discovery scan with the
  * existing search engine. Guarded by a cooldown, a scan lock and — in
  * production builds — an explicit opt-in flag.
+ *
+ * Body (optional): { "profiles": ["weekend", "beach"] } refreshes only the
+ * given SerpApi discovery profiles (saves credits).
+ *
+ * Scheduled refresh is prepared but disabled: it requires
+ * DISCOVERY_SCHEDULE_ENABLED=true and the header x-tripwise-schedule-token
+ * matching DISCOVERY_SCHEDULE_TOKEN. Scheduled runs never borrow credits
+ * from other allocations.
  */
-export async function POST() {
+export async function POST(request: Request) {
+  const scheduleHeader = request.headers.get("x-tripwise-schedule-token");
+  const scheduled = scheduleHeader !== null;
+  if (scheduled) {
+    const token = process.env.DISCOVERY_SCHEDULE_TOKEN;
+    if (process.env.DISCOVERY_SCHEDULE_ENABLED !== "true" || !token || scheduleHeader !== token) {
+      return NextResponse.json({ error: "Plánované objevování je vypnuté." }, { status: 403 });
+    }
+  }
+  const body = (await request.json().catch(() => ({}))) as { profiles?: unknown };
+  const requested = Array.isArray(body.profiles) ? body.profiles.filter((p): p is string => typeof p === "string") : [];
   const availability = getScanAvailability();
   if (!availability.allowed) {
     return NextResponse.json({ error: availability.reason }, { status: 403 });
   }
 
   const config = getDiscoveryConfig();
+  const serpapiConfig = getSerpApiConfig();
+  const useSerpApi = getSerpApiClient().isConfigured() && process.env.SERPAPI_ENABLED !== "false";
+  const profiles = enabledProfiles().filter((p) => requested.length === 0 || requested.includes(p.id));
+  if (useSerpApi && profiles.length === 0) return NextResponse.json({ error: "Neznámý profil objevování." }, { status: 400 });
   try {
     const summary = await runDiscoveryScan({
       repository: getCatalogueRepository(),
-      search: searchTrips,
+      search: (input) => searchTrips(scheduled ? { ...input, overrides: { ...input.overrides, automated: true } } : input),
       config,
+      serpapi: useSerpApi ? { profiles, creditBudget: new CreditBudget(serpapiConfig.maxCreditsPerScan) } : undefined,
       onDestinations: async (codes) => {
         await resolvePhotos(codes, config.photoLookupsPerScan);
       },

@@ -1,3 +1,4 @@
+import { parseDestinations } from "./destinationParser";
 import type { BudgetType, DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
 
 export const defaultSearchRequest: TravelSearchRequest = {
@@ -381,6 +382,14 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
       parsed.dateTo = range.dateTo;
       parsed.datePrecision = "month";
     }
+  }
+
+  const destination = parseDestinations(wish);
+  if (destination.codes.length > 0) {
+    parsed.destinationCodes = destination.codes;
+  } else if (destination.areaId) {
+    parsed.destinationAreaId = destination.areaId;
+    parsed.destinationAreaLabel = destination.areaLabel;
   }
 
   if (lengthMatch) {

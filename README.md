@@ -15,6 +15,14 @@ The whole UI is in Czech and implements the approved Claude Design reference (se
 
 Architecture, catalogue design and limitations: `docs/PROJECT_STATE.md`. Screenshots: `docs/screenshots/`.
 
+## Flight data: SerpApi (primary)
+
+Set `SERPAPI_API_KEY` in `.env.local` (server-side only). Flexible wishes use Google Travel Explore,
+specific destinations use Google Flights; fresh catalogue offers are reused before spending credits and
+the older providers act as fallback. The trip detail has **Aktualizovat cenu** (one Google Flights query
+for exactly that trip) and booking options. Credit usage and limits: Nastavení. Tests: `npm test`
+(mocked, no credits). Full description: `docs/SERPAPI.md`.
+
 ## Discovery Catalogue
 
 - Filled only with **real priced offers** — from the manual discovery scan (`Obnovit katalog`, `POST /api/discovery/scan`) and from user searches. Mock, Duffel sandbox and search-only results never enter it (`src/lib/discovery/eligibility.ts`).
