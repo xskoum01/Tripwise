@@ -2,7 +2,21 @@ import { parseDestinations } from "./destinationParser";
 import { isLongHaulRequest } from "./longHaul";
 import { resolveDurationPolicy, type DurationPolicy } from "./durationPolicy";
 import { parseTripLength, type ParsedTripLength } from "./tripLength";
-import type { BudgetType, DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
+import type { DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
+import {
+  detectUnsupported,
+  parseAdults,
+  parseBudget,
+  parseExactDates,
+  parseMaxStops,
+  parseMinTemperature,
+  parseSeason,
+  UNSUPPORTED_LABELS,
+  wantsCheapest,
+  wantsDirectOnly,
+  wantsNoEarlyFlights,
+  wantsWorldwide,
+} from "./wishConstraints";
 
 export const defaultSearchRequest: TravelSearchRequest = {
   wish: "",
@@ -70,15 +84,29 @@ export function tripLengthFromWish(wish: string): ParsedTripLength | undefined {
   return parseTripLength(normalizeText(wish));
 }
 
+const ORIGIN_NAMES: Array<[OriginAirport, string]> = [
+  ["PRG", "praha|prahy|prg"],
+  ["VIE", "viden|vidne|vienna|vie"],
+  ["BTS", "bratislava|bratislavy|bts"],
+  ["BRQ", "brno|brna|brq"],
+  ["OSR", "ostrava|ostravy|osr"],
+  ["PED", "pardubice|pardubic|ped"],
+  ["KTW", "katovice|katovic|katowice|ktw"],
+];
+
+/**
+ * Departure airports named in the wish. "do Vídně" is a destination, not a
+ * departure — unless it is where the trip returns to ("návrat do Vídně").
+ */
 function inferOrigins(text: string) {
   const origins = new Set<OriginAirport>();
-  if (/\b(praha|prahy|prg)\b/.test(text)) origins.add("PRG");
-  if (/\b(viden|vidne|vienna|vie)\b/.test(text)) origins.add("VIE");
-  if (/\b(bratislava|bratislavy|bts)\b/.test(text)) origins.add("BTS");
-  if (/\b(brno|brna|brq)\b/.test(text)) origins.add("BRQ");
-  if (/\b(ostrava|ostravy|osr)\b/.test(text)) origins.add("OSR");
-  if (/\b(pardubice|pardubic|ped)\b/.test(text)) origins.add("PED");
-  if (/\b(katovice|katovic|katowice|ktw)\b/.test(text)) origins.add("KTW");
+  for (const [code, names] of ORIGIN_NAMES) {
+    for (const match of text.matchAll(new RegExp(`\\b(${names})\\b`, "g"))) {
+      const before = text.slice(Math.max(0, (match.index ?? 0) - 40), match.index);
+      const destination = /\bdo\s+$/.test(before) && !/\b(?:navrat\w*|zpet|zpatky|prilet\w*)\b[^,.;]*$/.test(before);
+      if (!destination) origins.add(code);
+    }
+  }
   return [...origins];
 }
 
@@ -310,6 +338,8 @@ function inferDestinationMode(text: string): DestinationMode | undefined {
  *   - "nad X stupni" / "nad X°c"
  */
 function inferTemperature(text: string): number | undefined {
+  const parsed = parseMinTemperature(text);
+  if (parsed !== undefined) return parsed;
   const patterns = [
     // "nad X stupni" / "nad X°c" — "nad" before number without requiring word boundary after number
     /\bnad\s+(\d{1,2})\s*(?:stupni|stupnu|stupne|°c|c)\b/,
@@ -341,37 +371,16 @@ function inferWeatherPreference(text: string): string | undefined {
   return undefined;
 }
 
-function inferBudgetType(text: string): BudgetType {
-  // Total trip budget signals
-  if (/\bvylet\b.*\bcelkem\b/.test(text)) return "total";
-  if (/\bcelkem\b.*\bvylet\b/.test(text)) return "total";
-  if (/\b(?:do|max)\s*[0-9][0-9\s.]*\s*(?:kc|kč)?\s*celkem\b/.test(text)) return "total";
-  if (/\bcellkove\b/.test(text)) return "total";
-  if (/\bcelkove\b/.test(text)) return "total";
-  if (/\bse\s+vsim\b/.test(text)) return "total";
-  if (/\bvcetne\s+(?:ubytovani|vsaho|vsech)\b/.test(text)) return "total";
-  if (/\bcelkovy\s+rozpocet\b/.test(text)) return "total";
-  if (/\btrip\s+(?:do|za|celkem)\b/.test(text)) return "total";
-
-  // Flight budget signals
-  if (/\bletenkv?\b/.test(text)) return "flight";
-  if (/\bletenka\b/.test(text)) return "flight";
-  if (/\bzpat[ea]cni\s+letenk/.test(text)) return "flight";
-  if (/\blet\s+(?:do|za|max)\b/.test(text)) return "flight";
-
-  // Default: treat plain "do X Kč" as flight budget
-  return "flight";
-}
-
 export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest> = {}): TravelSearchRequest {
   const text = normalizeText(wish);
-  const budgetMatch = text.match(/(?:do|max)\s*([0-9][0-9\s.]*)/);
+  const adults = parseAdults(text);
+  const budget = parseBudget(text, adults ?? base.adults);
+  const exactDates = parseExactDates(text, new Date());
   const tripLength = parseTripLength(text);
   const origins = inferOrigins(text);
   const destinationMode = inferDestinationMode(text);
   const minTemperatureC = inferTemperature(text);
   const weatherPreference = inferWeatherPreference(text);
-  const budgetType = inferBudgetType(text);
 
   const parsed: TravelSearchRequest = {
     ...defaultSearchRequest,
@@ -383,21 +392,33 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
 
   if (destinationMode) parsed.destinationMode = destinationMode;
   if (text.includes("vikend")) parsed.weekendOnly = true;
-  if (text.includes("bez prestupu") || text.includes("primy let") || text.includes("direct")) parsed.directOnly = true;
-  if (text.includes("nejlevnejsi")) parsed.intent = "cheapest";
+  if (adults !== undefined) parsed.adults = adults;
+  const maxStops = parseMaxStops(text);
+  if (wantsDirectOnly(text)) parsed.directOnly = true;
+  else if (maxStops !== undefined) {
+    // An explicit "max 1 přestup" wins over a "direct only" default from preferences.
+    parsed.maxStops = maxStops;
+    if (maxStops > 0) parsed.directOnly = false;
+  }
+  if (wantsCheapest(text)) parsed.intent = "cheapest";
   if (text.includes("komfort") || text.includes("pohodl")) parsed.intent = "comfort";
   if (text.includes("cena/vykon") || text.includes("cena vykon")) parsed.intent = "value";
-  if (text.includes("nechci odlet pred 6") || text.includes("ne pred 6") || text.includes("bez ranniho odletu")) {
+  if (text.includes("nechci odlet pred 6") || text.includes("ne pred 6") || text.includes("bez ranniho odletu") || wantsNoEarlyFlights(text)) {
     parsed.avoidEarlyFlights = true;
   }
 
-  if (budgetMatch) {
-    parsed.maxBudget = Number(budgetMatch[1].replace(/[\s.]/g, ""));
-    parsed.budgetType = budgetType;
-    if (budgetType === "flight") {
-      parsed.assumptions = [...(parsed.assumptions ?? []), "Rozpočet bereme jako cenu letenky. Celkový odhad výletu může být vyšší."];
-    } else if (budgetType === "total") {
-      parsed.assumptions = [...(parsed.assumptions ?? []), `Celkový rozpočet výletu: do ${parsed.maxBudget.toLocaleString("cs-CZ")} Kč (letenka + ubytování + doprava).`];
+  if (budget) {
+    // Prices are per person: a party total ("pro dva do 20 000") is split per traveller.
+    const travellers = parsed.adults ?? 1;
+    parsed.maxBudget = budget.party ? Math.round(budget.amount / travellers) : budget.amount;
+    parsed.budgetPartyTotal = budget.party ? budget.amount : undefined;
+    parsed.budgetType = budget.kind;
+    if (budget.kind === "flight") {
+      parsed.assumptions = [...(parsed.assumptions ?? []), "Rozpočet bereme jako cenu letenky na osobu. Celkový odhad výletu může být vyšší."];
+    } else if (budget.party) {
+      parsed.assumptions = [...(parsed.assumptions ?? []), `Celkový rozpočet ${budget.amount.toLocaleString("cs-CZ")} Kč pro ${travellers} osoby bereme jako ${parsed.maxBudget.toLocaleString("cs-CZ")} Kč na osobu (letenka + ubytování + doprava).`];
+    } else {
+      parsed.assumptions = [...(parsed.assumptions ?? []), `Celkový rozpočet výletu: do ${parsed.maxBudget.toLocaleString("cs-CZ")} Kč na osobu (letenka + ubytování + doprava).`];
     }
   }
   if (origins.length > 0) parsed.origins = origins;
@@ -410,9 +431,15 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
     parsed.minTemperatureC = 18;
   }
 
-  // Date window: try phrase-level parsing first, fall back to plain month
-  const dateWindow = inferDateWindow(text);
-  if (dateWindow) {
+  // Dates: exact trip dates, then phrase-level windows, then a plain month, then a season.
+  const dateWindow = exactDates ? undefined : inferDateWindow(text);
+  if (exactDates) {
+    parsed.dateFrom = exactDates.depart;
+    parsed.dateTo = exactDates.return;
+    parsed.datePrecision = "exact";
+    parsed.dateLabel = exactDates.label;
+    parsed.targetMonth = undefined;
+  } else if (dateWindow) {
     parsed.dateFrom = dateWindow.dateFrom;
     parsed.dateTo = dateWindow.dateTo;
     parsed.datePrecision = dateWindow.datePrecision;
@@ -426,6 +453,14 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
       parsed.dateFrom = range.dateFrom;
       parsed.dateTo = range.dateTo;
       parsed.datePrecision = "month";
+    } else {
+      const season = parseSeason(text, new Date());
+      if (season) {
+        parsed.dateFrom = season.dateFrom;
+        parsed.dateTo = season.dateTo;
+        parsed.datePrecision = "season";
+        parsed.dateLabel = season.label;
+      }
     }
   }
 
@@ -437,18 +472,29 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
     parsed.destinationAreaLabel = destination.areaLabel;
   } else if (destination.scope) {
     parsed.exploreScope = destination.scope;
+  } else if (wantsWorldwide(text)) {
+    parsed.exploreScope = "world";
   }
+
+  // Recognized wishes the engine cannot apply yet are reported, never silently dropped.
+  const unsupported = detectUnsupported(text).map((key) => UNSUPPORTED_LABELS[key]);
+  if (unsupported.length > 0) parsed.unsupportedConstraints = [...new Set([...(parsed.unsupportedConstraints ?? []), ...unsupported])];
 
   // The default flight budget (7 000 Kč) is a European default: applied to a
   // long-haul wish it would hide every real offer. Only an explicit budget counts there.
-  if (!budgetMatch && base.maxBudget === undefined && isLongHaulRequest(parsed)) {
+  if (!budget && base.maxBudget === undefined && isLongHaulRequest(parsed)) {
     parsed.maxBudget = undefined;
     parsed.budgetType = undefined;
     parsed.assumptions = [...(parsed.assumptions ?? []), "Dálková cesta: výchozí limit ceny letenky nepoužíváme — zadej rozpočet, pokud ho chceš omezit."];
   }
 
-  // Trip length: the wish wins; otherwise caller-provided nights count as an
+  // Trip length: exact dates or the wish win; otherwise caller-provided nights count as an
   // explicit requirement; otherwise the intent-based duration policy decides.
+  if (exactDates) {
+    parsed.minNights = exactDates.nights;
+    parsed.maxNights = exactDates.nights;
+    return withDurationPolicy(parsed, { length: { kind: "explicit", minNights: exactDates.nights, maxNights: exactDates.nights, label: exactDates.label }, explicit: true });
+  }
   if (tripLength?.kind === "explicit") {
     parsed.minNights = tripLength.minNights;
     parsed.maxNights = tripLength.maxNights;

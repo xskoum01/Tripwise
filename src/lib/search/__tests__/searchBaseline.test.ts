@@ -61,6 +61,11 @@ const SCENARIOS: Scenario[] = [
   { id: "dubrovnik-june", label: "Z Vídně do Dubrovniku v červnu na týden", input: { wish: "Z Vídně do Dubrovniku v červnu na týden" }, expectedNights: [6, 8] },
   { id: "city-break", label: "City break v únoru", input: { wish: "City break v únoru" }, expectedNights: [2, 3] },
   { id: "vie-5n-january", label: "Z Vídně kamkoliv na 5 nocí v lednu", input: { wish: "Z Vídně kamkoliv na 5 nocí v lednu" }, expectedNights: [5, 5] },
+  // Search & Discovery audit 2026-12-04: exact dates, connections, party budget.
+  { id: "rome-exact-dates", label: "Do Říma od 4. do 8. února", input: { wish: "Do Říma od 4. do 8. února" }, expectedNights: [4, 4] },
+  { id: "rome-exact-max1", label: "Řím 4.–8. února, max 1 přestup", input: { wish: "Řím 4.–8. února, max 1 přestup" }, expectedNights: [4, 4] },
+  { id: "rome-direct-plural", label: "Do Říma 4.–8. února, jen přímé lety", input: { wish: "Do Říma 4.–8. února, jen přímé lety" }, expectedNights: [4, 4] },
+  { id: "beach-for-two-total", label: "K moři v lednu na týden pro dva, celý výlet do 30000 Kč", input: { wish: "K moři v lednu na týden pro dva, celý výlet do 30000 Kč" }, expectedNights: [6, 8] },
 ];
 
 type Metrics = {

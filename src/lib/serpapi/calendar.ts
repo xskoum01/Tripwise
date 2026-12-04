@@ -2,6 +2,7 @@ import { getDestinationProfile } from "@/lib/destinations/profiles";
 import type { ItineraryOption, OriginAirport } from "@/lib/search/types";
 import type { SerpApiClient, SerpApiParams, SerpApiSearchOptions } from "./client";
 import { serpTimestampToIso } from "./normalize";
+import { serpStopsParam } from "./searchParams";
 
 /**
  * Google Flights Calendar (SerpApi engine `google_flights_calendar`): the
@@ -28,6 +29,7 @@ export type CalendarQuery = {
   nights: number;
   adults?: number;
   directOnly?: boolean;
+  maxStops?: number;
 };
 
 /** Longest outbound range one Calendar request may ask for. */
@@ -55,7 +57,7 @@ export function calendarParams(q: CalendarQuery): SerpApiParams {
     date_range_end: to,
     round_trip_days: String(Math.max(1, Math.min(30, Math.round(q.nights)))),
     adults: String(Math.max(1, Math.min(9, q.adults ?? 1))),
-    ...(q.directOnly ? { stops: "1" } : {}),
+    ...serpStopsParam(q),
   };
 }
 

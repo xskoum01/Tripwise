@@ -3,7 +3,7 @@ import type { SerpApiConfig } from "@/lib/serpapi/config";
 import { SerpApiError } from "@/lib/serpapi/errors";
 import { searchRoundTrip } from "@/lib/serpapi/flightsService";
 import type { ExploreResponse } from "@/lib/serpapi/normalize";
-import { exactDatesOf, exploreDurationForRequest, exploreMonthFor } from "@/lib/serpapi/searchParams";
+import { exactDatesOf, exploreDurationForRequest, exploreMonthFor, serpStopsParam } from "@/lib/serpapi/searchParams";
 import type { RouteDateFinder } from "@/lib/dateOptimizer/routeDates";
 import type { ItineraryOption, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
@@ -73,7 +73,7 @@ export class SerpApiFlightsAdapter implements TravelSourceAdapter {
             arrival_id: destinations[0],
             month: month.month,
             travel_duration: duration.value,
-            ...(request.directOnly ? { stops: "1" } : {}),
+            ...serpStopsParam(request),
           },
           { ...common, cacheTtlMinutes: this.config.cacheTtlMinutes.explore },
         );
@@ -96,6 +96,7 @@ export class SerpApiFlightsAdapter implements TravelSourceAdapter {
           returnDate: dates.inbound,
           adults: request.adults ?? 1,
           directOnly: request.directOnly,
+          maxStops: request.maxStops,
           maxPricePerPerson: request.maxBudget && (request.budgetType ?? "flight") === "flight" ? request.maxBudget : undefined,
         },
         { ...common, resolveReturns: this.config.flightsResolveReturns },

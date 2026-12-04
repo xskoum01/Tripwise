@@ -19,7 +19,8 @@ import { useTripSearch } from "@/lib/search/useTripSearch";
 import { TripResults } from "@/components/TripResults";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon, SlidersIcon, SparkleIcon } from "@/components/ui/icons";
 import { WatchSearchButton } from "@/components/watch/WatchSearchButton";
-import { activeAdvancedCount, AdvancedFilters, advancedToOverrides, EMPTY_ADVANCED, type AdvancedState } from "./AdvancedFilters";
+import { activeAdvancedCount, AdvancedFilters, advancedToOverrides, clearAdvancedFor, EMPTY_ADVANCED, type AdvancedState } from "./AdvancedFilters";
+import { reappliedConstraints } from "@/lib/search/constraintFields";
 import { AlternativesSection, emptyStateCopy, ManualAirlineLinks, ProviderNotice, ResultsGrid, resultTitle, SerpApiNotice, SkeletonGrid, type ResultSort } from "./SearchResultsView";
 import { ROUTES, searchPath } from "@/lib/routes";
 
@@ -165,6 +166,17 @@ export function SmartSearch() {
     const next = [...new Set([...cleared, key])];
     setCleared(next);
     if (key === "budget") setBudgetTypeOverride(undefined);
+    // The filter behind the chip goes off as well, so the panel matches the request.
+    const nextAdvanced = clearAdvancedFor(advanced, key);
+    if (nextAdvanced !== advanced) setAdvanced(nextAdvanced);
+    void search({ cleared: next, advanced: nextAdvanced });
+  }
+
+  function applyAdvanced() {
+    // Re-applying a filter brings back a constraint whose chip was removed earlier.
+    const reapplied = reappliedConstraints(advancedToOverrides(advanced), cleared);
+    const next = cleared.filter((constraint) => !reapplied.includes(constraint));
+    if (next.length !== cleared.length) setCleared(next);
     void search({ cleared: next });
   }
 
@@ -286,7 +298,7 @@ export function SmartSearch() {
             state={advanced}
             onChange={setAdvanced}
             defaultOrigins={preferences.defaultOrigins}
-            onApply={() => void search()}
+            onApply={applyAdvanced}
             onReset={() => {
               setAdvanced(EMPTY_ADVANCED);
               void search({ advanced: EMPTY_ADVANCED });
