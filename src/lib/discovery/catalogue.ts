@@ -22,6 +22,12 @@ export function emptyCatalogue(): CatalogueState {
 const AVAILABILITY_RANK: Record<string, number> = { verified: 3, indicative: 2, search: 1, fallback: 0, mock: -1 };
 
 function mergeOffer(existing: CatalogueOffer, incoming: CatalogueOffer, ttlHours: number): CatalogueOffer {
+  // An observation older than what we have (e.g. a catalogue copy echoed back
+  // after a newer price refresh) only adds where it was seen — never changes the
+  // price, freshness or history.
+  if (Date.parse(incoming.lastCheckedAt) < Date.parse(existing.lastCheckedAt)) {
+    return { ...existing, discoveredVia: [...new Set([...existing.discoveredVia, ...incoming.discoveredVia])] };
+  }
   const incomingRank = AVAILABILITY_RANK[incoming.source.availabilityStatus] ?? 0;
   const existingRank = AVAILABILITY_RANK[existing.source.availabilityStatus] ?? 0;
   // Never downgrade a verified offer to a weaker source for the same trip.
