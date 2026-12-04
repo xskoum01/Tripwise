@@ -1,5 +1,5 @@
 import { dataFilePath, JsonFileStore, type DocumentStore } from "@/lib/storage/jsonFileStore";
-import { checkBudget, emptyLedger, recordUsage, summarizeBudget, type AccountSnapshot, type BudgetSummary, type UsageLedger } from "./budget";
+import { checkBudget, emptyLedger, recordUsage, summarizeBudget, type AccountSnapshot, type BudgetSummary, type PendingCredits, type UsageLedger } from "./budget";
 import { cacheKeyFor, FileResponseCache, type ResponseCache } from "./cache";
 import { getSerpApiConfig, type SerpApiCategory, type SerpApiConfig } from "./config";
 import { errorFromResponse, sanitize, SerpApiError } from "./errors";
@@ -22,8 +22,24 @@ if (typeof window !== "undefined") {
 export type SerpApiEngine = "google_travel_explore" | "google_flights" | "google_flights_calendar";
 export type SerpApiParams = { engine: SerpApiEngine } & Record<string, string>;
 
-/** Per-action credit cap (see CreditBudget). */
-export type CreditBudgetLike = { readonly maxCredits: number; readonly used: number; canSpend(): boolean; spend(credits: number): void };
+/**
+ * Per-action credit cap (see CreditBudget). Budgets with `tryReserve` are
+ * reserved before a request is sent and settled afterwards, so concurrent
+ * requests of one action can never exceed the cap; plain budgets are only
+ * checked and charged afterwards (kept for simple callers and tests).
+ */
+export type CreditBudgetLike = {
+  readonly maxCredits: number;
+  readonly used: number;
+  canSpend(): boolean;
+  spend(credits: number): void;
+  tryReserve?(): boolean;
+  commit?(credits?: number): void;
+  release?(): void;
+  /** Optional per-action meters (telemetry). */
+  noteCacheHit?(): void;
+  noteRequest?(): void;
+};
 
 export type SerpApiSearchOptions = {
   category: SerpApiCategory;
@@ -49,9 +65,16 @@ const ACCOUNT_URL = "https://serpapi.com/account.json";
 const ACCOUNT_REFRESH_MS = 10 * 60 * 1000;
 const EMPTY_PATTERNS = ["hasn't returned any results", "no results"];
 
+/** A paid request that passed every limit and is about to be (or is being) sent. */
+type Reservation = { category: SerpApiCategory; budget?: CreditBudgetLike; reserved: boolean };
+
 export class SerpApiClient {
   private readonly inFlight = new Map<string, Promise<SerpApiResult<unknown>>>();
   private accountInFlight?: Promise<AccountSnapshot | undefined>;
+  /** Paid requests in flight — counted as spent by every global limit until recorded. */
+  private readonly pending: PendingCredits = { total: 0, byCategory: {} };
+  /** Serialises "check limits + reserve" against "record + release" (see reserve / settle). */
+  private lock: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly config: SerpApiConfig,
@@ -70,7 +93,12 @@ export class SerpApiClient {
   }
 
   async budgetSummary(): Promise<BudgetSummary> {
-    return summarizeBudget(await this.ledger.read(), this.config, this.now());
+    return summarizeBudget(await this.ledger.read(), this.config, this.now(), this.pending);
+  }
+
+  /** Paid requests currently in flight (diagnostics and tests). */
+  get pendingCredits(): number {
+    return this.pending.total;
   }
 
   /** Free Account API call (no credit). Cached for 10 minutes. */
@@ -121,6 +149,7 @@ export class SerpApiClient {
     if (!options.noCache) {
       const cached = await this.cache.get(key);
       if (cached) {
+        options.budget?.noteCacheHit?.();
         await this.record({ engine: params.engine, category: options.category, charged: 0, fromCache: true, ok: true, ms: 0, note: "tripwise-cache" });
         return { data: cached.data as T, fromCache: true, charged: 0, ms: 0, empty: isEmpty(cached.data) };
       }
@@ -131,6 +160,7 @@ export class SerpApiClient {
     if (pending) {
       // The credit is charged once, to the request that actually went out.
       const shared = (await pending) as SerpApiResult<T>;
+      options.budget?.noteCacheHit?.();
       return { ...shared, charged: 0, fromCache: true };
     }
 
@@ -145,12 +175,7 @@ export class SerpApiClient {
 
   private async execute<T>(full: Record<string, string>, key: string, options: SerpApiSearchOptions): Promise<SerpApiResult<T>> {
     const engine = full.engine;
-    if (options.budget && !options.budget.canSpend()) {
-      throw new SerpApiError("budget_blocked", `limit ${options.budget.maxCredits} kreditů na jednu akci`);
-    }
-    const decision = checkBudget(await this.ledger.read(), this.config, options.category, this.now(), { manual: options.manual });
-    if (!decision.allowed) throw new SerpApiError("budget_blocked", decision.reason);
-
+    const reservation = await this.reserve(options);
     const query = new URLSearchParams({ ...full, ...(options.noCache ? { no_cache: "true" } : {}), api_key: this.config.apiKey! });
     const started = Date.now();
     let res: Response;
@@ -159,7 +184,9 @@ export class SerpApiClient {
     } catch (error) {
       const ms = Date.now() - started;
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      await this.record({ engine, category: options.category, charged: 0, fromCache: false, ok: false, ms, note: timedOut ? "timeout" : "network" });
+      // A timed-out request most likely reached SerpApi, which finishes and bills the search anyway:
+      // counted as charged (conservative). A network failure never reached SerpApi: free.
+      await this.settle(reservation, { engine, ok: false, ms, charged: timedOut ? 1 : 0, note: timedOut ? "timeout (assumed charged)" : "network" });
       throw new SerpApiError(timedOut ? "timeout" : "network", timedOut ? `${Math.round(this.config.timeoutMs / 1000)} s` : sanitize(error instanceof Error ? error.message : "", this.config.apiKey));
     }
 
@@ -168,25 +195,88 @@ export class SerpApiClient {
     const message = typeof body.error === "string" ? body.error : undefined;
 
     if (!res.ok) {
-      await this.record({ engine, category: options.category, charged: 0, fromCache: false, ok: false, ms, note: `HTTP ${res.status}` });
+      await this.settle(reservation, { engine, ok: false, ms, charged: 0, note: `HTTP ${res.status}` });
       throw errorFromResponse(res.status, message, this.config.apiKey);
     }
 
     const empty = Boolean(message && EMPTY_PATTERNS.some((p) => message.toLowerCase().includes(p))) || isEmpty(body);
     if (message && !empty) {
       // Search processed with an error other than "no results" — SerpApi does not charge errored searches.
-      await this.record({ engine, category: options.category, charged: 0, fromCache: false, ok: false, ms, note: "error" });
+      await this.settle(reservation, { engine, ok: false, ms, charged: 0, note: "error" });
       throw errorFromResponse(400, message, this.config.apiKey);
     }
 
-    options.budget?.spend(1);
-    await this.record({ engine, category: options.category, charged: 1, fromCache: false, ok: true, ms, note: empty ? "empty" : undefined });
+    // "No results" is a successful search and is billed (reconciled with the Account API on 2026-12-04).
+    await this.settle(reservation, { engine, ok: true, ms, charged: 1, note: empty ? "empty" : undefined });
     const ttl = options.cacheTtlMinutes ?? 60;
     if (ttl > 0) {
       const now = this.now();
       await this.cache.set(key, { storedAt: now.toISOString(), expiresAt: new Date(now.getTime() + ttl * 60000).toISOString(), engine, data: stripHeavyFields(body) });
     }
     return { data: stripHeavyFields(body) as T, fromCache: false, charged: 1, ms, empty };
+  }
+
+  /** Runs `task` after every earlier locked task has finished (in-process mutex). */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.lock.then(task, task);
+    this.lock = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * Reserves one credit of the per-action cap and of every global limit before
+   * a request is sent. Throws budget_blocked when any limit is reached. Locked,
+   * so concurrent requests are checked one after another and each sees the
+   * credits the others reserved.
+   */
+  private reserve(options: SerpApiSearchOptions): Promise<Reservation> {
+    return this.exclusive(async () => {
+      const budget = options.budget;
+      let reserved = false;
+      if (budget) {
+        reserved = budget.tryReserve ? budget.tryReserve() : budget.canSpend();
+        if (!reserved) throw new SerpApiError("budget_blocked", `limit ${budget.maxCredits} kreditů na jednu akci`);
+        if (!budget.tryReserve) reserved = false; // plain budget: nothing to release, charged afterwards
+      }
+      const release = () => {
+        if (reserved) budget?.release?.();
+      };
+      let decision: ReturnType<typeof checkBudget>;
+      try {
+        decision = checkBudget(await this.ledger.read(), this.config, options.category, this.now(), { manual: options.manual, pending: this.pending });
+      } catch (error) {
+        release();
+        throw error;
+      }
+      if (!decision.allowed) {
+        release();
+        throw new SerpApiError("budget_blocked", decision.reason);
+      }
+      this.adjustPending(options.category, 1);
+      return { category: options.category, budget, reserved };
+    });
+  }
+
+  /** Records the outcome in the ledger and settles the reservation (charged → commit, otherwise release). */
+  private async settle(reservation: Reservation, outcome: { engine: string; ok: boolean; ms: number; charged: number; note?: string }): Promise<void> {
+    const { budget, category, reserved } = reservation;
+    if (outcome.note !== "network") budget?.noteRequest?.();
+    if (outcome.charged > 0) {
+      if (reserved && budget?.commit) budget.commit(outcome.charged);
+      else budget?.spend(outcome.charged);
+    } else if (reserved) budget?.release?.();
+    await this.exclusive(async () => {
+      try {
+        await this.record({ engine: outcome.engine, category, charged: outcome.charged, fromCache: false, ok: outcome.ok, ms: outcome.ms, note: outcome.note });
+      } finally {
+        this.adjustPending(category, -1);
+      }
+    });
+  }
+
+  private adjustPending(category: SerpApiCategory, delta: number) {
+    this.pending.total = Math.max(0, this.pending.total + delta);
+    this.pending.byCategory[category] = Math.max(0, (this.pending.byCategory[category] ?? 0) + delta);
   }
 
   private async record(entry: { engine: string; category: SerpApiCategory; charged: number; fromCache: boolean; ok: boolean; ms: number; note?: string }) {

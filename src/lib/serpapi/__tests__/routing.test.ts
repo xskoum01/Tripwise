@@ -63,6 +63,18 @@ describe("SerpApi adapters", () => {
     expect(calls.every((c) => c.url.includes("arrival_area_id=%2Fm%2F02j9z"))).toBe(true);
   });
 
+  it("Explore: two parallel origins with one credit left send exactly one request", async () => {
+    const { impl, calls } = mockFetch([{ body: explore, delayMs: 15 }, { body: explore, delayMs: 15 }]);
+    const { client, config } = makeClient(impl);
+    const budget = new CreditBudget(3);
+    budget.spend(2);
+    const result = await new SerpApiExploreAdapter(client, config, () => new Date("2026-12-03T12:00:00Z")).searchTrips({ ...baseRequest, targetMonth: 1, creditBudget: budget });
+    expect(calls).toHaveLength(1);
+    expect(budget.used).toBe(3);
+    expect(result.creditsUsed).toBe(1);
+    expect(result.warnings.join(" ")).toMatch(/limit|kredit/i);
+  });
+
   it("Explore: empty results are not an error", async () => {
     const { impl } = mockFetch([{ body: { destinations: [] } }, { body: { destinations: [] } }]);
     const { client, config } = makeClient(impl);

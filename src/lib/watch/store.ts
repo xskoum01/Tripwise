@@ -6,6 +6,8 @@ import { favouritesStore } from "@/lib/favourites/favourites";
 import { currentPreferences } from "@/lib/preferences/preferences";
 import { createLocalStore } from "@/lib/storage/localStore";
 import { runWatchCheck, type EurotripSnapshot } from "./matching";
+import { reportWatchCheck } from "@/lib/telemetry/watchClient";
+import { watchCheckReport, type WatchCheckReport } from "./telemetry";
 import { migrateFavouriteWatches } from "./migration";
 import { EMPTY_WATCH_STATE, migrateWatchState, type WatchRule, type WatchRuleDraft, type WatchState, type WatchStatus } from "./model";
 import type { WatchRepository } from "./repository";
@@ -86,6 +88,13 @@ export function useWatchCheck(offers: CatalogueOffer[] | undefined, options: { e
     ensureMigrated(localWatchRepository);
     const eurotrips = JSON.parse(eurotripsKey) as EurotripSnapshot[];
     const snapshots = favouritesStore.get().items.map((item) => item.snapshot);
-    localWatchRepository.update((state) => runWatchCheck({ state, offers, snapshots, eurotrips, now: new Date() }).state);
+    let report: WatchCheckReport | undefined;
+    localWatchRepository.update((state) => {
+      const started = Date.now();
+      const result = runWatchCheck({ state, offers, snapshots, eurotrips, now: new Date() });
+      report = watchCheckReport(result, Date.now() - started);
+      return result.state;
+    });
+    if (report) reportWatchCheck(report);
   }, [offers, eurotripsKey]);
 }

@@ -1,3 +1,4 @@
+import type { CreditBudgetLike } from "@/lib/serpapi/client";
 import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { DurationPolicy, DurationSource } from "@/lib/search/durationPolicy";
 import type { ExploreScope } from "@/lib/search/regionScopes";
@@ -152,7 +153,7 @@ export type TravelSearchRequest = {
   /** Resolved duration policy (ideal vs. acceptable nights) — see durationPolicy.ts. */
   durationPolicy?: DurationPolicy;
   /** Server-side credit cap for this action — never accepted from HTTP input. */
-  creditBudget?: { readonly maxCredits: number; readonly used: number; canSpend(): boolean; spend(credits: number): void };
+  creditBudget?: CreditBudgetLike;
   assumptions?: string[];
   unsupportedConstraints?: string[];
 };
@@ -403,6 +404,11 @@ export type SerpApiSearchDiagnostics = {
   fallbackUsed: boolean;
   blockedReason?: string;
   notes: string[];
+  /**
+   * The whole search action measured on its shared credit budget: provider call,
+   * return legs and the date optimiser together (telemetry; filled at the end).
+   */
+  action?: { credits: number; requests: number; cacheHits: number };
 };
 
 export type DateOptimizerDiagnostics = {

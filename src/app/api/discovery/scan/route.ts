@@ -9,6 +9,9 @@ import { CreditBudget } from "@/lib/serpapi/budget";
 import { getSerpApiClient } from "@/lib/serpapi/client";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
 import { searchTrips } from "@/lib/search/searchService";
+import { discoveryCounts } from "@/lib/telemetry/discovery";
+import { discoveryTelemetry } from "@/lib/telemetry/events";
+import { getTelemetryRecorder, newEventId } from "@/lib/telemetry/recorder";
 
 export const dynamic = "force-dynamic";
 // A full scan runs several searches sequentially with pauses between them.
@@ -49,8 +52,11 @@ export async function POST(request: Request) {
   const profiles = enabledProfiles().filter((p) => requested.length === 0 || requested.includes(p.id));
   if (useSerpApi && profiles.length === 0) return NextResponse.json({ error: "Neznámý profil objevování." }, { status: 400 });
   try {
+    const repository = getCatalogueRepository();
+    const before = await repository.read();
+    const started = new Date();
     const summary = await runDiscoveryScan({
-      repository: getCatalogueRepository(),
+      repository,
       search: (input) => searchTrips(scheduled ? { ...input, overrides: { ...input.overrides, automated: true } } : input),
       config,
       // A full scan rotates a bounded number of long-haul steps; an explicit profile refresh runs what was asked.
@@ -66,6 +72,10 @@ export async function POST(request: Request) {
         await resolvePhotos(codes, config.photoLookupsPerScan);
       },
     });
+    const after = await repository.read();
+    await getTelemetryRecorder().record(
+      discoveryTelemetry(summary, discoveryCounts(before, after, started.toISOString(), new Date()), { id: newEventId(), at: new Date().toISOString(), durationMs: Date.now() - started.getTime() }),
+    );
     return NextResponse.json({ summary });
   } catch (error) {
     if (error instanceof ScanInProgressError) {

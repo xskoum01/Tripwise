@@ -49,10 +49,23 @@ describe("SerpApiClient", () => {
     expect((await client.budgetSummary()).usedThisMonth).toBe(0);
   });
 
-  it("times out and records no credit", async () => {
+  it("times out and counts the credit as charged (SerpApi finishes and bills the search anyway)", async () => {
     const { impl } = mockFetch([{ delayMs: 500, body: explore }]);
-    const { client } = makeClient(impl, testConfig({ timeoutMs: 50 }));
-    expect((await errorOf(client.search(exploreParams, opts))).code).toBe("timeout");
+    const { client, store } = makeClient(impl, testConfig({ timeoutMs: 50 }));
+    const budget = new CreditBudget(1);
+    expect((await errorOf(client.search(exploreParams, { ...opts, budget }))).code).toBe("timeout");
+    expect((await client.budgetSummary()).usedThisMonth).toBe(1);
+    expect(budget.used).toBe(1);
+    expect((await store.read()).recent[0].note).toBe("timeout (assumed charged)");
+  });
+
+  it("does not charge a network failure that never reached SerpApi", async () => {
+    const { impl } = mockFetch([{ throwError: new TypeError("fetch failed") }]);
+    const { client } = makeClient(impl);
+    const budget = new CreditBudget(1);
+    expect((await errorOf(client.search(exploreParams, { ...opts, budget }))).code).toBe("network");
+    expect(budget.used).toBe(0);
+    expect(budget.remaining).toBe(1);
     expect((await client.budgetSummary()).usedThisMonth).toBe(0);
   });
 
@@ -124,5 +137,94 @@ describe("SerpApiClient", () => {
     const summary = await client.budgetSummary();
     expect(summary.remaining).toBe(239);
     expect(JSON.stringify(summary)).not.toContain(TEST_KEY);
+  });
+});
+
+describe("hard credit enforcement (concurrency and boundaries)", () => {
+  const params = (code: string) => ({ ...exploreParams, departure_id: code });
+  const settled = (promises: Array<Promise<unknown>>) => Promise.allSettled(promises);
+  const roomy = { dailyLimit: 100, hourlyLimit: 100 };
+
+  it("concurrent requests of one action never exceed its cap (last credit taken once)", async () => {
+    const { impl, calls } = mockFetch(Array.from({ length: 10 }, () => ({ body: explore, delayMs: 10 })));
+    const { client } = makeClient(impl, testConfig(roomy));
+    const budget = new CreditBudget(6);
+    const outcomes = await settled(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].map((c) => client.search(params(`X${c}`), { ...opts, budget })));
+    expect(calls).toHaveLength(6);
+    expect(budget.used).toBe(6);
+    expect(outcomes.filter((o) => o.status === "rejected").every((o) => (o as PromiseRejectedResult).reason.code === "budget_blocked")).toBe(true);
+    expect(client.pendingCredits).toBe(0);
+  });
+
+  it("a cap of 1 with two parallel origins sends one request", async () => {
+    const { impl, calls } = mockFetch([{ body: explore, delayMs: 20 }, { body: explore, delayMs: 20 }]);
+    const { client } = makeClient(impl, testConfig(roomy));
+    const budget = new CreditBudget(1);
+    await settled([client.search(params("PRG"), { ...opts, budget }), client.search(params("VIE"), { ...opts, budget })]);
+    expect(calls).toHaveLength(1);
+    expect(budget.used).toBe(1);
+  });
+
+  it("concurrent requests cannot overspend the global daily limit", async () => {
+    const now = new Date();
+    const ledger = recordUsage(emptyLedger(), { at: now.toISOString(), engine: "google_flights", category: "interactive", charged: 1, fromCache: false, ok: true, ms: 1 }, now);
+    const { impl, calls } = mockFetch(Array.from({ length: 4 }, () => ({ body: explore, delayMs: 15 })));
+    const { client } = makeClient(impl, testConfig({ dailyLimit: 2, hourlyLimit: 100 }), ledger);
+    await settled(["A", "B", "C", "D"].map((c) => client.search(params(`Y${c}`), opts)));
+    expect(calls).toHaveLength(1);
+    expect((await client.budgetSummary()).usedToday).toBe(2);
+  });
+
+  it("concurrent requests cannot dip into the monthly reserve", async () => {
+    // 32 left, reserve 30: exactly 2 may go out, however many run at once.
+    const { impl, calls } = mockFetch(Array.from({ length: 5 }, () => ({ body: explore, delayMs: 15 })));
+    const { client } = makeClient(impl, testConfig({ ...roomy, monthlyLimit: 32, reserveCredits: 30 }));
+    await settled(["A", "B", "C", "D", "E"].map((c) => client.search(params(`Z${c}`), opts)));
+    expect(calls).toHaveLength(2);
+  });
+
+  it("an errored (unbilled) request releases its reservation for the next one", async () => {
+    const { impl, calls } = mockFetch([{ status: 400, body: { error: "Unsupported `departure_id` - XXX." } }, { body: explore }]);
+    const { client } = makeClient(impl, testConfig(roomy));
+    const budget = new CreditBudget(1);
+    expect((await errorOf(client.search(params("XXX"), { ...opts, budget }))).code).toBe("bad_request");
+    const ok = await client.search(params("PRG"), { ...opts, budget });
+    expect(ok.charged).toBe(1);
+    expect(calls).toHaveLength(2);
+    expect(budget.used).toBe(1);
+  });
+
+  it("an empty but successful search is charged", async () => {
+    const { impl } = mockFetch([{ body: { error: "Empty results for departure_id: \"PRG\" and arrival_area_id: \"/m/0j0k\".", search_information: { organic_results_state: "Fully empty" } } }]);
+    const { client } = makeClient(impl, testConfig(roomy));
+    const budget = new CreditBudget(2);
+    const res = await client.search(params("PRG"), { ...opts, budget });
+    expect(res.empty).toBe(true);
+    expect(budget.used).toBe(1);
+  });
+
+  it("cache hits and shared in-flight requests cost nothing and are counted apart", async () => {
+    const { impl, calls } = mockFetch([{ body: explore, delayMs: 10 }]);
+    const { client, store } = makeClient(impl, testConfig(roomy));
+    const budget = new CreditBudget(1);
+    const [a, b] = await Promise.all([client.search(params("PRG"), { ...opts, budget }), client.search(params("PRG"), { ...opts, budget })]);
+    const c = await client.search(params("PRG"), { ...opts, budget });
+    expect(calls).toHaveLength(1);
+    expect([a.charged, b.charged, c.charged].reduce((x, y) => x + y)).toBe(1);
+    expect(c.fromCache).toBe(true);
+    expect((await store.read()).recent.filter((e) => e.fromCache)).toHaveLength(1);
+  });
+
+  it("a cap of 0 sends nothing; the summary counts requests in flight", async () => {
+    const { impl, calls } = mockFetch([{ body: explore, delayMs: 30 }]);
+    const { client } = makeClient(impl, testConfig(roomy));
+    expect((await errorOf(client.search(params("PRG"), { ...opts, budget: new CreditBudget(0) }))).code).toBe("budget_blocked");
+    expect(calls).toHaveLength(0);
+    const running = client.search(params("VIE"), opts);
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await client.budgetSummary()).usedToday).toBe(1);
+    await running;
+    expect(client.pendingCredits).toBe(0);
+    expect((await client.budgetSummary()).usedToday).toBe(1);
   });
 });
