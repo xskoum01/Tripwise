@@ -14,7 +14,7 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 | `/trips/[slug]` | Trip detail (`seville-from-prague-52f56a61`): photo hero, date selector, "Varianty letu", "Tvůj let", booking links (mixed-airline split), open-jaw section (flag), accommodation presets, weather, costs |
 | `/search` **Vyhledávač** | Intelligent search with parsed chips, advanced filters, trip cards, alternatives, saved searches, "Hlídat toto hledání", collapsed diagnostics |
 | `/watchlist` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip), "Nové příležitosti", rule editor, saved searches, newly discovered offers |
-| `/eurotrip` **Eurotrip** | Multi-city European trip (2–3 stops) from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg refresh, save, share, watch |
+| `/eurotrip` **Eurotrip** | Multi-city European trip (destination range, 2–4 at the default credit cap) from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg refresh, save, share, watch |
 | `/favorites` **Oblíbené** | Favourite trips, saved Eurotrips, price change since saved, compare up to 3 |
 | `/settings` **Nastavení** | Default airports, travellers, direct/early/baggage, accommodation style, local data management |
 | `/about` | Data sources, photo licences |
@@ -31,7 +31,7 @@ slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` i
 | Date optimizer | ✅ on by default (interactive) | PR #17, NAP benchmark fixture |
 | Flight variants + mixed-airline links | ✅ | E2E Journey A/G |
 | Watchlist (5 rule kinds) | ✅ | E2E Journey E; duplicate prevention PR #24 |
-| Eurotrip | ✅ live-validated (7 credits) | 2 stored live itineraries, E2E Journey D; per-leg refresh not live-verified |
+| Eurotrip | ✅ live-validated (7 credits) | 2 stored live itineraries, E2E Journey D; per-leg refresh not live-verified. Flexible search (ranges, flexible return airports) validated with fixtures + mocked browser QA only, not live |
 | Open-jaw (alternative return airport) | ⛔ off (`OPEN_JAW_ENABLED=false`) | Logic + UI E2E with a labelled fixture only; the live one-way check returned no results |
 | Settings → defaults | ✅ | E2E Journey F; catalogue unaffected |
 | Routing / legacy redirects | ✅ | E2E Journey G |
@@ -174,8 +174,30 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 - Results persisted in `.data/eurotrips.json` (72 h freshness, price history per leg); saved Eurotrips in
   localStorage `tripwise_eurotrips` (shown in Oblíbené). Watch rules of kind "eurotrip" are created from the
   detail page; price snapshots are not yet fed to the watch check automatically.
+- Flexible search (2026-12-04): one shared defaults table (`lib/eurotrip/defaults.ts`) feeds the form,
+  the request parser and the tests. Request = selected airports (departure **and** return), date mode
+  (`next3` rolling window / `month` / `range`, the whole trip must fit), nights min–max (3–30),
+  destinations min–max, optional required destination, style (soft ranking), min nights per stop (1–5),
+  prefer direct (soft), optional strict flight budget per person incl. the flight home. Legacy
+  `destinations: N` is read as `{min: N, max: N}`; old stored results and URLs keep working.
+- Supported destinations = `EUROTRIP_MAX_CREDITS_PER_SEARCH − 2`, clamped to 2–6 (cap 6 → 2–4,
+  cap 7 → 5, cap ≥ 8 → 6). The form and the API both enforce it.
+- Planner: variable depth (one search covers e.g. 2–4 destinations), credit-aware beam width, credits
+  reserved for the flight home, a branch is replaced only while no branch on that level was productive,
+  complete routes are kept when credits run out (partial result, Czech message), pruning by stays, window,
+  trip length, budget and return feasibility. Return airports: any combination of the selected airports
+  (never an unselected one); a different return airport is shown with its ground-cost estimate.
+- Departure-airport coverage is deterministic (`PRG, VIE, BTS, KTW, BRQ, OSR, PED`, filtered to the
+  selection): at most `EUROTRIP_MAX_ORIGINS` paid first-leg Explore calls, cached Explore results are
+  free; the UI reports searched / cached / not searched airports without credit wording.
+- QA evidence: `docs/qa/eurotrip-flex-2026-12-04/` (fixture data, no live credits).
 
 ## Current Limitations
+
+- Eurotrip: at the default cap (6) a 4-destination route uses most credits on depth, so breadth per level
+  is small; Explore gives one (cheapest) date per destination and month, so home legs are coarse; in month
+  mode the return may fall into the next month; style only re-orders results; not every selected
+  departure airport is explored in one search (coverage note says which were).
 
 - Catalogue persistence is a local JSON file — needs a writable file system and a single server
   instance; serverless/multi-instance hosting needs another `DocumentStore` implementation.
