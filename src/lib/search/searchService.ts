@@ -517,7 +517,7 @@ const CLEARED_LABELS: Record<ClearableConstraint, string> = {
   direct: "Povolili jsme i lety s přestupem.",
   stops: "Počet přestupů jsme na tvé přání neomezili.",
   early: "Brzké ranní odlety jsme na tvé přání nepenalizovali.",
-  travellers: "Ceny ukazujeme pro jednoho cestujícího.",
+  travellers: "Hledáme pro jednoho cestujícího (ceny jsou vždy na osobu).",
 };
 
 function clearConstraint(request: TravelSearchRequest, constraint: ClearableConstraint): TravelSearchRequest {
