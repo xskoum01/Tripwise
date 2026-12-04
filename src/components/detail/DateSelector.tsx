@@ -3,10 +3,11 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatShortRange, originName } from "@/lib/format/czech";
+import { tripPath } from "@/lib/routes";
 
 /** Deep link of one trip date — also the card's href, so middle-click / copy link keep working. */
 export function tripHref(id: string): string {
-  return `/vylet/${encodeURIComponent(id)}`;
+  return tripPath(id);
 }
 
 /**

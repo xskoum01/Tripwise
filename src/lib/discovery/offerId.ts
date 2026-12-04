@@ -1,6 +1,6 @@
 /**
  * Deterministic catalogue id for a round trip. Pure and client-safe so that
- * search results can link to `/vylet/[id]` without a server round trip.
+ * search results can link to their trip page (see `tripPath`) without a server round trip.
  *
  * Two observations of the same route, dates and airline map to the same id,
  * which is what drives catalogue deduplication.

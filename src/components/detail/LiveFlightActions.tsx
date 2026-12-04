@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatCzk } from "@/lib/format/czech";
 import { ExternalIcon, RefreshIcon } from "@/components/ui/icons";
+import { tripPath } from "@/lib/routes";
 
 type BookingChoice = { bookWith: string; isAirline: boolean; price?: number; url: string; method: "POST" | "GET"; fields: Array<[string, string]>; separateTickets: boolean };
 
@@ -53,7 +54,7 @@ export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {
         return;
       }
       setState({ kind: "done", status: body.status, previous: body.previousPriceCzk, current: body.offer.priceCzk, complete: body.complete, alternatives: body.alternatives ?? 0 });
-      if (body.refreshedId && body.refreshedId !== offer.id) router.push(`/vylet/${encodeURIComponent(body.refreshedId)}`);
+      if (body.refreshedId && body.refreshedId !== offer.id) router.push(tripPath(body.refreshedId));
       else router.refresh();
     } catch {
       setState({ kind: "error", message: "Server neodpověděl." });

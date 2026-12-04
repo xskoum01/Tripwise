@@ -11,7 +11,7 @@ import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { resolveBookingPlan } from "@/lib/flights/bookingPlan";
 import { buildFlightFallback } from "@/lib/flights/flightLink";
-import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
+import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
 import { ArrowLeftIcon, BellIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
@@ -71,7 +71,7 @@ export function TripDetail({
     const href = tripHref(offer.id);
     if (window.location.pathname === href) return;
     window.history.replaceState(window.history.state, "", href);
-    document.title = `${offer.city}, ${formatShortRange(offer.departDate, offer.returnDate)} · Tripwise`;
+    document.title = `${offer.city} z ${originGenitive(offer.origin)} | Tripwise`;
   });
 
   // Client-side navigation scrolls to the page segment and hides the site header — start at the top.

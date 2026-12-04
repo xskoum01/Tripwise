@@ -17,6 +17,7 @@ import type { PhotoMap } from "@/lib/destinations/photos";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { monthLabel, originName, pluralCz } from "@/lib/format/czech";
 import { DestinationCard } from "@/components/trips/DestinationCard";
+import { ROUTES } from "@/lib/routes";
 
 const SORTS: Array<[SortOrder, string]> = [
   ["recommended", "Doporučené"],
@@ -136,7 +137,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
             <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="rounded-[14px] border-[1.5px] border-ink bg-white px-5 py-[13px] font-semibold text-ink">
               Zrušit filtry
             </button>
-            <Link href="/hledat" className="inline-block rounded-[14px] bg-forest px-[22px] py-3.5 font-semibold text-white no-underline hover:text-white">
+            <Link href={ROUTES.search} className="inline-block rounded-[14px] bg-forest px-[22px] py-3.5 font-semibold text-white no-underline hover:text-white">
               Otevřít vyhledávač
             </Link>
           </div>

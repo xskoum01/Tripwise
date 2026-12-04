@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatCzk, formatRelative } from "@/lib/format/czech";
+import { tripPath } from "@/lib/routes";
 
 /** "Právě nalezeno" — the most recently discovered offers. */
 export function RecentStrip({ offers, photos, now, updatedLabel }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string; updatedLabel: string }) {
@@ -29,7 +30,7 @@ export function RecentStrip({ offers, photos, now, updatedLabel }: { offers: Cat
           return (
             <Link
               key={offer.id}
-              href={`/vylet/${encodeURIComponent(offer.id)}`}
+              href={tripPath(offer.id)}
               className="flex flex-none items-center gap-3 rounded-2xl border border-line bg-paper py-2 pl-2 pr-4 text-ink no-underline transition-colors hover:bg-white hover:text-ink"
             >
               <span className="relative h-[52px] w-[52px] flex-none overflow-hidden rounded-xl bg-forest">

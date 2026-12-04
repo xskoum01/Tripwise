@@ -8,9 +8,16 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700", "800"], variable: "--font-bricolage", display: "swap" });
 
+const DESCRIPTION = "Levné lety z Prahy, Brna, Pardubic, Vídně i Katovic poskládané do hotových výletů — s počasím, odhadem rozpočtu a ubytováním.";
+
 export const metadata: Metadata = {
-  title: { default: "Tripwise — Objevuj výlety, ne jen letenky", template: "%s · Tripwise" },
-  description: "Levné lety z Prahy, Brna, Pardubic, Vídně i Katovic poskládané do hotových výletů — s počasím, odhadem rozpočtu a ubytováním.",
+  // Absolute URLs for canonical links and Open Graph; set NEXT_PUBLIC_SITE_URL in production.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: { default: "Tripwise – Objevuj svět výhodně", template: "%s | Tripwise" },
+  description: DESCRIPTION,
+  applicationName: "Tripwise",
+  openGraph: { type: "website", siteName: "Tripwise", locale: "cs_CZ", title: "Tripwise – Objevuj svět výhodně", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

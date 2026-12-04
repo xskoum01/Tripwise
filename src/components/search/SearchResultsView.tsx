@@ -8,6 +8,7 @@ import { formatCzk, pluralCz } from "@/lib/format/czech";
 import type { ItineraryOption, SearchResponse } from "@/lib/search/types";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { ExternalIcon, RefreshIcon } from "@/components/ui/icons";
+import { ROUTES } from "@/lib/routes";
 
 export type ResultSort = "match" | "price" | "total" | "temp";
 
@@ -74,7 +75,7 @@ export function ProviderNotice({ response, onRetry, retrying }: { response: Sear
     return (
       <div className="mb-6 rounded-[18px] bg-sun-bg px-5 py-4 text-[15px] text-sun-fg">
         <b>Není zapnutý žádný zdroj s cenami letenek.</b> Vyhledávač proto umí jen předvyplnit odkazy na aerolinky. Přehled zdrojů najdeš na stránce{" "}
-        <Link href="/about#zdroje" className="font-semibold text-sun-fg underline">
+        <Link href={`${ROUTES.about}#zdroje`} className="font-semibold text-sun-fg underline">
           O aplikaci
         </Link>
         .

@@ -6,6 +6,7 @@ import { favouritesStore } from "@/lib/favourites/favourites";
 import { pluralCz } from "@/lib/format/czech";
 import { ACCOMMODATION_OPTIONS, BAGGAGE_OPTIONS, DEFAULT_PREFERENCES, ORIGIN_OPTIONS, usePreferences } from "@/lib/preferences/preferences";
 import { deleteSavedSearch, listSavedSearches } from "@/lib/savedSearches/storage";
+import { ROUTES } from "@/lib/routes";
 import { Card } from "./Card";
 import { ChoiceButton, SwitchRow } from "./controls";
 
@@ -147,7 +148,7 @@ export function SettingsPage() {
 
       <p className="m-0 mt-8 text-sm text-muted">
         Odkud bereme ceny, fotografie a počasí, najdeš na stránce{" "}
-        <Link href="/about" className="font-semibold text-forest">
+        <Link href={ROUTES.about} className="font-semibold text-forest">
           O aplikaci
         </Link>
         .

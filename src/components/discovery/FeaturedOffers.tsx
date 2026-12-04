@@ -3,6 +3,7 @@ import type { PhotoMap } from "@/lib/destinations/photos";
 import type { FeaturedPick } from "@/lib/discovery/browse";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { DestinationImage } from "@/components/trips/DestinationImage";
+import { tripPath } from "@/lib/routes";
 
 function meta(pick: FeaturedPick, withOrigin: boolean) {
   const { offer } = pick;
@@ -36,7 +37,7 @@ export function FeaturedOffers({ picks, photos }: { picks: FeaturedPick[]; photo
       </div>
       <div className="flex flex-wrap gap-5">
         <Link
-          href={`/vylet/${encodeURIComponent(main.offer.id)}`}
+          href={tripPath(main.offer.id)}
           className="tw-tile relative flex min-h-[420px] flex-[2_1_460px] items-end overflow-hidden rounded-3xl bg-night text-white no-underline hover:text-white sm:min-h-[540px]"
         >
           <DestinationImage photo={photos[main.offer.destinationCode]} city={main.offer.city} code={main.offer.destinationCode} sizes="(max-width: 900px) 100vw, 860px" className="tw-img" showLabel={false} />
@@ -58,7 +59,7 @@ export function FeaturedOffers({ picks, photos }: { picks: FeaturedPick[]; photo
           {side.map((pick) => (
             <Link
               key={pick.offer.id}
-              href={`/vylet/${encodeURIComponent(pick.offer.id)}`}
+              href={tripPath(pick.offer.id)}
               className="tw-tile relative flex min-h-[260px] flex-[1_1_260px] items-end overflow-hidden rounded-3xl bg-night text-white no-underline hover:text-white"
             >
               <DestinationImage photo={photos[pick.offer.destinationCode]} city={pick.offer.city} code={pick.offer.destinationCode} sizes="(max-width: 900px) 100vw, 440px" className="tw-img" showLabel={false} />
