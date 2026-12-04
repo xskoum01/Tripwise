@@ -146,5 +146,5 @@ Until then: personal / private use only.
 
 ## Search intelligence
 
-Duration policy, Czech trip-length semantics and the feature-flagged Google Flights Calendar date optimiser
+Duration policy, Czech trip-length semantics and the Google Flights Calendar date optimiser (on for interactive search, off for discovery)
 (`google_flights_calendar`) are described in [SEARCH_INTELLIGENCE.md](SEARCH_INTELLIGENCE.md).

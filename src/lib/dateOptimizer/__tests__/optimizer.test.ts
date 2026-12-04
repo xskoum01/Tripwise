@@ -9,6 +9,7 @@ import { SerpApiError } from "@/lib/serpapi/errors";
 import { makeClient, mockFetch } from "@/lib/serpapi/__tests__/helpers";
 import bcn from "@/lib/search/__tests__/fixtures/recorded/calendar-PRG-BCN-2.json";
 import dbv from "@/lib/search/__tests__/fixtures/recorded/calendar-VIE-DBV-7.json";
+import nap from "@/lib/search/__tests__/fixtures/recorded/calendar-VIE-NAP-6.json";
 import krk from "@/lib/search/__tests__/fixtures/recorded/calendar-VIE-KRK-5.json";
 import { getDateOptimizerConfig, type DateOptimizerConfig } from "../config";
 import { runDateOptimizer, type CalendarSource } from "../optimizer";
@@ -76,8 +77,9 @@ const flexible = (wish: string, extra: Partial<TravelSearchRequest> = {}) => ({ 
 const anyMatch = () => true;
 
 describe("date optimiser — configuration", () => {
-  it("is disabled by default and limits are configurable", () => {
-    expect(getDateOptimizerConfig({} as NodeJS.ProcessEnv).enabled).toBe(false);
+  it("is enabled by default for interactive search, off in discovery, and limits are configurable", () => {
+    expect(getDateOptimizerConfig({} as NodeJS.ProcessEnv)).toMatchObject({ enabled: true, inDiscovery: false, maxCalendarRequests: 2, minRemainingCredits: 60 });
+    expect(getDateOptimizerConfig({ DATE_OPTIMIZER_ENABLED: "false" } as unknown as NodeJS.ProcessEnv).enabled).toBe(false);
     const c = getDateOptimizerConfig({ DATE_OPTIMIZER_ENABLED: "true", DATE_OPTIMIZER_MAX_ROUTES: "9", DATE_OPTIMIZER_MAX_CALENDAR_REQUESTS: "1", DATE_OPTIMIZER_MIN_REMAINING_CREDITS: "80" } as unknown as NodeJS.ProcessEnv);
     expect(c).toMatchObject({ enabled: true, maxRoutes: 5, maxCalendarRequests: 1, minRemainingCredits: 80 });
   });
@@ -232,5 +234,34 @@ describe("specific destination with flexible dates — Calendar date finder", ()
     const result = await new SerpApiFlightsAdapter(client, config, () => NOW, finder).searchTrips(request);
     expect(calls.map((c) => new URL(c.url).searchParams.get("engine"))).toEqual(["google_flights_calendar", "google_travel_explore"]);
     expect(result.status).toBe("success");
+  });
+});
+
+describe("date optimiser — recorded VIE→NAP benchmark (impractically short stay)", () => {
+  // Live 2026-12-04: the catalogue only knew a 2-night Naples trip (1 164 Kč);
+  // one Calendar request found a 6-night stay for less (7.–13. 2. 2027, 1 022 Kč).
+  const request = flexible("Z Vídně kamkoliv na 6 nocí v únoru");
+  const policy = policyOf(request);
+  const offers = calendarToItineraries(nap, { origin: "VIE", destination: "NAP", currency: "CZK" });
+  const shortNap = trip({ destinationAirportCode: "NAP", nights: 2, priceCzk: 1164, totalPrice: 1164, dates: { depart: "2027-02-12", return: "2027-02-14" } });
+
+  it("normalises every recorded date as a 6-night price-only offer", () => {
+    expect(offers).toHaveLength(28);
+    expect(offers.every((t) => t.nights === 6 && t.completeness === "price-only")).toBe(true);
+  });
+
+  it("plans NAP for the 2-night candidate and finds a longer, cheaper stay for one credit", async () => {
+    const plan = planDateOptimization({ request, candidates: [shortNap], catalogue: [], matchesNonDuration: anyMatch, config: ON, now: NOW });
+    expect(plan.trigger).toBe("ran");
+    expect(plan.jobs).toHaveLength(1);
+    expect(plan.jobs[0]).toMatchObject({ origin: "VIE", destination: "NAP", nights: 6 });
+    const { source, fetched } = fakeSource({ "VIE-NAP": offers });
+    const budget = new CreditBudget(3);
+    const d = diag();
+    const run = await runDateOptimizer(plan.jobs, { request, policy, existing: [shortNap], config: ON, source, budget }, d);
+    expect(fetched).toHaveLength(1);
+    expect(budget.used).toBe(1);
+    expect(run.results[0]).toMatchObject({ nights: 6, totalPrice: 1022, dates: { depart: "2027-02-07", return: "2027-02-13" } });
+    expect(run.results[0].totalPrice).toBeLessThan(1164);
   });
 });
