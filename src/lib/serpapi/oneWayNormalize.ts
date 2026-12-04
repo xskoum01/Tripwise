@@ -116,17 +116,19 @@ export function calendarOneWayToLegs(body: CalendarResponse, ctx: Omit<OneWayCon
 export function flightsOneWayToLegs(body: FlightsResponse, ctx: { from: string; to: string; date: string; adults: number; currency: string; now: Date }): EurotripLeg[] {
   const observedAt = serpTimestampToIso(body.search_metadata?.processed_at) ?? ctx.now.toISOString();
   const legs: EurotripLeg[] = [];
+  const arrivals = new Set(ctx.to.split(",").map((code) => code.trim().toUpperCase()));
   for (const option of flightOptions(body)) {
     const segments = toSegments(option.flights);
     if (segments.length === 0 || typeof option.price !== "number" || option.price <= 0) continue;
     const first = segments[0];
     const last = segments[segments.length - 1];
     // Only flights of exactly this route and departure date — never a neighbouring day.
-    if (first.origin !== ctx.from || last.destination !== ctx.to || first.departureDateTime.slice(0, 10) !== ctx.date) continue;
+    // `to` may list several arrival airports ("PRG,VIE,BRQ"): each leg keeps the airport it really lands at.
+    if (first.origin !== ctx.from || !arrivals.has(last.destination) || first.departureDateTime.slice(0, 10) !== ctx.date) continue;
     const carriers = [...new Set(segments.map((s) => s.carrierName).filter((c): c is string => Boolean(c)))];
     legs.push({
       from: ctx.from,
-      to: ctx.to,
+      to: last.destination,
       date: ctx.date,
       arrivalDate: last.arrivalDateTime.slice(0, 10),
       priceCzk: perPerson(option.price, ctx.adults),

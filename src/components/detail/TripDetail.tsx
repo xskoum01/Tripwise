@@ -22,6 +22,7 @@ import { DateSelector, tripHref } from "./DateSelector";
 import { FlightSection } from "./FlightSection";
 import { FlightVariants } from "./FlightVariants";
 import { FlightTicketsAction } from "./FlightTicketsAction";
+import { OpenJawSection } from "./OpenJawSection";
 import { WeatherSection } from "./WeatherSection";
 
 export function TripDetail({
@@ -30,6 +31,7 @@ export function TripDetail({
   now,
   notice,
   liveRefresh = false,
+  openJaw = false,
   dates = [],
   variants = [],
 }: {
@@ -38,6 +40,8 @@ export function TripDetail({
   now: string;
   notice?: string;
   liveRefresh?: boolean;
+  /** Show the open-jaw comparison (OPEN_JAW_ENABLED and live prices available). */
+  openJaw?: boolean;
   /** All known dates for this destination (incl. this one), from the catalogue. */
   dates?: CatalogueOffer[];
   /** Other flight combinations of those dates (catalogue offers not shown as a date). */
@@ -209,6 +213,9 @@ export function TripDetail({
             <FlightVariants variants={flightVariants} selectedId={offer.id} onSelect={selectDate} />
             <FlightSection offer={offer} plan={bookingPlan} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
           </div>
+
+          {/* Optional open-jaw comparison — explicit action, only where live prices can be fetched. */}
+          {openJaw && <OpenJawSection key={offer.id} offer={offer} adults={guests} />}
 
           <AccommodationSection city={offer.city} checkIn={checkIn} checkOut={checkOut} arrivalNote={arrivalNote} guests={guests} preset={preset} onPreset={setPreset} link={bookingLink} />
 

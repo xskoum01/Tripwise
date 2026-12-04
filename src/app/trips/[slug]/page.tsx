@@ -7,6 +7,7 @@ import { getOfferBySlug } from "@/lib/discovery/queries";
 import { formatShortRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { tripPath, withQuery } from "@/lib/routes";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
+import { isOpenJawEnabled } from "@/lib/openJaw/config";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function TripDetailPage({ params, searchParams }: Props) {
       photo={trip.photos[trip.offer.destinationCode]}
       now={now.toISOString()}
       liveRefresh={Boolean(getSerpApiConfig().apiKey) && process.env.SERPAPI_ENABLED !== "false"}
+      openJaw={isOpenJawEnabled() && Boolean(getSerpApiConfig().apiKey) && process.env.SERPAPI_ENABLED !== "false"}
       dates={trip.dates}
       variants={trip.variants}
       notice={
