@@ -131,3 +131,11 @@ describe("watch telemetry", () => {
     expect(watchTelemetry({ rules: 2, matchingOffers: 5, events: 0, durationMs: 3 }, { id: "w", at: AT })).toMatchObject({ paidCredits: 0, providerRequests: 0, kind: "watch" });
   });
 });
+
+describe("blocked reason", () => {
+  it("names the budget warning, not the first informational note", async () => {
+    const { blockedReasonOf } = await import("@/lib/search/searchService");
+    expect(blockedReasonOf({ warnings: ["Google Travel Explore: délka pobytu „týden“, ceny jsou orientační.", "PRG: Rozpočet SerpApi je vyčerpaný. Denní limit dotazů na SerpApi (1) je vyčerpaný."] })).toContain("Denní limit");
+    expect(blockedReasonOf({ warnings: ["poznámka"], errorMessage: "chyba" })).toBe("chyba");
+  });
+});

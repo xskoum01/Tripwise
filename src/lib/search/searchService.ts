@@ -168,7 +168,7 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
   const [primaryResult, ...localResults] = await Promise.all([runAdapter(primary, routedRequest, env), ...local.map((adapter) => runAdapter(adapter, request, env))]);
   diag.creditsUsed = primaryResult.creditsUsed ?? 0;
   diag.cacheHits = primaryResult.cacheHits ?? 0;
-  if (primaryResult.status === "skipped" && primaryResult.warnings[0]) diag.blockedReason = primaryResult.warnings[0];
+  if (primaryResult.status === "skipped") diag.blockedReason = blockedReasonOf(primaryResult);
 
   // 3) Fallback chain — decided on results that fit the requested length, not
   //    on the raw count (30 two-night offers do not answer "a week by the sea").
@@ -228,6 +228,12 @@ async function optimizeDates(request: TravelSearchRequest, routed: RoutedRun, ca
     diagnostics.notes.push(`Optimalizace termínů selhala: ${error instanceof Error ? error.message : "neznámá chyba"}`);
     return undefined;
   }
+}
+
+/** The warning that explains why the provider was skipped (budget, quota), not the first informational note. */
+export function blockedReasonOf(result: Pick<ProviderSearchResult, "warnings" | "errorMessage">): string | undefined {
+  const budget = result.warnings.find((w) => /limit|rozpočet|kvót|vyčerpan|rezerv/i.test(w));
+  return budget ?? result.errorMessage ?? result.warnings.at(-1);
 }
 
 /** Credits, requests and cache hits of the whole search, read from its shared budget. */
