@@ -57,7 +57,7 @@ export async function runDateOptimizer(
   let stop: string | undefined;
 
   for (const job of jobs) {
-    const query: CalendarQuery = { origin: job.origin, destination: job.destination, from: job.from, to: job.to, nights: job.nights, adults: ctx.adults ?? request.adults, directOnly: request.directOnly };
+    const query: CalendarQuery = { origin: job.origin, destination: job.destination, from: job.from, to: job.to, nights: job.nights, adults: ctx.adults ?? request.adults, directOnly: request.directOnly, maxStops: request.maxStops };
     const route = { origin: job.origin, destination: job.destination, nights: job.nights, from: job.from, to: job.to, reason: job.reason };
     if (stop || requests >= config.maxCalendarRequests) {
       diagnostics.routes.push({ ...route, outcome: "skipped", offers: 0, note: stop ?? "limit dotazů na kalendář" });

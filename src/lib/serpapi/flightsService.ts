@@ -3,6 +3,7 @@ import { recommendedVariant } from "@/lib/flights/variantPolicy";
 import type { ItineraryOption } from "@/lib/search/types";
 import type { SerpApiClient, SerpApiSearchOptions } from "./client";
 import type { SerpApiConfig } from "./config";
+import { serpStopsParam } from "./searchParams";
 import { flightOptions, flightOptionToItinerary, parseBookingOptions, type BookingChoice, type BookingResponse, type FlightOptionRaw, type FlightsResponse } from "./normalize";
 
 /**
@@ -18,6 +19,8 @@ export type RoundTripQuery = {
   returnDate: string;
   adults: number;
   directOnly?: boolean;
+  /** Max connections per direction (ignored when directOnly). */
+  maxStops?: number;
   maxPricePerPerson?: number;
 };
 
@@ -46,7 +49,7 @@ function baseParams(q: RoundTripQuery): Record<string, string> {
     return_date: q.returnDate,
     type: "1",
     adults: String(Math.max(1, Math.min(9, q.adults))),
-    ...(q.directOnly ? { stops: "1" } : {}),
+    ...serpStopsParam(q),
     ...(q.maxPricePerPerson ? { max_price: String(Math.round(q.maxPricePerPerson * Math.max(1, q.adults))) } : {}),
   };
 }

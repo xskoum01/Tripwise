@@ -2,7 +2,7 @@ import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { DurationPolicy, DurationSource } from "@/lib/search/durationPolicy";
 import type { ExploreScope } from "@/lib/search/regionScopes";
 
-export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week";
+export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week" | "season" | "exact";
 
 // Confidence level for the data source behind a result.
 //   official        — live data from an official airline or GDS API
@@ -109,6 +109,8 @@ export type TravelSearchRequest = {
   baggage: BaggageOption;
   avoidEarlyFlights: boolean;
   directOnly: boolean;
+  /** Max connections per direction ("maximálně jeden přestup"); undefined = any. directOnly wins. */
+  maxStops?: number;
   weekendOnly: boolean;
   destinationMode: DestinationMode;
   weatherPreference?: WeatherPreference;
@@ -139,6 +141,8 @@ export type TravelSearchRequest = {
   automated?: boolean;
   /** Number of adult travellers (prices stay per person). */
   adults?: number;
+  /** The party total a per-person budget was derived from ("pro dva do 20 000"), kept so the split can be undone. */
+  budgetPartyTotal?: number;
   /**
    * Where minNights/maxNights come from: an explicit user requirement (wish
    * numbers, advanced filters, discovery profile), a weekend phrase, the
@@ -156,7 +160,7 @@ export type TravelSearchRequest = {
 export type TripSearchRequest = TravelSearchRequest;
 
 /** Constraints the user can explicitly remove from a parsed wish (UI chips). */
-export type ClearableConstraint = "budget" | "dates" | "length" | "destination" | "origins" | "weather" | "direct";
+export type ClearableConstraint = "budget" | "dates" | "length" | "destination" | "origins" | "weather" | "direct" | "stops" | "early" | "travellers";
 
 /**
  * Input accepted by the search service.

@@ -31,6 +31,7 @@ import { errorProviderResult, type TravelSourceAdapter } from "./adapters/baseAd
 import { parseTravelWish, tripLengthFromWish, withDurationPolicy } from "./parseTravelWish";
 import { normalizeCurrency, postProcessResults } from "./postProcessResults";
 import { buildProviderLink } from "./providerLinks";
+import { withoutClearedFields } from "./constraintFields";
 import { scoreItinerary } from "./scoring";
 import { estimateTripTotalCost } from "@/lib/search/tripCost";
 import type {
@@ -266,6 +267,23 @@ function matchesDestinationMode(trip: ItineraryOption, request: TravelSearchRequ
   return registeredModes.includes(request.destinationMode);
 }
 
+/**
+ * Connections per direction: from the segments when both legs are known, else
+ * what the provider states (Explore), else unknown. Unknown never fails the
+ * max-connections constraint — price-only offers keep their place.
+ */
+function connectionsPerDirection(trip: ItineraryOption): number | undefined {
+  if (trip.outboundSegments.length > 0 && trip.inboundSegments.length > 0) return Math.max(trip.outboundSegments.length, trip.inboundSegments.length) - 1;
+  if (trip.stops !== undefined) return trip.stops;
+  return trip.direct ? 0 : undefined;
+}
+
+function withinMaxStops(trip: ItineraryOption, request: TravelSearchRequest): boolean {
+  if (request.maxStops === undefined || request.directOnly) return true;
+  const connections = connectionsPerDirection(trip);
+  return connections === undefined || connections <= request.maxStops;
+}
+
 function withinBudget(trip: ItineraryOption, request: TravelSearchRequest): boolean {
   if (request.maxBudget === undefined) return true;
   if ((request.budgetType ?? "flight") === "total") {
@@ -285,6 +303,7 @@ function matchesExceptDestinationMode(trip: ItineraryOption, request: TravelSear
   if (request.minNights && trip.nights < request.minNights) return false;
   if (request.maxNights && trip.nights > request.maxNights) return false;
   if (request.directOnly && !trip.direct) return false;
+  if (!withinMaxStops(trip, request)) return false;
   if (request.weekendOnly && !spansWeekend(trip.dates.depart, trip.dates.return)) return false;
   return true;
 }
@@ -299,6 +318,7 @@ function matchesExceptDuration(trip: ItineraryOption, request: TravelSearchReque
   if (!matchesDestinationMode(trip, request)) return false;
   if (request.minTemperatureC && trip.expectedTemperatureC !== undefined && trip.expectedTemperatureC < request.minTemperatureC) return false;
   if (request.directOnly && !trip.direct) return false;
+  if (!withinMaxStops(trip, request)) return false;
   return true;
 }
 
@@ -320,6 +340,7 @@ function matchesHardConstraints(trip: ItineraryOption, request: TravelSearchRequ
   if (!matchesDestinationMode(trip, request)) return false;
   if (request.minTemperatureC && (trip.expectedTemperatureC ?? 0) < request.minTemperatureC) return false;
   if (request.directOnly && !trip.direct) return false;
+  if (!withinMaxStops(trip, request)) return false;
   if (request.weekendOnly && !spansWeekend(trip.dates.depart, trip.dates.return)) return false;
   return true;
 }
@@ -334,6 +355,7 @@ function relaxationReasons(trip: ItineraryOption, request: TravelSearchRequest) 
   if (!matchesDestinationMode(trip, request)) reasons.push("má jiný typ destinace");
   if (request.minTemperatureC && (trip.expectedTemperatureC ?? 0) < request.minTemperatureC) reasons.push("má nižší očekávanou teplotu");
   if (request.directOnly && !trip.direct) reasons.push("obsahuje přestup");
+  if (!withinMaxStops(trip, request)) reasons.push("má víc přestupů, než chceš");
   return reasons;
 }
 
@@ -368,6 +390,7 @@ function buildRelaxationMessages(request: TravelSearchRequest, relaxedResults: I
     messages.push("Zkusili jsme Prahu a Vídeň jako alternativní odlety.");
   }
   if (request.directOnly && relaxedResults.some((trip) => !trip.direct)) messages.push("Povolili jsme přestup.");
+  if (relaxedResults.some((trip) => !withinMaxStops(trip, request))) messages.push("Povolili jsme víc přestupů.");
   if (request.minTemperatureC !== undefined && relaxedResults.some((trip) => (trip.expectedTemperatureC ?? 0) < request.minTemperatureC!)) {
     messages.push("Rozšířili jsme teplotní limit.");
   }
@@ -492,12 +515,15 @@ const CLEARED_LABELS: Record<ClearableConstraint, string> = {
   origins: "Letiště odletu jsme na tvé přání nastavili na výchozí Prahu a Vídeň.",
   weather: "Požadavek na počasí jsme na tvé přání vynechali.",
   direct: "Povolili jsme i lety s přestupem.",
+  stops: "Počet přestupů jsme na tvé přání neomezili.",
+  early: "Brzké ranní odlety jsme na tvé přání nepenalizovali.",
+  travellers: "Hledáme pro jednoho cestujícího (ceny jsou vždy na osobu).",
 };
 
 function clearConstraint(request: TravelSearchRequest, constraint: ClearableConstraint): TravelSearchRequest {
   switch (constraint) {
     case "budget":
-      return { ...request, maxBudget: undefined, budgetType: undefined };
+      return { ...request, maxBudget: undefined, budgetType: undefined, budgetPartyTotal: undefined };
     case "dates":
       return { ...request, dateFrom: undefined, dateTo: undefined, targetMonth: undefined, datePrecision: undefined, dateLabel: undefined };
     case "length":
@@ -510,6 +536,13 @@ function clearConstraint(request: TravelSearchRequest, constraint: ClearableCons
       return { ...request, minTemperatureC: undefined, weatherPreference: undefined };
     case "direct":
       return { ...request, directOnly: false };
+    case "stops":
+      return { ...request, maxStops: undefined };
+    case "early":
+      return { ...request, avoidEarlyFlights: false };
+    case "travellers":
+      // A party budget split per person goes back to the amount the user typed.
+      return { ...request, adults: 1, maxBudget: request.budgetPartyTotal ?? request.maxBudget, budgetPartyTotal: undefined };
   }
 }
 
@@ -526,7 +559,8 @@ export function buildSearchRequest(input: SearchTripsInput): TravelSearchRequest
   }
   let explicitOverride = false;
   if (overrides) {
-    const definedOverrides = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
+    // A removed chip beats advanced filters and preference defaults too.
+    const definedOverrides = Object.fromEntries(Object.entries(withoutClearedFields(overrides, cleared ?? [])).filter(([, value]) => value !== undefined));
     request = { ...request, ...definedOverrides };
     explicitOverride = definedOverrides.minNights !== undefined && definedOverrides.maxNights !== undefined;
     // Explicit dates replace whatever date phrase the wish contained.

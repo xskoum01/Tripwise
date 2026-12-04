@@ -2,7 +2,7 @@
 
 import { ORIGIN_OPTIONS } from "@/lib/preferences/preferences";
 import { formatCzk } from "@/lib/format/czech";
-import type { DestinationMode, OriginAirport, TravelSearchRequest } from "@/lib/search/types";
+import type { ClearableConstraint, DestinationMode, OriginAirport, TravelSearchRequest } from "@/lib/search/types";
 
 /**
  * Advanced filters ("Rozšířené filtry"). Everything here maps to real
@@ -57,6 +57,28 @@ export function advancedToOverrides(state: AdvancedState): Partial<TravelSearchR
   if (state.weather === "mild") overrides.minTemperatureC = 18;
   if (state.weather === "warm") overrides.minTemperatureC = 25;
   return overrides;
+}
+
+/** The filter state after the user removed a chip: the filter behind that chip is switched off too. */
+export function clearAdvancedFor(state: AdvancedState, key: ClearableConstraint): AdvancedState {
+  switch (key) {
+    case "budget":
+      return { ...state, flightMax: null };
+    case "dates":
+      return { ...state, dateFrom: "", dateTo: "" };
+    case "length":
+      return { ...state, length: "" };
+    case "origins":
+      return { ...state, origins: null };
+    case "destination":
+      return { ...state, type: "any" };
+    case "weather":
+      return { ...state, weather: "any" };
+    case "direct":
+      return { ...state, directOnly: false };
+    default:
+      return state;
+  }
 }
 
 export function activeAdvancedCount(state: AdvancedState): number {

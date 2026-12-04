@@ -35,5 +35,8 @@ export function chipsForRequest(request: TravelSearchRequest): RequestChip[] {
   if (request.origins.length > 0) chips.push({ key: "origins", kind: "Odlet", label: request.origins.map(originName).join(", ") });
   if (request.minTemperatureC !== undefined) chips.push({ key: "weather", kind: "Počasí", label: `od ${request.minTemperatureC} °C` });
   if (request.directOnly) chips.push({ key: "direct", kind: "Lety", label: "jen přímé" });
+  else if (request.maxStops !== undefined) chips.push({ key: "stops", kind: "Lety", label: request.maxStops === 0 ? "jen přímé" : `max. ${request.maxStops} ${request.maxStops === 1 ? "přestup" : "přestupy"}` });
+  if (request.avoidEarlyFlights) chips.push({ key: "early", kind: "Odlet", label: "ne brzy ráno" });
+  if (request.adults !== undefined && request.adults > 1) chips.push({ key: "travellers", kind: "Cestující", label: `${request.adults} osoby, ceny na osobu` });
   return chips;
 }

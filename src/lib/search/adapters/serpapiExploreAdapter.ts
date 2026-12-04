@@ -3,7 +3,7 @@ import type { SerpApiConfig } from "@/lib/serpapi/config";
 import { SerpApiError } from "@/lib/serpapi/errors";
 import { exploreToItineraries, type ExploreResponse } from "@/lib/serpapi/normalize";
 import { exploreAreaFor } from "@/lib/serpapi/exploreAreas";
-import { BEACHES_INTEREST, exploreDurationForRequest, exploreMonthFor } from "@/lib/serpapi/searchParams";
+import { BEACHES_INTEREST, exploreDurationForRequest, exploreMonthFor, serpStopsParam } from "@/lib/serpapi/searchParams";
 import type { ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
 
@@ -63,7 +63,7 @@ export class SerpApiExploreAdapter implements TravelSourceAdapter {
               ...(beaches ? { interest: BEACHES_INTEREST } : {}),
               month: month.month,
               travel_duration: duration.value,
-              ...(request.directOnly ? { stops: "1" } : {}),
+              ...serpStopsParam(request),
               ...(request.maxBudget && (request.budgetType ?? "flight") === "flight" ? { max_price: String(request.maxBudget) } : {}),
             },
             { category: request.purpose === "discovery" ? "discovery" : "interactive", manual: !request.automated, budget: request.creditBudget, cacheTtlMinutes: this.config.cacheTtlMinutes.explore },

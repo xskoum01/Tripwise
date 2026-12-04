@@ -171,3 +171,53 @@ Limitations: Calendar prices are indicative (price-only, no flight times) until 
 resolves a concrete itinerary; only routes already found by Explore / Flights are optimised; one
 origin per job.
 
+
+## Parser & constraint audit (2026-12-04)
+
+Offline NL benchmark: `src/lib/search/__tests__/benchmark/` (53 Czech queries — short, conversational,
+no diacritics, typos, multi-constraint; 6 of them held out, written after the first fixes). Each stated
+constraint is scored *ok* (applied), *flagged* (reported as unsupported), *ignored* (silently dropped)
+or *wrong* (wrong value / invented). Run: `BENCHMARK_OUT=nl.json npx vitest run src/lib/search/__tests__/benchmark`.
+The gate fails on any wrong field or on satisfaction below 100 %.
+
+| | Before (main 102fb75, 47 cases) | After (53 cases) |
+|---|---|---|
+| Correct / partial / incorrect | 27 / 14 / 6 | 53 / 0 / 0 |
+| Stated constraints applied or reported | 77.7 % | 100 % (5 reported as unsupported) |
+| Silently ignored / wrong | 21 / 12 | 0 / 0 |
+
+Fixed (`lib/search/wishConstraints.ts`):
+
+* **Budget from non-money numbers** — "Od 10. do 20. června" set a 20 Kč budget, "max 1 přestup" 1 Kč
+  (zero results). A budget is now only an amount with a money unit, or ≥ 300 not followed by a date,
+  month, nights, days, degrees or connections.
+* **Exact trip dates** — "od 10. do 20. června", "12.–15. března", "od 28. června do 5. července",
+  "10. 6. – 20. 6." → departure + return (`datePrecision: "exact"`, explicit nights). Google Flights
+  gets the exact pair instead of an Explore lookup (replay: 0 → 2 matches, 3 → 2 credits).
+* **Flexible window ≠ exact trip** — advanced filters "Nejdřív / Nejpozději" (1. 6. – 30. 6.) were sent
+  to Google Flights as one 29-night round trip and skipped the date finder. `exactDatesOf` now treats a
+  date pair as exact only with `datePrecision: "exact"` or when its span is itself an allowed length.
+* **Whole-trip and party budgets** — "celý výlet do 10 000" is a total budget; "pro dva do 20 000"
+  (total) is 10 000 per person (prices stay per person; the chip "Cestující" undoes the split).
+* **Travellers** — "pro dva", "pro 4 osoby", "s manželkou" → `adults` (wins over the preference).
+* **Max connections** — "maximálně jeden přestup", "max 1 přestup", "bez šílených přestupů" →
+  `maxStops` (SerpApi `stops`, post-filter on known segments; unknown connections never fail it).
+  An explicit wish beats a "direct only" preference.
+* **Synonyms** — "přímé lety", "přímým letem", "nonstop"; "brzy ráno" (soft early-departure penalty,
+  now with a chip); "přes 25 stupňů"; "co nejlevněji"; "kamkoliv na světě" (`exploreScope: "world"`);
+  seasons "na jaře", "v létě", "na začátku léta" (`datePrecision: "season"`).
+* **Destination read as origin** — "do Vídně" no longer makes Vienna a departure airport
+  (except "návrat do Vídně").
+* **Chips** — a removed chip now also beats advanced-filter overrides and preference defaults (before,
+  removing "jen přímé" with the preference on brought it straight back); removing a chip switches the
+  filter off in the panel, re-applying the filter brings the constraint back. New chips: max.
+  connections, "ne brzy ráno", travellers.
+* **Never silently ignored** — weekdays ("odlet v pátek, návrat v neděli"), "po práci" and "nejpozději
+  zpět v neděli večer" are listed under "Tohle zatím neumíme zohlednit".
+
+Replay baseline (`searchBaseline.test.ts`, identical recorded responses): all 20 previous scenarios
+unchanged with the optimiser on and off; new scenarios "Do Říma od 4. do 8. února" and "Řím 4.–8. února,
+max 1 přestup" 0 → 2 matches and 3 → 2 credits; "… jen přímé lety" drops the connecting offer.
+
+Known parser limits: "Za 14 dní" is read as a 13-night stay (could also mean "in two weeks");
+"Nejpozději" in the advanced filters bounds the departure, not the return.

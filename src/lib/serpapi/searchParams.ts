@@ -65,10 +65,25 @@ export function exploreMonthFor(request: Pick<TravelSearchRequest, "targetMonth"
   return { month: String(m) };
 }
 
-/** Exact round-trip dates (advanced filters) — Google Flights needs concrete dates. */
-export function exactDatesOf(request: Pick<TravelSearchRequest, "dateFrom" | "dateTo" | "datePrecision">): { outbound: string; inbound: string } | undefined {
-  if (!request.dateFrom || !request.dateTo || request.datePrecision) return undefined;
+/**
+ * Exact round-trip dates — Google Flights needs concrete dates. Exact means a
+ * wish like "od 10. do 20. června" (datePrecision "exact"), or a date pair
+ * without precision whose span is itself an allowed trip length. A flexible
+ * window ("nejdřív 1. 6., nejpozději 30. 6." for a 7-night stay) is not a
+ * 29-night trip: it goes to the date finder instead.
+ */
+export function exactDatesOf(request: Pick<TravelSearchRequest, "dateFrom" | "dateTo" | "datePrecision" | "minNights" | "maxNights">): { outbound: string; inbound: string } | undefined {
+  if (!request.dateFrom || !request.dateTo) return undefined;
+  if (request.datePrecision && request.datePrecision !== "exact") return undefined;
   const nights = Math.round((new Date(`${request.dateTo}T00:00:00Z`).getTime() - new Date(`${request.dateFrom}T00:00:00Z`).getTime()) / 86400000);
   if (nights < 1 || nights > 30) return undefined;
+  if (request.datePrecision !== "exact" && ((request.minNights !== undefined && nights < request.minNights) || (request.maxNights !== undefined && nights > request.maxNights))) return undefined;
   return { outbound: request.dateFrom, inbound: request.dateTo };
+}
+
+/** SerpApi `stops`: 1 = nonstop, 2 = max one connection, 3 = max two; undefined = any. */
+export function serpStopsParam(request: { directOnly?: boolean; maxStops?: number }): { stops: string } | Record<string, never> {
+  if (request.directOnly) return { stops: "1" };
+  if (request.maxStops !== undefined && request.maxStops >= 0 && request.maxStops <= 2) return { stops: String(request.maxStops + 1) };
+  return {};
 }
