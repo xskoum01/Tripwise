@@ -23,6 +23,10 @@ export type SerpApiConfig = {
   exploreMaxOrigins: number;
   /** Max Explore destinations kept per response (limits weather lookups). */
   exploreMaxResults: number;
+  /** Explore items above this price (in `currency`) are treated as implausible. */
+  exploreMaxPrice: number;
+  /** Explore items departing sooner than this many days are dropped. */
+  exploreMinLeadDays: number;
   /** Return legs resolved (via departure_token) per specific search. */
   flightsResolveReturns: number;
   timeoutMs: number;
@@ -56,6 +60,8 @@ export function getSerpApiConfig(env: NodeJS.ProcessEnv = process.env): SerpApiC
     maxCreditsPerScan: int(env.SERPAPI_MAX_CREDITS_PER_SCAN, 15, 1, 100),
     exploreMaxOrigins: int(env.SERPAPI_EXPLORE_MAX_ORIGINS, 2, 1, 6),
     exploreMaxResults: int(env.SERPAPI_EXPLORE_MAX_RESULTS, 30, 5, 100),
+    exploreMaxPrice: int(env.SERPAPI_EXPLORE_MAX_PRICE, 60000, 1000, 10000000),
+    exploreMinLeadDays: int(env.SERPAPI_EXPLORE_MIN_LEAD_DAYS, 2, 0, 30),
     flightsResolveReturns: int(env.SERPAPI_FLIGHTS_RESOLVE_RETURNS, 1, 0, 5),
     timeoutMs: int(env.SERPAPI_TIMEOUT_MS, 40000, 5000, 120000),
     cacheTtlMinutes: {

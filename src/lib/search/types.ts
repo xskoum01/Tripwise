@@ -1,5 +1,6 @@
 import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { DurationPolicy, DurationSource } from "@/lib/search/durationPolicy";
+import type { ExploreScope } from "@/lib/search/regionScopes";
 
 export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week";
 
@@ -126,8 +127,8 @@ export type TravelSearchRequest = {
   destinationAreaLabel?: string;
   /** Who is asking — drives the paid-API budget category. */
   purpose?: "interactive" | "discovery";
-  /** Explore scope for flexible searches without a destination: Europe (default) or anywhere. */
-  exploreScope?: "europe" | "world";
+  /** Explore scope for flexible searches without a destination: Europe (default), anywhere or a world region ("Asie", "Karibik"). */
+  exploreScope?: ExploreScope;
   /** Explore interest hint (beaches) for flexible searches. */
   exploreInterest?: "beaches";
   /** Upper bound on results kept by post-processing (default 12). */
@@ -252,6 +253,10 @@ export type ItineraryOption = {
   returnTime: string;
   baggageIncluded?: BaggageOption[];
   direct: boolean;
+  /** Connections per direction when the provider states it (Google Travel Explore). */
+  stops?: number;
+  /** One-way flight time in minutes when the provider states it (Google Travel Explore). */
+  flightDurationMinutes?: number;
   layoverHours?: number;
   weekendFit: number;
   destinationValue: number;

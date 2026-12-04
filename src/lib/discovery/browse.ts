@@ -2,6 +2,7 @@ import { distanceFromOriginKm, getDestinationProfile } from "@/lib/destinations/
 import { originGenitive } from "@/lib/format/czech";
 import { rankVariants, recommendedVariant, type RankedVariant, type VariantInput } from "@/lib/flights/variantPolicy";
 import { pickRepresentative } from "@/lib/search/durationPolicy";
+import { browsePolicyFor, isImpracticallyShort, isLongHaulOffer, matchesGeo, withinSoftBudget, type GeoFilter } from "./geography";
 import type { CatalogueOffer } from "./types";
 
 /**
@@ -20,10 +21,12 @@ export type BrowseFilters = {
   period: string; // "all" or YYYY-MM
   budget: BudgetFilter;
   duration: DurationFilter;
+  /** Evropa / Exotika / Celý svět (default: everything, as before). */
+  region: GeoFilter;
   sort: SortOrder;
 };
 
-export const DEFAULT_FILTERS: BrowseFilters = { category: "all", airport: "all", period: "all", budget: "all", duration: "all", sort: "recommended" };
+export const DEFAULT_FILTERS: BrowseFilters = { category: "all", airport: "all", period: "all", budget: "all", duration: "all", region: "all", sort: "recommended" };
 
 export const CATEGORY_OPTIONS: Array<[CategoryFilter, string]> = [
   ["all", "Všechny výlety"],
@@ -112,7 +115,8 @@ export function applyFilters(offers: CatalogueOffer[], filters: BrowseFilters, n
       (filters.airport === "all" || offer.origin === filters.airport) &&
       (filters.period === "all" || offer.departDate.startsWith(filters.period)) &&
       matchesBudget(offer, filters.budget) &&
-      matchesDuration(offer, filters.duration),
+      matchesDuration(offer, filters.duration) &&
+      matchesGeo(offer, filters.region ?? "all"),
   );
   return sortOffers(filtered, filters.sort);
 }
@@ -124,11 +128,15 @@ export function applyFilters(offers: CatalogueOffer[], filters: BrowseFilters, n
 
 const MIN_HIGHLIGHT_DISTANCE_KM = 450;
 
-/** Worth featuring as a trip (not a short regional hop or low-appeal destination). */
+/**
+ * Worth featuring as a trip: not a short regional hop or low-appeal
+ * destination, and not an impractically short long-haul stay (4 nights in
+ * Bangkok). One connection on a long-haul trip is normal and does not matter here.
+ */
 export function isHighlightWorthy(offer: CatalogueOffer): boolean {
   const { appeal } = getDestinationProfile(offer.destinationCode, { city: offer.city, country: offer.country });
   const distance = distanceFromOriginKm(offer.origin, offer.destinationCode);
-  return appeal >= 2 && (distance === undefined || distance >= MIN_HIGHLIGHT_DISTANCE_KM);
+  return appeal >= 2 && (distance === undefined || distance >= MIN_HIGHLIGHT_DISTANCE_KM) && !isImpracticallyShort(offer);
 }
 
 export function interestScore(offer: CatalogueOffer): number {
@@ -188,6 +196,19 @@ export function pickFeatured(offers: CatalogueOffer[], now: Date, hasPhoto: (cod
   if (picks.length < 3) take(withPhotoFirst(byPrice(worthy)), () => "Nejlevnější letenka");
 
   return picks.length === 3 ? picks : [];
+}
+
+/**
+ * "Za hranice Evropy": real long-haul offers worth highlighting, one card per
+ * destination, so they are not drowned by cheap European flights. Offers within
+ * the illustrative regional budget come first, then by interest. Empty when the
+ * catalogue has no long-haul offers (the section is then not rendered).
+ */
+export function longHaulHighlights(offers: CatalogueOffer[], limit = 4): DestinationGroup[] {
+  const candidates = offers.filter((offer) => isLongHaulOffer(offer) && isHighlightWorthy(offer));
+  return groupByDestination(candidates)
+    .sort((a, b) => Number(withinSoftBudget(b.primary)) - Number(withinSoftBudget(a.primary)) || interestScore(b.primary) - interestScore(a.primary))
+    .slice(0, limit);
 }
 
 // ── Flight variants ──────────────────────────────────────────────────────────
@@ -255,7 +276,7 @@ export function groupByDestination(offers: CatalogueOffer[], options: { priceFir
   // pickRepresentative). The other dates are listed chronologically.
   return [...groups.values()].map((group) => {
     const all = [group.primary, ...group.others];
-    const primary = options.priceFirst ? all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best)) : pickRepresentative(all);
+    const primary = options.priceFirst ? all.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best)) : pickRepresentative(all, browsePolicyFor(group.primary));
     const others = all.filter((offer) => offer !== primary).sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
     return { key: group.key, primary, others };
   });

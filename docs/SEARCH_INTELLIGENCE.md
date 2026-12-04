@@ -26,6 +26,7 @@ Weekend eligibility now uses the real dates (stay includes a Friday or Saturday 
 | Beach | 5–8 | 4–10 | 4 |
 | Island | 7–10 | 5–14 | 6 |
 | Beach weekend | 3–4 | 2–4 | 3 |
+| Long-haul (region scope or far destination) | 10–21 | 7–28 | 7 |
 | Weekend | 2–3 | 1–4 | 2 |
 | Explicit | user-defined | user-defined | user min |
 

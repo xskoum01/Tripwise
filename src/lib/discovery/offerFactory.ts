@@ -59,6 +59,8 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
       returnTime: trip.returnTime,
       baggageIncluded: trip.baggageIncluded,
       completeness: trip.completeness ?? "complete",
+      stops: trip.stops,
+      durationMinutes: trip.flightDurationMinutes,
     },
     source: {
       provider: trip.provider,
