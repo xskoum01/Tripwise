@@ -2,6 +2,11 @@ import { getDestinationModes } from "./destinations";
 import { longHaulConnectionRelief } from "./longHaul";
 import type { BaggageOption, ItineraryOption, ScoreBreakdown, TravelSearchRequest } from "./types";
 
+/** Daytime high from which the weather counts as a reason to go. */
+export const PLEASANT_TEMPERATURE_C = 18;
+/** Below this daytime high a beach trip is a walk by the sea, not a swim. */
+export const BEACH_SEASON_TEMPERATURE_C = 22;
+
 const baggageRank: Record<BaggageOption, number> = {
   backpack: 1,
   cabin: 2,
@@ -267,24 +272,25 @@ function buildExplanation(option: ItineraryOption, request: TravelSearchRequest,
 
   const originAccess = option.tripCostEstimate?.originAccessCostCzk;
   if (originAccess !== undefined && originAccess > 600) {
-    costReasons.push(`Dražší přístup na letiště (${Math.round(originAccess)} Kč).`);
+    costReasons.push(`dražší přístup na letiště (${Math.round(originAccess)} Kč)`);
   }
 
   if (option.totalTripEstimateCzk !== undefined) {
     const budgetBasis = (request.budgetType ?? "flight") === "total"
-      ? "Celkový odhad výletu (základ pro rozpočet):"
-      : "Celkový odhad výletu (orientační):";
-    costReasons.push(`${budgetBasis} ${Math.round(option.totalTripEstimateCzk)} Kč.`);
+      ? "celkový odhad výletu (základ pro rozpočet):"
+      : "celkový odhad výletu (orientační):";
+    costReasons.push(`${budgetBasis} ${Math.round(option.totalTripEstimateCzk)} Kč`);
   }
 
   const accommodation = option.tripCostEstimate?.accommodationEstimateCzk;
   if (accommodation !== undefined) {
-    costReasons.push(`Z toho ubytování odhad: ${Math.round(accommodation)} Kč.`);
+    costReasons.push(`z toho ubytování odhad ${Math.round(accommodation)} Kč`);
   }
 
   const reasons = [
     request.targetMonth && option.month === request.targetMonth ? `odpovídá měsíci ${monthLabel(option.month)}` : undefined,
-    option.expectedTemperatureC !== undefined && weatherReasons.length === 0 ? `má očekávanou teplotu ${option.expectedTemperatureC} °C` : undefined,
+    // Temperature is a reason only when it is a plus; 3 °C in Kraków is a fact, not a selling point.
+    option.expectedTemperatureC !== undefined && weatherReasons.length === 0 && option.expectedTemperatureC >= PLEASANT_TEMPERATURE_C ? `má příjemných ${option.expectedTemperatureC} °C` : undefined,
     option.destinationMode === "sea" ? "je u moře" : undefined,
     request.maxBudget && effectivePrice(option, request) !== undefined && effectivePrice(option, request)! <= request.maxBudget ? "vejde se do rozpočtu" : undefined,
     option.direct ? "má přímý let" : "má dostupnou návaznost s přestupem",
@@ -293,7 +299,11 @@ function buildExplanation(option: ItineraryOption, request: TravelSearchRequest,
     ...costReasons,
   ].filter(Boolean);
 
-  return `Doporučujeme, protože ${reasons.join(", ")}.`;
+  const caveat =
+    option.destinationMode === "sea" && option.expectedTemperatureC !== undefined && option.expectedTemperatureC < BEACH_SEASON_TEMPERATURE_C
+      ? ` Mimo koupací sezónu (kolem ${option.expectedTemperatureC} °C) — spíš na procházky u moře než ke koupání.`
+      : "";
+  return `Doporučujeme, protože ${reasons.join(", ")}.${caveat}`;
 }
 
 export function scoreItinerary(option: ItineraryOption, request: TravelSearchRequest): ItineraryOption {
