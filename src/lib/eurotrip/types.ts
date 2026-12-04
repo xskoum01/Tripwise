@@ -1,3 +1,4 @@
+import type { ProviderPrice } from "@/lib/pricing/providerPrice";
 import type { EurotripStyle } from "./defaults";
 import type { FlightSegment } from "@/lib/search/types";
 
@@ -28,7 +29,7 @@ export type EurotripLeg = {
   /** Price per person in CZK. */
   priceCzk: number;
   /** Price exactly as the provider returned it (total for the queried passengers). */
-  originalPrice: { amount: number; currency: string };
+  originalPrice: ProviderPrice;
   stops?: number;
   durationMin?: number;
   airline?: string;

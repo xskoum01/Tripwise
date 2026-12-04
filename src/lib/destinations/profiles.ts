@@ -141,6 +141,9 @@ const ROWS: Row[] = [
   ["CAG", "Cagliari", "Itálie", ["sea", "warm"], 39.22, 9.11],
   ["AHO", "Alghero", "Itálie", ["sea"], 40.56, 8.32],
   ["OLB", "Olbia", "Itálie", ["sea"], 40.92, 9.50],
+  // Calabria / western Sicily (served from Bratislava; coordinates of the towns)
+  ["SUF", "Lamezia Terme", "Itálie", ["sea", "warm"], 38.97, 16.31, { airportNote: "Kalábrie, ~1 h do Tropey" }],
+  ["TPS", "Trapani", "Itálie", ["sea", "warm"], 38.02, 12.51, { airportNote: "letiště Trapani-Marsala, západní Sicílie" }],
   // France / Benelux
   ["NCE", "Nice", "Francie", ["sea", "cityBreak"], 43.70, 7.27],
   ["MRS", "Marseille", "Francie", ["sea", "cityBreak"], 43.30, 5.37],
@@ -162,6 +165,8 @@ const ROWS: Row[] = [
   ["LHR", "Londýn", "Velká Británie", ["cityBreak"], 51.51, -0.13, { airportNote: "letiště Heathrow" }],
   ["SEN", "Londýn", "Velká Británie", ["cityBreak"], 51.51, -0.13, { airportNote: "letiště Southend" }],
   ["EDI", "Edinburgh", "Velká Británie", ["cityBreak"], 55.95, -3.19],
+  ["GLA", "Glasgow", "Velká Británie", ["cityBreak"], 55.86, -4.25],
+  ["BFS", "Belfast", "Velká Británie", ["cityBreak"], 54.60, -5.93, { airportNote: "Severní Irsko" }],
   ["MAN", "Manchester", "Velká Británie", ["cityBreak"], 53.48, -2.24],
   ["BRS", "Bristol", "Velká Británie", ["cityBreak"], 51.45, -2.59],
   ["DUB", "Dublin", "Irsko", ["cityBreak"], 53.35, -6.26],

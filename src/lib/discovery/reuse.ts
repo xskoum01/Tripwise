@@ -1,3 +1,4 @@
+import { checkSchedule, hasSchedule, tripTimesFrom } from "@/lib/search/schedule";
 import { matchesExploreScope } from "@/lib/search/regionScopes";
 import type { ItineraryOption, TravelSearchRequest } from "@/lib/search/types";
 import { freshnessOf } from "./catalogue";
@@ -25,6 +26,8 @@ export function offerMatchesRequest(offer: CatalogueOffer, request: TravelSearch
   if (request.destinationMode === "warm" && (offer.weather?.maxTempC ?? -Infinity) < (request.minTemperatureC ?? 18)) return false;
   if (request.minTemperatureC !== undefined && (offer.weather?.maxTempC ?? -Infinity) < request.minTemperatureC) return false;
   if (request.directOnly && !offer.flight.direct) return false;
+  // Weekdays, times and the return deadline: a strict violation never comes back from the catalogue.
+  if (hasSchedule(request) && checkSchedule(tripTimesFrom({ departDate: offer.departDate, returnDate: offer.returnDate, outbound: offer.flight.outbound, inbound: offer.flight.inbound }), request).status === "violated") return false;
   if (request.maxBudget !== undefined) {
     if ((request.budgetType ?? "flight") === "total") {
       if (offer.totalTripEstimateCzk === undefined || offer.totalTripEstimateCzk > request.maxBudget) return false;

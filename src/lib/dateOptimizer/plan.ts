@@ -1,3 +1,4 @@
+import { checkSchedule, hasSchedule, tripTimesFrom } from "@/lib/search/schedule";
 import { durationSuitability, resolveDurationPolicy, usableDestinationHours, type DurationPolicy } from "@/lib/search/durationPolicy";
 import { exactDatesOf } from "@/lib/serpapi/searchParams";
 import type { DateOptimizerDiagnostics, ItineraryOption, TravelSearchRequest } from "@/lib/search/types";
@@ -98,7 +99,9 @@ export function planDateOptimization(input: PlanInput): OptimizerPlan {
 
   const window = requestWindow(request, now);
   const relevant = input.candidates.filter(input.matchesNonDuration);
-  const suitable = relevant.filter((t) => t.nights >= policy.acceptable[0] && t.nights <= policy.acceptable[1] && suitabilityOf(t, policy) >= SUITED);
+  // A date "suits" when its length fits and its weekdays / return deadline fit (calendar can find such dates).
+  const datedFit = (t: ItineraryOption) => !hasSchedule(request) || checkSchedule(tripTimesFrom({ departDate: t.dates.depart, returnDate: t.dates.return }), request).status !== "violated";
+  const suitable = relevant.filter((t) => t.nights >= policy.acceptable[0] && t.nights <= policy.acceptable[1] && suitabilityOf(t, policy) >= SUITED && datedFit(t));
   if (suitable.length >= config.minSuitableResults) {
     return { trigger: "not-needed", jobs: [], notes: [`Nalezeno ${suitable.length} vhodných termínů — optimalizace není potřeba.`], policy };
   }
@@ -112,7 +115,7 @@ export function planDateOptimization(input: PlanInput): OptimizerPlan {
   const nights = targetNights(policy);
   const jobs: OptimizerJob[] = [];
   for (const trips of byRoute.values()) {
-    if (trips.some((t) => suitabilityOf(t, policy) >= SUITED)) continue;
+    if (trips.some((t) => suitabilityOf(t, policy) >= SUITED && datedFit(t))) continue;
     const anchor = trips.reduce((best, t) => ((t.priceCzk ?? t.totalPrice ?? Infinity) < (best.priceCzk ?? best.totalPrice ?? Infinity) ? t : best));
     // Around the cheap date Google found, inside the request window.
     let from = maxDate(window.from, addDays(anchor.dates.depart, -10));

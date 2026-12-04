@@ -2,6 +2,8 @@ import { parseDestinations } from "./destinationParser";
 import { isLongHaulRequest } from "./longHaul";
 import { resolveDurationPolicy, type DurationPolicy } from "./durationPolicy";
 import { parseTripLength, type ParsedTripLength } from "./tripLength";
+import { parseSchedule } from "./scheduleParser";
+import { parseRelativeDeparture, withoutRelativeDeparture } from "./relativeDates";
 import type { DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
 import {
   detectUnsupported,
@@ -72,7 +74,7 @@ export function withDurationPolicy(
   };
 }
 
-function normalizeText(text: string) {
+export function normalizeText(text: string) {
   return text
     .toLowerCase()
     .normalize("NFD")
@@ -81,7 +83,7 @@ function normalizeText(text: string) {
 
 /** Trip length phrase of a wish ("na dvě noci", "týden", "víkend"), if any. */
 export function tripLengthFromWish(wish: string): ParsedTripLength | undefined {
-  return parseTripLength(normalizeText(wish));
+  return parseTripLength(withoutRelativeDeparture(normalizeText(wish)));
 }
 
 const ORIGIN_NAMES: Array<[OriginAirport, string]> = [
@@ -377,7 +379,9 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
   // Only travellers named in the wish make a stated amount a party total — never a preference default.
   const budget = parseBudget(text, adults);
   const exactDates = parseExactDates(text, new Date());
-  const tripLength = parseTripLength(text);
+  // "Za 14 dní" says when to leave, never how long to stay.
+  const tripLength = parseTripLength(withoutRelativeDeparture(text));
+  const relative = parseRelativeDeparture(text, new Date());
   const origins = inferOrigins(text);
   const destinationMode = inferDestinationMode(text);
   const minTemperatureC = inferTemperature(text);
@@ -433,12 +437,18 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
   }
 
   // Dates: exact trip dates, then phrase-level windows, then a plain month, then a season.
-  const dateWindow = exactDates ? undefined : inferDateWindow(text);
+  const dateWindow = exactDates || relative ? undefined : inferDateWindow(text);
   if (exactDates) {
     parsed.dateFrom = exactDates.depart;
     parsed.dateTo = exactDates.return;
     parsed.datePrecision = "exact";
     parsed.dateLabel = exactDates.label;
+    parsed.targetMonth = undefined;
+  } else if (relative) {
+    parsed.dateFrom = relative.dateFrom;
+    parsed.dateTo = relative.dateTo;
+    parsed.datePrecision = "relative";
+    parsed.dateLabel = relative.label;
     parsed.targetMonth = undefined;
   } else if (dateWindow) {
     parsed.dateFrom = dateWindow.dateFrom;
@@ -477,8 +487,19 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
     parsed.exploreScope = "world";
   }
 
+  // Weekdays, departure / arrival times, night arrivals (strict when stated, soft when inferred).
+  const schedule = parseSchedule(text);
+  const { recognized, ...scheduleFields } = schedule;
+  Object.assign(parsed, scheduleFields);
+  if (schedule.softConstraints?.includes("departAfter")) parsed.assumptions = [...(parsed.assumptions ?? []), `„Po práci“ bereme jako odlet od ${schedule.departAfter} — jen jako přání, ne podmínku.`];
+
   // Recognized wishes the engine cannot apply yet are reported, never silently dropped.
-  const unsupported = detectUnsupported(text).map((key) => UNSUPPORTED_LABELS[key]);
+  const handled = new Set<string>([
+    ...(recognized.includes("departWeekdays") || recognized.includes("returnWeekdays") ? ["weekday"] : []),
+    ...(recognized.includes("departAfter") ? ["departAfter"] : []),
+    ...(recognized.includes("returnBy") || schedule.returnWeekdayLatest ? ["returnBy"] : []),
+  ]);
+  const unsupported = detectUnsupported(text).filter((key) => !handled.has(key)).map((key) => UNSUPPORTED_LABELS[key]);
   if (unsupported.length > 0) parsed.unsupportedConstraints = [...new Set([...(parsed.unsupportedConstraints ?? []), ...unsupported])];
 
   // The default flight budget (7 000 Kč) is a European default: applied to a

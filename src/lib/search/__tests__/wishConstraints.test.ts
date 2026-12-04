@@ -150,7 +150,23 @@ describe("search request (wish + chips + overrides)", () => {
     expect(chipsForRequest(request).find((c) => c.key === "dates")?.label).toBe("12.–15. března 2027");
   });
 
-  it("unsupported wishes are listed for the user", () => {
-    expect(buildSearchRequest({ wish: "Odlet v pátek po práci" }).unsupportedConstraints).toHaveLength(2);
+  it("weekday and time wishes are applied (stated strict, inferred soft), no longer reported as unsupported", () => {
+    const request = buildSearchRequest({ wish: "Odlet v pátek po práci" });
+    expect(request.unsupportedConstraints).toHaveLength(0);
+    expect(request).toMatchObject({ departWeekdays: [5], departAfter: "16:00", softConstraints: ["departAfter"] });
+    expect(request.assumptions?.join(" ")).toContain("Po práci");
+  });
+
+  it("an unrecognised time wording is still reported, never silently dropped", () => {
+    expect(buildSearchRequest({ wish: "Chci odpolední odlet" })).toMatchObject({ departAfter: "12:00", softConstraints: ["departAfter"] });
+    expect(buildSearchRequest({ wish: "Nejpozději zpět, až se setmí" }).unsupportedConstraints).toHaveLength(1);
+  });
+
+  it("'Nejpozději zpět' bounds the departures so the whole trip fits, and the chip removes it", () => {
+    const request = buildSearchRequest({ wish: "Týden u moře", overrides: { dateFrom: "2027-06-01", dateTo: "2027-06-30", latestReturn: "2027-06-30" } });
+    expect(request.latestReturn).toBe("2027-06-30");
+    expect(request.dateTo! <= "2027-06-24").toBe(true); // ≥ 6 nights must still end by 30. 6.
+    const cleared = buildSearchRequest({ wish: "Týden u moře", overrides: { dateFrom: "2027-06-01", dateTo: "2027-06-30", latestReturn: "2027-06-30" }, cleared: ["dates"] });
+    expect(cleared.latestReturn).toBeUndefined();
   });
 });

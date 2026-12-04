@@ -1,3 +1,4 @@
+import type { ScheduleConstraints } from "@/lib/search/schedule";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import type { OriginAirport } from "@/lib/search/types";
 
@@ -117,6 +118,12 @@ export type WatchCriteria = {
   /** Minimum expected daily maximum temperature at the destination (°C). */
   minTemperatureC?: number;
   passengers: number;
+  /**
+   * Weekdays, departure / arrival times and night arrivals from an intelligent
+   * search ("odlet v pátek po 16:00"). Times of price-only offers are unknown →
+   * such offers are "uncertain", never a confirmed match. Optional (older rules lack it).
+   */
+  schedule?: Omit<ScheduleConstraints, "latestReturn">;
 };
 
 export type ExactFlightTarget = {

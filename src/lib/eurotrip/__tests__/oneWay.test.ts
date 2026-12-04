@@ -34,7 +34,7 @@ describe("one-way normalisation (recorded p4 / p5)", () => {
     const legs = exploreOneWayToLegs(exploreBcn.data as OneWayExploreResponse, { from: "BCN", adults: 2, currency: "CZK", now: TEST_NOW, minDate: TEST_MIN_DATE, maxLegMinutes: 600 });
     const mxp = legs.find((l) => l.to === "MXP")!;
     expect(mxp.priceCzk).toBe(195);
-    expect(mxp.originalPrice).toEqual({ amount: 390, currency: "CZK" });
+    expect(mxp.originalPrice).toEqual({ amount: 390, currency: "CZK", passengers: 2 });
   });
 
   it("maps the one-way Calendar to one price per day", () => {

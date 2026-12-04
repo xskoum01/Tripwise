@@ -1,3 +1,4 @@
+import { providerPrice } from "@/lib/pricing/providerPrice";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { czechAirlineNames, originName } from "@/lib/format/czech";
 import type { ItineraryOption } from "@/lib/search/types";
@@ -47,7 +48,8 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
     returnDate: trip.dates.return,
     nights: trip.nights,
     priceCzk,
-    originalPrice: trip.originalPrice ?? (trip.totalPrice !== undefined && trip.currency ? { amount: trip.totalPrice, currency: trip.currency } : undefined),
+    // totalPrice is already per person on every itinerary, so the fallback covers one traveller.
+    originalPrice: trip.originalPrice ?? (trip.totalPrice !== undefined && trip.currency ? providerPrice(trip.totalPrice, trip.currency, 1) : undefined),
     totalTripEstimateCzk: trip.totalTripEstimateCzk !== undefined ? Math.round(trip.totalTripEstimateCzk) : undefined,
     costEstimate: trip.tripCostEstimate,
     weather:

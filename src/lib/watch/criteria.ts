@@ -1,3 +1,4 @@
+import { checkSchedule as evaluateSchedule, hasSchedule, tripTimesFrom } from "@/lib/search/schedule";
 import { toCzechCountry } from "@/lib/destinations/countries";
 import { isExpired } from "@/lib/discovery/catalogue";
 import type { CatalogueOffer } from "@/lib/discovery/types";
@@ -200,6 +201,17 @@ export const checkTripBudget: CriterionCheck = (offer, c) => {
   return total <= c.maxTripCzk ? OK : fail("celý výlet nad limitem");
 };
 
+/** Weekdays and times from the search; a strict miss fails, unknown flight times are "uncertain" (never a match). */
+export const checkSchedule: CriterionCheck = (offer, c) => {
+  if (!c.schedule || !hasSchedule(c.schedule)) return OK;
+  const verdict = evaluateSchedule(tripTimesFrom({ departDate: offer.departDate, returnDate: offer.returnDate, outbound: offer.flight.outbound, inbound: offer.flight.inbound }), c.schedule);
+  const strict = verdict.checks.filter((x) => !x.soft);
+  const violated = strict.find((x) => x.status === "violated");
+  if (violated) return fail(violated.note);
+  const open = strict.find((x) => x.status === "unknown");
+  return open ? unknown(open.note) : OK;
+};
+
 /** Criteria every flexible rule applies (destination / holiday / opportunity). */
 export const FLEXIBLE_CHECKS: CriterionCheck[] = [
   checkOrigin,
@@ -214,6 +226,7 @@ export const FLEXIBLE_CHECKS: CriterionCheck[] = [
   checkTemperature,
   checkPriceCeiling,
   checkTripBudget,
+  checkSchedule,
 ];
 
 /** Independent criteria are combined with AND; values inside one criterion (airports, destinations, types) with OR. */

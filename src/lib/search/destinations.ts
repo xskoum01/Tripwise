@@ -165,6 +165,17 @@ const CITY_ONLY_DESTINATIONS: Array<DestinationRegistryEntry & { code: string }>
   // Montenegro / North Macedonia coastal
   { code: "TGD", city: "Podgorica",             country: "Černá Hora",       modes: ["cityBreak"] },
   { code: "TIV", city: "Tivat",                 country: "Černá Hora",       modes: ["sea"] },
+  // Catalogue destinations the search registry did not know (Phase 4): without modes they never
+  // matched "k moři" / "město" searches. Classification from geography, not to inflate coverage.
+  { code: "PFO", city: "Pafos",                 country: "Kypr",             modes: ["sea", "warm"] },
+  { code: "SUF", city: "Lamezia Terme",         country: "Itálie",           modes: ["sea", "warm"] },
+  { code: "TPS", city: "Trapani",               country: "Itálie",           modes: ["sea", "warm"] },
+  { code: "PUY", city: "Pula",                  country: "Chorvatsko",       modes: ["sea"] },
+  { code: "TRN", city: "Turín",                 country: "Itálie",           modes: ["cityBreak"] },
+  { code: "BFS", city: "Belfast",               country: "Velká Británie",   modes: ["cityBreak"] },
+  { code: "BVA", city: "Paříž Beauvais",        country: "Francie",          modes: ["cityBreak"] },
+  { code: "KSC", city: "Košice",                country: "Slovensko",        modes: ["cityBreak"] },
+  { code: "BNX", city: "Banja Luka",            country: "Bosna a Hercegovina", modes: ["cityBreak"] },
 ];
 
 export const DESTINATION_REGISTRY = new Map<string, DestinationRegistryEntry>(

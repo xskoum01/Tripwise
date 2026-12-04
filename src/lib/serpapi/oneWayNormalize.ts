@@ -1,3 +1,4 @@
+import { providerPrice } from "@/lib/pricing/providerPrice";
 import type { EurotripLeg } from "@/lib/eurotrip/types";
 import { czechAirlineNames } from "@/lib/format/czech";
 import type { CalendarResponse } from "./calendar";
@@ -69,7 +70,7 @@ export function exploreOneWayToLegs(body: OneWayExploreResponse, ctx: OneWayCont
       to,
       date,
       priceCzk,
-      originalPrice: { amount: dest.flight_price, currency: ctx.currency },
+      originalPrice: providerPrice(dest.flight_price, ctx.currency, ctx.adults),
       stops: typeof dest.number_of_stops === "number" ? dest.number_of_stops : undefined,
       durationMin: typeof dest.flight_duration === "number" ? dest.flight_duration : undefined,
       airline: dest.airline ? czechAirlineNames(dest.airline) : undefined,
@@ -103,7 +104,7 @@ export function calendarOneWayToLegs(body: CalendarResponse, ctx: Omit<OneWayCon
       to: ctx.to,
       date,
       priceCzk,
-      originalPrice: { amount: entry.price, currency: ctx.currency },
+      originalPrice: providerPrice(entry.price, ctx.currency, ctx.adults),
       source: "google-calendar",
       observedAt,
       completeness: "price-only",
@@ -132,7 +133,7 @@ export function flightsOneWayToLegs(body: FlightsResponse, ctx: { from: string; 
       date: ctx.date,
       arrivalDate: last.arrivalDateTime.slice(0, 10),
       priceCzk: perPerson(option.price, ctx.adults),
-      originalPrice: { amount: option.price, currency: ctx.currency },
+      originalPrice: providerPrice(option.price, ctx.currency, ctx.adults),
       stops: segments.length - 1,
       durationMin: typeof option.total_duration === "number" ? option.total_duration : undefined,
       airline: carriers.length > 0 ? czechAirlineNames(carriers.join(", ")) : undefined,
