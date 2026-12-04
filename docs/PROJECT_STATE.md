@@ -13,7 +13,7 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 | `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", "Za hranice Evropy" (only with real long-haul offers), catalogue with Kam / category / airport / period / budget / length filters |
 | `/trips/[slug]` | Trip detail (`seville-from-prague-52f56a61`): photo hero, date selector, "Varianty letu", "Tvůj let", booking links (mixed-airline split), open-jaw section (flag), accommodation presets, weather, costs |
 | `/search` **Vyhledávač** | Intelligent search with parsed chips, advanced filters, trip cards, alternatives, saved searches, "Hlídat toto hledání", collapsed diagnostics |
-| `/watchlist` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip), "Nové příležitosti", rule editor, saved searches, newly discovered offers |
+| `/watchlist` **Hlídač letenek** | Watches (exact flight, Eurotrip, and one universal "travel opportunity" form over the legacy destination / holiday / opportunity kinds), "Nové příležitosti" feed, compact watch cards with offers sheet, paused/ended section, saved searches, newly discovered offers |
 | `/eurotrip` **Eurotrip** | Multi-city European trip (destination range, 2–4 at the default credit cap) from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg refresh, save, share, watch |
 | `/favorites` **Oblíbené** | Favourite trips, saved Eurotrips, price change since saved, compare up to 3 |
 | `/settings` **Nastavení** | Default airports, travellers, direct/early/baggage, accommodation style, local data management |
@@ -30,7 +30,7 @@ slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` i
 | Worldwide discovery / long-haul | ⚠️ implemented, provider unreliable | Unit/fixture tests; long-haul search parsing E2E; Asia Explore worked once, then returned "Fully empty" for PRG and VIE in the live scan (2026-12-04) → no long-haul offers in the catalogue |
 | Date optimizer | ✅ on by default (interactive) | PR #17, NAP benchmark fixture |
 | Flight variants + mixed-airline links | ✅ | E2E Journey A/G |
-| Watchlist (5 rule kinds) | ✅ | E2E Journey E; duplicate prevention PR #24 |
+| Watchlist (exact flight + universal travel-opportunity form) | ✅ catalogue-only matching | Unit tests (`lib/watch/__tests__`), browser QA `docs/qa/watchlist-2026-12-04/` (8 watches, desktop + mobile, no paid requests) |
 | Eurotrip | ✅ live-validated (7 credits) | 2 stored live itineraries, E2E Journey D; per-leg refresh not live-verified. Flexible search (ranges, flexible return airports) validated with fixtures + mocked browser QA only, not live |
 | Open-jaw (alternative return airport) | ⛔ off (`OPEN_JAW_ENABLED=false`) | Logic + UI E2E with a labelled fixture only; the live one-way check returned no results |
 | Settings → defaults | ✅ | E2E Journey F; catalogue unaffected |
@@ -154,13 +154,33 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 
 ### Hlídač (watch rules)
 
-- `lib/watch/model.ts` typed rules + criteria; `matching.ts` pure engine over already-loaded catalogue offers
-  and stored snapshots (events: new match, target reached, price drop ≥ 10 % and ≥ 200 Kč per person,
-  better dates, better connection); deduplicated by stable event keys. Prices are per person.
-- Stored in localStorage `tripwise_watch` (version 1) behind `WatchRepository`; favourites marked
-  "Hlídat cenu" are migrated once into exact-flight rules (favourites are not changed).
-- Checks run only while Tripwise is open: /watchlist load, homepage (catalogue already in the page) and
-  "Zkontrolovat teď" (re-reads `/api/discovery`, free). No background jobs, no e-mails.
+- Two modes. **Exact flight** (trip-detail bell → "Tento konkrétní let"): keeps itinerary identity
+  (`itinerarySignature`), original price, price history, optional target; another itinerary is never
+  substituted — cheaper dates / better connections are shown apart. **Travel opportunity**: one form
+  (`components/watch/OpportunityForm.tsx`, state + validation in `lib/watch/opportunity.ts`) for the legacy
+  kinds `destination` / `holiday` / `opportunity`; the stored kind is derived from the criteria (kept for
+  backward compatibility).
+- Criteria: own departure airports per watch (≥ 1), destinations as tags (cities, countries, IATA;
+  OR), region (`GeoScope`, contradictions with destinations are blocking errors with fix buttons), travel
+  types (Moře / Města / Za teplem / Víkendy, OR), period (rolling 3 months — default, month, range where
+  the whole trip must fit, long-term = up to the 12-month catalogue horizon), nights min–max, max round-trip
+  fare per person; "Další možnosti": direct only, min temperature, full-trip budget, passengers, drop
+  thresholds. Independent criteria combine with AND; missing data never passes a strict criterion
+  ("nejisté" list, no alert). Expired, past, priceless, mock, demo, search-link-only and sandbox (`official-test`) offers are excluded.
+- Auto-generated Czech name (`autoName`) until the user edits it (`titleAuto`); summary sentence before saving.
+- Events (`matching.ts`): target reached; price drop of the **same** offer id + same itinerary signature with
+  a newer observation (default ≥ 10 % **and** ≥ 200 Kč per person); new match only when the watch has a price
+  limit; "nejnižší cena destinace" only with ≥ 3 earlier like-for-like observations (same origin +
+  destination); better connection (fewer stops, ≤ 5 % dearer); better dates for exact flights. Stable event
+  keys, one event per destination and check, max 5 per check. Per-watch observations
+  (`ruleObservations`, ≤ 150 per watch) are the like-for-like history.
+- Migration: storage stays `tripwise_watch` version 1 (additive optional fields only, so an older tab never
+  resets the data); legacy rules are read as-is and never broadened (unknown date mode = unknown, invalid
+  destination list falls back to the legacy destination). Favourites marked "Hlídat cenu" are still migrated
+  once into exact-flight rules.
+- Checks run only while Tripwise is open (/watchlist load, homepage, "Zkontrolovat nyní / vše") and compare
+  with the already-loaded catalogue (`GET /api/discovery`, free). Zero paid requests; no background jobs,
+  e-mails or push notifications. Extension points: `WatchRepository` (server storage), a notifier for events.
 
 ### Eurotrip
 
@@ -205,7 +225,10 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   recorded when a scan or search re-finds the same trip.
 - Without a Travelpayouts token the only priced source is the Ryanair unofficial fare finder (cheapest
   few destinations per origin/window), so the catalogue is biased towards Ryanair routes; prices are indicative.
-- Favourites, preferences and saved searches live in browser localStorage (per device).
+- Favourites, preferences, saved searches and watches live in browser localStorage (per device, per browser).
+- Watches only see what the catalogue already holds (scans + searches): a destination the scans never cover
+  (e.g. Sri Lanka while long-haul Explore is empty) will not match, and prices are as old as the last scan
+  (shown on every offer). No background monitoring and no notifications outside the open page.
 - Trip cost estimate excludes food/entries; accommodation is a rough per-destination average.
 - Booking.com parameters were verified manually on 2026-12-02 and can change.
 - Wikimedia rate limits mean photos fill in gradually over several scans.

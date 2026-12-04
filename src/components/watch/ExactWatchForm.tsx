@@ -141,7 +141,7 @@ export function ExactWatchForm({ initial, mode, onSave, onCancel }: { initial: W
           Zrušit
         </button>
         <button type="submit" className="min-h-12 flex-[2] rounded-[14px] border-0 bg-forest px-5 text-[15px] font-semibold text-white sm:flex-none">
-          {mode === "create" ? "Hlídat tento let" : "Uložit změny"}
+          {mode === "create" ? "Vytvořit hlídač" : "Uložit změny"}
         </button>
       </div>
     </form>
