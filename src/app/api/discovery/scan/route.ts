@@ -53,7 +53,10 @@ export async function POST(request: Request) {
       repository: getCatalogueRepository(),
       search: (input) => searchTrips(scheduled ? { ...input, overrides: { ...input.overrides, automated: true } } : input),
       config,
-      serpapi: useSerpApi ? { profiles, creditBudget: new CreditBudget(serpapiConfig.maxCreditsPerScan) } : undefined,
+      // A full scan rotates a bounded number of long-haul steps; an explicit profile refresh runs what was asked.
+      serpapi: useSerpApi
+        ? { profiles, creditBudget: new CreditBudget(serpapiConfig.maxCreditsPerScan), maxLongHaulSteps: requested.length > 0 ? undefined : config.longHaulStepsPerScan }
+        : undefined,
       onDestinations: async (codes) => {
         await resolvePhotos(codes, config.photoLookupsPerScan);
       },

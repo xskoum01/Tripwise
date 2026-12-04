@@ -6,7 +6,8 @@ import { REPLAY_NOW, replayState } from "./replay";
 
 /**
  * Search-level regression matrix on recorded responses (offline, no credits).
- * The Calendar optimiser stays disabled unless a test enables it.
+ * The Calendar optimiser is on by default; tests that assert the "off" path set
+ * DATE_OPTIMIZER_ENABLED=false explicitly (beforeEach).
  */
 
 vi.mock("@/lib/weather/openMeteoService", () => ({ enrichWeather: async <T,>(trip: T) => trip }));
@@ -49,7 +50,7 @@ describe("search intelligence — regression matrix (recorded responses)", () =>
   });
   afterAll(() => vi.useRealTimers());
   beforeEach(() => {
-    delete process.env.DATE_OPTIMIZER_ENABLED;
+    process.env.DATE_OPTIMIZER_ENABLED = "false";
   });
 
   it("anywhere cheap: the same cheap, unexpected destinations as before (coverage preserved)", async () => {
@@ -146,5 +147,30 @@ describe("search intelligence — regression matrix (recorded responses)", () =>
     const r = await search({ wish: "Víkend v Římě" });
     expect(r.results.length).toBeGreaterThan(0);
     expect(r.dateOptimizerDiagnostics?.routes[0]?.outcome).toBe("empty");
+  });
+
+  it("default configuration (no env): optimiser on, coverage of a broad search unchanged, no extra calls", async () => {
+    delete process.env.DATE_OPTIMIZER_ENABLED;
+    const r = await search({ wish: "Kamkoliv levně" });
+    expect(r.dateOptimizerDiagnostics?.enabled).toBe(true);
+    expect(r.results.length).toBe(12);
+    expect(new Set(r.results.map((t) => t.destinationAirportCode)).size).toBe(10);
+    expect(replayState.calls).not.toContain("google_flights_calendar");
+  });
+
+  it("default configuration: discovery scans never call the Calendar", async () => {
+    delete process.env.DATE_OPTIMIZER_ENABLED;
+    const r = await search({ wish: "Na dvě noci do Barcelony v únoru", overrides: { purpose: "discovery" } });
+    expect(replayState.calls).not.toContain("google_flights_calendar");
+    expect(r.dateOptimizerDiagnostics?.creditsUsed ?? 0).toBe(0);
+  });
+
+  it("Naples 6 nights in February (recorded live Calendar): exact-length dates, cheapest 1 022 Kč", async () => {
+    delete process.env.DATE_OPTIMIZER_ENABLED;
+    const r = await search({ wish: "Z Vídně do Neapole v únoru na 6 nocí" });
+    expect(r.results.length).toBeGreaterThan(0);
+    expect(r.results.every((t) => t.nights === 6 && t.destinationAirportCode === "NAP")).toBe(true);
+    expect(Math.min(...r.results.map((t) => t.priceCzk ?? Infinity))).toBe(1022);
+    expect(replayState.calls.length).toBeLessThanOrEqual(3);
   });
 });

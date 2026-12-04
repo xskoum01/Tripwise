@@ -21,7 +21,7 @@ export type EurotripConfig = {
   maxLegMinutes: number;
   /** A stored itinerary expires this long after its last price check. */
   ttlHours: number;
-  /** Legs departing sooner than this are dropped (too late to plan). */
+  /** Legs departing sooner than this are dropped (too late to plan) — SERPAPI_EXPLORE_MIN_LEAD_DAYS. */
   minDaysAhead: number;
   dataDir: string;
 };
@@ -41,7 +41,7 @@ export function getEurotripConfig(env: NodeJS.ProcessEnv = process.env): Eurotri
     minHopKm: int(env.EUROTRIP_MIN_HOP_KM, 300, 0, 2000),
     maxLegMinutes: int(env.EUROTRIP_MAX_LEG_MINUTES, 600, 120, 1440),
     ttlHours: int(env.EUROTRIP_TTL_HOURS, 72, 1, 24 * 14),
-    minDaysAhead: 2,
+    minDaysAhead: int(env.SERPAPI_EXPLORE_MIN_LEAD_DAYS, 2, 0, 30),
     dataDir: env.DISCOVERY_DATA_DIR ?? ".data",
   };
 }

@@ -3,9 +3,10 @@ import { DiscoveryCatalogue } from "@/components/discovery/DiscoveryCatalogue";
 import { DiscoveryHero } from "@/components/discovery/DiscoveryHero";
 import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
 import { EmptyCatalogue, HowItWorks, WatchCta } from "@/components/discovery/HomeSections";
+import { LongHaulSection } from "@/components/discovery/LongHaulSection";
 import { RecentStrip } from "@/components/discovery/RecentStrip";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
-import { isHighlightWorthy, pickFeatured } from "@/lib/discovery/browse";
+import { isHighlightWorthy, longHaulHighlights, pickFeatured } from "@/lib/discovery/browse";
 import { getCatalogueSnapshot } from "@/lib/discovery/queries";
 import { formatRelative, fromWithNumber, pluralCz } from "@/lib/format/czech";
 
@@ -38,6 +39,7 @@ export default async function DiscoverPage() {
         <>
           <RecentStrip offers={highlightable.length >= 5 ? highlightable : offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
           <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
+          <LongHaulSection groups={longHaulHighlights(offers)} photos={photos} now={snapshot.generatedAt} />
           <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} />
           <div className="mx-auto mt-8 flex max-w-site flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
             <p className="m-0 max-w-xl text-sm text-muted">

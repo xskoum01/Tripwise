@@ -11,6 +11,7 @@ import type {
   WeatherConfidence,
 } from "@/lib/search/types";
 import type { TripCostEstimate } from "@/lib/search/tripCost";
+import type { StepHistory } from "./profileRotation";
 
 /** How an offer entered the catalogue. */
 export type DiscoverySource = "scan" | "search";
@@ -42,6 +43,10 @@ export type OfferFlight = {
   baggageIncluded?: string[];
   /** price-only (Explore), outbound-only, or complete (both legs known). Missing = complete (legacy). */
   completeness?: ItineraryCompleteness;
+  /** Connections per direction when the provider stated it (Explore); missing on older offers. */
+  stops?: number;
+  /** One-way flight time in minutes when the provider stated it (Explore); missing on older offers. */
+  durationMinutes?: number;
 };
 
 export type OfferSource = {
@@ -131,6 +136,8 @@ export type CatalogueState = {
   offers: CatalogueOffer[];
   lastScan?: ScanSummary;
   scanLock?: { startedAt: string };
+  /** When each discovery step last ran — drives the long-haul rotation. Missing in older files. */
+  stepHistory?: StepHistory;
 };
 
 export type OfferFreshness = "fresh" | "aging" | "stale" | "expired";

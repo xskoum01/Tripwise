@@ -1,6 +1,7 @@
 import { getDestinationInfo, getDestinationModes } from "@/lib/search/destinations";
 import type { DestinationMode } from "@/lib/search/types";
 import { toCzechCountry } from "./countries";
+import { LONG_HAUL_DESTINATIONS } from "./longHaulDestinations";
 
 /**
  * Destination profiles used by the presentation layer (cards, detail pages,
@@ -45,6 +46,9 @@ const TOP_APPEAL = new Set([
   "SPU", "DBV", "ZAD", "PUY", "TIV",
   "ATH", "JTR", "JMK", "CHQ", "HER", "RHO", "CFU", "KGS", "ZTH", "PVK", "KLX", "SKG",
   "LCA", "PFO", "MLA", "AYT", "DLM", "IST", "SAW", "HRG", "RMF", "SSH", "RAK", "AGA", "TLV", "AMM", "TBS", "KUT",
+  // Long-haul classics
+  "DXB", "MCT", "BKK", "HKT", "USM", "DPS", "SIN", "HAN", "SGN", "NRT", "HND", "KIX", "ICN", "HKG",
+  "MLE", "CMB", "MRU", "SEZ", "ZNZ", "JFK", "EWR", "MIA", "LAX", "SFO", "CUN", "PUJ", "HAV",
 ]);
 
 // Practical or regional hops that rarely make a "trip worth catching".
@@ -241,8 +245,10 @@ const ROWS: Row[] = [
   ["TBS", "Tbilisi", "Gruzie", ["cityBreak"], 41.72, 44.79],
 ];
 
+const LONG_HAUL_ROWS: Row[] = LONG_HAUL_DESTINATIONS.map((d) => [d.code, d.city, d.country, d.modes, d.lat, d.lng, { wikiTitle: d.wikiTitle, airportNote: d.airportNote }]);
+
 const PROFILE_BY_CODE = new Map<string, DestinationProfile>(
-  ROWS.map(([code, city, country, modes, lat, lng, extra]) => [
+  [...ROWS, ...LONG_HAUL_ROWS].map(([code, city, country, modes, lat, lng, extra]) => [
     code,
     {
       code,

@@ -66,7 +66,7 @@ export async function exploreOneWay(
 ): Promise<OneWayFetch> {
   const adults = q.adults ?? 1;
   const res = await client.search<OneWayExploreResponse>(exploreOneWayParams(q.from, q.when, q.areaId, adults), { ...options, cacheTtlMinutes: config.cacheTtlMinutes.explore });
-  const legs = exploreOneWayToLegs(res.data, { from: q.from, adults, currency: config.currency, now: q.now, minDate: q.minDate, maxLegMinutes: q.maxLegMinutes });
+  const legs = exploreOneWayToLegs(res.data, { from: q.from, adults, currency: config.currency, now: q.now, minDate: q.minDate, maxLegMinutes: q.maxLegMinutes, minLeadDays: config.exploreMinLeadDays });
   return { legs, charged: res.charged, fromCache: res.fromCache };
 }
 

@@ -31,7 +31,7 @@ export function estimateEurotripCosts(legs: EurotripLeg[], stays: Stay[], origin
 
   let transfers = 0;
   for (const stay of stays) {
-    const profile = destinationCostProfile(stay.code);
+    const profile = destinationCostProfile(stay.code, stay.country);
     transfers += profile.transferCostCzk;
     lines.push({ label: `Ubytování ${stay.city} (${nightsLabel(stay.nights)})`, valueCzk: round10(profile.nightlyAccommodationEstimateCzk * stay.nights), note: "hrubý odhad na osobu" });
   }

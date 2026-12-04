@@ -57,10 +57,59 @@ Airline search links (free) always run. Providers are no longer all called at on
 
 `lib/discovery/serpapiProfiles.ts` — one Explore search per profile × airport:
 cheap-europe (PRG, VIE), weekend (PRG, VIE), beach (PRG, VIE), warm (PRG), regional (BRQ, PED, KTW, BTS),
-last-minute (PRG, VIE), summer (PRG, VIE; skipped while July is beyond Explore's 6-month window).
+last-minute (PRG, VIE), summer (PRG, VIE; skipped while July is beyond Explore's 6-month window), plus the
+rotated long-haul profiles described under "Worldwide discovery".
 A full refresh is ≤ 15 credits (`SERPAPI_MAX_CREDITS_PER_SCAN`) and usually less thanks to the 6 h cache.
 Profiles can be refreshed individually in Nastavení. Scheduled refresh is prepared (token-protected,
 `DISCOVERY_SCHEDULE_ENABLED=false` by default, no borrowing between allocations) but not enabled.
+
+## Worldwide discovery (long-haul)
+
+Live probes 2026-12-04 (3 credits, responses stored as replay fixtures in
+`src/lib/search/__tests__/fixtures/recorded/explore-{world,asia,namerica}-*.json`):
+
+| Request | Result |
+|---|---|
+| Explore PRG, **no area**, 2 weeks | 67 destinations, 12 priced — all Europe/Turkey. "Anywhere" never surfaces long-haul. |
+| Explore PRG, `arrival_area_id=/m/0j0k` (Asia) | 99 / 31 priced: Dubai 5 937, Bangkok 12 410, Phuket 12 916, Bali 17 960, Tokyo, Seoul … Maldives listed but unpriced. Junk: departures *today* with absurd prices (Macao 105 767, Yekaterinburg 128 450). |
+| Explore VIE, `arrival_area_id=/m/059g4` (North America) | 52 priced incl. Mexico and the Caribbean (Cancún 16 546, Punta Cana 17 679). MIA returned twice (Miami + Fort Lauderdale). |
+
+**Region area ids** (`lib/serpapi/exploreAreas.ts`). SerpApi documents only Europe `/m/02j9z` and
+country examples; the others are Google Knowledge Graph ids.
+
+| Scope (wish words) | Area used | Verified | Narrowed to |
+|---|---|---|---|
+| `asia` (Asie) | `/m/0j0k` | yes | Asia, Middle East, Indian Ocean |
+| `southeast-asia` (jihovýchodní Asie) | `/m/0j0k` (own id `/m/073q1` unverified) | parent yes | Asia |
+| `indian-ocean` (Indický oceán) | `/m/0j0k` | parent yes | Indian Ocean |
+| `middle-east` (Blízký východ) | `/m/0j0k` (own id `/m/04wsz` unverified) | parent yes | Middle East |
+| `exotic` (exotika) | `/m/0j0k` | yes | all long-haul regions |
+| `north-america` (do Ameriky, USA) | `/m/059g4` | yes | North America + Caribbean |
+| `caribbean` (Karibik) | `/m/059g4` (own id `/m/0261m` unverified) | parent yes | Caribbean (incl. Cancún) |
+| `africa` (Afrika) | `/m/0dg3n1` | **no** | Africa, Indian Ocean |
+| `oceania` (Austrálie) | `/m/05nrg` | **no** | Oceania |
+
+`EXPLORE_REGION_AREAS="caribbean=/m/0261m,middle-east=/m/04wsz"` switches a scope to another id.
+Named places with an airport ("Thajsko", "Srí Lanka", "Bali", "Dubaj", "Maledivy", "Zanzibar",
+"Mauricius", "Omán", "Japonsko", "Mexiko", "do New Yorku") go to Google Flights as specific routes.
+
+**Plausibility filter** (`lib/serpapi/exploreSanity.ts`, every Explore response): drop items departing
+sooner than `SERPAPI_EXPLORE_MIN_LEAD_DAYS` (2) days, priced above 3 × the median of the same response
+(needs ≥ 5 priced items) or above `SERPAPI_EXPLORE_MAX_PRICE` (60 000 Kč). Explore keeps one entry per
+airport + dates (MIA once). Prices stay indicative, price-only.
+
+**Long-haul profiles** (PRG, VIE; soft budgets are for ranking/highlighting only — discovery never filters
+by budget): Asie a Indický oceán (10–21 nocí, 16 000 Kč; the Indian Ocean has no reliable area of its own,
+the Asia area contains it), Blízký východ (4–8, 7 000), Severní Amerika (7–14, 14 000), Karibik (10–16,
+18 000). "Dálky kamkoli" (Explore without area) exists but is off unless listed in
+`DISCOVERY_SERPAPI_PROFILES` — the probe showed it returns Europe.
+
+**Rotation** (`lib/discovery/profileRotation.ts`): a full scan runs all European profiles first, in their
+usual order, then at most `DISCOVERY_LONG_HAUL_STEPS_PER_SCAN` (2) long-haul profile × airport steps, least
+recently scanned first (`stepHistory` in the catalogue file; older files simply lack it). Everything shares
+the per-scan cap `SERPAPI_MAX_CREDITS_PER_SCAN` (15): when the European steps spend all 15 credits, the
+long-haul steps are skipped (and stay first in the rotation); they run when European steps are cached or out
+of Explore's window (e.g. July). Refreshing named profiles from Nastavení runs exactly those profiles.
 
 ## Credit budget
 
@@ -97,5 +146,5 @@ Until then: personal / private use only.
 
 ## Search intelligence
 
-Duration policy, Czech trip-length semantics and the feature-flagged Google Flights Calendar date optimiser
+Duration policy, Czech trip-length semantics and the Google Flights Calendar date optimiser (on for interactive search, off for discovery)
 (`google_flights_calendar`) are described in [SEARCH_INTELLIGENCE.md](SEARCH_INTELLIGENCE.md).

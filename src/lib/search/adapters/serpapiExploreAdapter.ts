@@ -2,7 +2,8 @@ import type { SerpApiClient } from "@/lib/serpapi/client";
 import type { SerpApiConfig } from "@/lib/serpapi/config";
 import { SerpApiError } from "@/lib/serpapi/errors";
 import { exploreToItineraries, type ExploreResponse } from "@/lib/serpapi/normalize";
-import { BEACHES_INTEREST, EUROPE_KGMID, exploreDurationForRequest, exploreMonthFor } from "@/lib/serpapi/searchParams";
+import { exploreAreaFor } from "@/lib/serpapi/exploreAreas";
+import { BEACHES_INTEREST, exploreDurationForRequest, exploreMonthFor } from "@/lib/serpapi/searchParams";
 import type { ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
 
@@ -39,7 +40,8 @@ export class SerpApiExploreAdapter implements TravelSourceAdapter {
     if (request.origins.length > origins.length) warnings.push(`Explore prohledává nejvýš ${origins.length} letiště najednou: ${origins.join(", ")}.`);
     if (month.note) warnings.push(month.note);
 
-    const area = request.destinationAreaId ?? (request.exploreScope === "world" ? undefined : EUROPE_KGMID);
+    // Country (wish) → its own area; otherwise Europe, anywhere or a world region (Asie, Karibik …).
+    const area = request.destinationAreaId ?? exploreAreaFor(request.exploreScope);
     const beaches = request.exploreInterest === "beaches" || request.destinationMode === "sea";
     const results: ItineraryOption[] = [];
     let credits = 0;
@@ -82,7 +84,13 @@ export class SerpApiExploreAdapter implements TravelSourceAdapter {
       } else if ("res" in outcome && outcome.res) {
         credits += outcome.res.charged;
         cacheHits += outcome.res.fromCache ? 1 : 0;
-        results.push(...exploreToItineraries(outcome.res.data, outcome.origin, { currency: this.config.currency, maxResults: this.config.exploreMaxResults }));
+        results.push(
+          ...exploreToItineraries(outcome.res.data, outcome.origin, {
+            currency: this.config.currency,
+            maxResults: this.config.exploreMaxResults,
+            sanity: { now: this.now(), minLeadDays: this.config.exploreMinLeadDays, maxPriceCzk: this.config.exploreMaxPrice },
+          }),
+        );
       }
     }
 

@@ -1,4 +1,5 @@
 import { parseDestinations } from "./destinationParser";
+import { isLongHaulRequest } from "./longHaul";
 import { resolveDurationPolicy, type DurationPolicy } from "./durationPolicy";
 import { parseTripLength, type ParsedTripLength } from "./tripLength";
 import type { BudgetType, DatePrecision, DestinationMode, OriginAirport, TravelSearchRequest } from "./types";
@@ -44,7 +45,7 @@ export function withDurationPolicy(
 ): TravelSearchRequest {
   const explicitNights: [number, number] | undefined =
     options.explicit && request.minNights !== undefined && request.maxNights !== undefined ? [request.minNights, request.maxNights] : undefined;
-  const policy = resolveDurationPolicy(request, { length: options.length, explicitNights, cleared: options.cleared, now: options.now });
+  const policy = resolveDurationPolicy({ ...request, longHaul: isLongHaulRequest(request) }, { length: options.length, explicitNights, cleared: options.cleared, now: options.now });
   const note = durationNote(policy);
   const assumptions = (request.assumptions ?? []).filter((item) => !item.startsWith(DURATION_NOTE_PREFIX));
   return {
@@ -434,6 +435,16 @@ export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest>
   } else if (destination.areaId) {
     parsed.destinationAreaId = destination.areaId;
     parsed.destinationAreaLabel = destination.areaLabel;
+  } else if (destination.scope) {
+    parsed.exploreScope = destination.scope;
+  }
+
+  // The default flight budget (7 000 Kč) is a European default: applied to a
+  // long-haul wish it would hide every real offer. Only an explicit budget counts there.
+  if (!budgetMatch && base.maxBudget === undefined && isLongHaulRequest(parsed)) {
+    parsed.maxBudget = undefined;
+    parsed.budgetType = undefined;
+    parsed.assumptions = [...(parsed.assumptions ?? []), "Dálková cesta: výchozí limit ceny letenky nepoužíváme — zadej rozpočet, pokud ho chceš omezit."];
   }
 
   // Trip length: the wish wins; otherwise caller-provided nights count as an

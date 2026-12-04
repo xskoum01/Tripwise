@@ -1,5 +1,6 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { formatCzk, formatShortRange, originName } from "@/lib/format/czech";
+import { isRegionScope, REGION_SCOPES } from "./regionScopes";
 import type { ClearableConstraint, TravelSearchRequest } from "./types";
 
 /**
@@ -24,6 +25,8 @@ export function chipsForRequest(request: TravelSearchRequest): RequestChip[] {
     chips.push({ key: "destination", kind: "Destinace", label: cities.join(", ") });
   } else if (request.destinationAreaLabel) {
     chips.push({ key: "destination", kind: "Destinace", label: request.destinationAreaLabel });
+  } else if (isRegionScope(request.exploreScope)) {
+    chips.push({ key: "destination", kind: "Oblast", label: REGION_SCOPES[request.exploreScope].label });
   }
   if (request.destinationMode !== "any" && !request.destinationCodes?.length) chips.push({ key: "destination", kind: "Typ", label: MODE_LABELS[request.destinationMode] ?? request.destinationMode });
   if (request.maxBudget !== undefined) {

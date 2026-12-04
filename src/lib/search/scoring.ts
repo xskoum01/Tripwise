@@ -1,4 +1,5 @@
 import { getDestinationModes } from "./destinations";
+import { longHaulConnectionRelief } from "./longHaul";
 import type { BaggageOption, ItineraryOption, ScoreBreakdown, TravelSearchRequest } from "./types";
 
 const baggageRank: Record<BaggageOption, number> = {
@@ -37,8 +38,21 @@ function scorePrice(option: ItineraryOption, request: TravelSearchRequest) {
   return clamp(58 - ((price - budget) / budget) * 90);
 }
 
+/** One connection on a long-haul trip is normal — isolated relief, global weights unchanged. */
+function connectionRelief(option: ItineraryOption) {
+  return longHaulConnectionRelief({
+    origin: option.origin,
+    destinationCode: option.destinationAirportCode,
+    country: option.country,
+    flightMinutes: option.flightDurationMinutes,
+    direct: option.direct,
+    stops: option.stops,
+    segmentsPerDirection: option.outboundSegments?.length || undefined,
+  });
+}
+
 function scoreComfort(option: ItineraryOption, request: TravelSearchRequest) {
-  let score = option.direct ? 92 : 72;
+  let score = (option.direct ? 92 : 72) + connectionRelief(option).comfort;
   if (option.layoverHours) score -= Math.min(32, option.layoverHours * 5);
   if (!hasRequestedBaggage(option, request.baggage)) score -= 8;
   return clamp(score);
@@ -58,7 +72,7 @@ function scoreTiming(option: ItineraryOption, request: TravelSearchRequest) {
 }
 
 function scoreRisk(option: ItineraryOption) {
-  let score = option.reliability;
+  let score = option.reliability + connectionRelief(option).risk;
   if (!option.direct) score -= 10;
   if (option.layoverHours && option.layoverHours > 4) score -= 12;
   return clamp(score);

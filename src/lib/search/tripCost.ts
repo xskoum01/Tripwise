@@ -1,3 +1,4 @@
+import { REGION_LABEL, regionOfDestination, type WorldRegion } from "@/lib/destinations/regions";
 import { AIRPORT_COST_PROFILES } from "./airports";
 import type { ItineraryOption } from "./types";
 
@@ -79,10 +80,27 @@ const DEFAULT_DESTINATION_PROFILE: Omit<DestinationCostProfile, "airportCode"> =
   localPriceLevel: "medium",
 };
 
-/** Transfer and nightly accommodation estimate for one destination airport (defaults for unknown airports). */
-export function destinationCostProfile(code: string): { transferCostCzk: number; nightlyAccommodationEstimateCzk: number; known: boolean } {
+/**
+ * Rough per-region defaults for destinations without their own cost profile
+ * (long-haul destinations, unknown airports returned by a provider). Europe
+ * keeps the generic default. Always labelled as an estimate.
+ */
+const REGION_COST_DEFAULTS: Partial<Record<WorldRegion, Omit<DestinationCostProfile, "airportCode">>> = {
+  "middle-east": { transferCostCzk: 500, nightlyAccommodationEstimateCzk: 2200, localPriceLevel: "high" },
+  asia: { transferCostCzk: 400, nightlyAccommodationEstimateCzk: 1000, localPriceLevel: "low" },
+  "indian-ocean": { transferCostCzk: 700, nightlyAccommodationEstimateCzk: 2600, localPriceLevel: "high" },
+  africa: { transferCostCzk: 600, nightlyAccommodationEstimateCzk: 1800, localPriceLevel: "medium" },
+  "north-america": { transferCostCzk: 900, nightlyAccommodationEstimateCzk: 2800, localPriceLevel: "high" },
+  caribbean: { transferCostCzk: 700, nightlyAccommodationEstimateCzk: 2400, localPriceLevel: "high" },
+  "latin-america": { transferCostCzk: 600, nightlyAccommodationEstimateCzk: 1500, localPriceLevel: "medium" },
+  oceania: { transferCostCzk: 900, nightlyAccommodationEstimateCzk: 2600, localPriceLevel: "high" },
+};
+
+/** Transfer and nightly accommodation estimate for one destination airport (region / generic defaults for unknown airports). */
+export function destinationCostProfile(code: string, country?: string): { transferCostCzk: number; nightlyAccommodationEstimateCzk: number; known: boolean } {
   const profile = DESTINATION_COST_PROFILES[code];
-  const { transferCostCzk, nightlyAccommodationEstimateCzk } = profile ?? DEFAULT_DESTINATION_PROFILE;
+  const region = profile ? undefined : regionOfDestination(code, country);
+  const { transferCostCzk, nightlyAccommodationEstimateCzk } = profile ?? (region ? REGION_COST_DEFAULTS[region] : undefined) ?? DEFAULT_DESTINATION_PROFILE;
   return { transferCostCzk, nightlyAccommodationEstimateCzk, known: profile !== undefined };
 }
 
@@ -96,9 +114,11 @@ export function estimateTripTotalCost(option: ItineraryOption): TripCostEstimate
   // 2. Destination transfer and nightly cost
   const rawDestProfile = DESTINATION_COST_PROFILES[option.destinationAirportCode];
   const destProfileFound = rawDestProfile !== undefined;
+  const region = destProfileFound ? undefined : regionOfDestination(option.destinationAirportCode, option.country);
+  const regionDefault = region ? REGION_COST_DEFAULTS[region] : undefined;
   const destProfile = rawDestProfile ?? {
     airportCode: option.destinationAirportCode,
-    ...DEFAULT_DESTINATION_PROFILE,
+    ...(regionDefault ?? DEFAULT_DESTINATION_PROFILE),
   };
   const { transferCostCzk: destinationTransferCostCzk, nightlyAccommodationEstimateCzk } = destProfile;
 
@@ -131,7 +151,7 @@ export function estimateTripTotalCost(option: ItineraryOption): TripCostEstimate
     totalEstimateCzk += accommodationEstimateCzk;
   }
 
-  notes.push("Ubytování je hrubý odhad.");
+  notes.push(regionDefault && region ? `Ubytování je hrubý odhad podle regionu (${REGION_LABEL[region]}).` : "Ubytování je hrubý odhad.");
 
   if (originProfile && originProfile.accessCostCzk > 600) {
     notes.push(

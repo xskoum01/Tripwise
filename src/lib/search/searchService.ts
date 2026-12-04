@@ -26,6 +26,7 @@ import { isRecommendedStay, spansWeekend, usableDestinationHours } from "./durat
 import { getSerpApiClient } from "@/lib/serpapi/client";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
 import { exploreDurationForRequest } from "@/lib/serpapi/searchParams";
+import { matchesExploreScope } from "./regionScopes";
 import { errorProviderResult, type TravelSourceAdapter } from "./adapters/baseAdapter";
 import { parseTravelWish, tripLengthFromWish, withDurationPolicy } from "./parseTravelWish";
 import { normalizeCurrency, postProcessResults } from "./postProcessResults";
@@ -245,6 +246,8 @@ function isInDateRange(trip: ItineraryOption, request: TravelSearchRequest) {
 
 function matchesDestinationMode(trip: ItineraryOption, request: TravelSearchRequest) {
   if (request.destinationMode === "any") return true;
+  // The user named the place ("Bali k moři") — the destination type cannot contradict it.
+  if (request.destinationCodes?.includes(trip.destinationAirportCode)) return true;
 
   // Use the registry as the authoritative source — never trust the adapter-assigned trip.destinationMode
   const registeredModes = getDestinationModes(trip.destinationAirportCode);
@@ -302,6 +305,8 @@ function matchesExceptDuration(trip: ItineraryOption, request: TravelSearchReque
 function matchesDestination(trip: ItineraryOption, request: TravelSearchRequest) {
   if (request.destinationCodes?.length && !request.destinationCodes.includes(trip.destinationAirportCode)) return false;
   if (request.destinationAreaLabel && trip.country && trip.country !== request.destinationAreaLabel) return false;
+  // World region scope ("Asie", "Karibik"): Explore areas are broader than the wish.
+  if (!matchesExploreScope(request.exploreScope, { code: trip.destinationAirportCode, country: trip.country })) return false;
   return true;
 }
 
@@ -498,7 +503,7 @@ function clearConstraint(request: TravelSearchRequest, constraint: ClearableCons
     case "length":
       return { ...request, minNights: 2, maxNights: 14 };
     case "destination":
-      return { ...request, destinationMode: "any", destinationCodes: undefined, destinationAreaId: undefined, destinationAreaLabel: undefined };
+      return { ...request, destinationMode: "any", destinationCodes: undefined, destinationAreaId: undefined, destinationAreaLabel: undefined, exploreScope: undefined };
     case "origins":
       return { ...request, origins: ["PRG", "VIE"] };
     case "weather":

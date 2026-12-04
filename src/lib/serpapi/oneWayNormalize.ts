@@ -1,6 +1,7 @@
 import type { EurotripLeg } from "@/lib/eurotrip/types";
 import { czechAirlineNames } from "@/lib/format/czech";
 import type { CalendarResponse } from "./calendar";
+import { filterImplausibleExplore } from "./exploreSanity";
 import { flightOptions, serpTimestampToIso, toSegments, type ExploreDestination, type FlightsResponse } from "./normalize";
 
 /**
@@ -25,6 +26,8 @@ export type OneWayContext = {
   minDate: string;
   /** Longest acceptable journey; longer price-only legs are dropped as impractical. */
   maxLegMinutes: number;
+  /** Explore sanity lead time (SERPAPI_EXPLORE_MIN_LEAD_DAYS). */
+  minLeadDays?: number;
 };
 
 /** Per-person price sanity bounds (CZK) — anything outside is treated as provider junk. */
@@ -50,7 +53,9 @@ function coordsOf(dest: OneWayExploreDestination): EurotripLeg["toCoords"] {
 export function exploreOneWayToLegs(body: OneWayExploreResponse, ctx: OneWayContext): EurotripLeg[] {
   const observedAt = serpTimestampToIso(body.search_metadata?.processed_at) ?? ctx.now.toISOString();
   const byAirport = new Map<string, EurotripLeg>();
-  for (const dest of body.destinations ?? []) {
+  // Shared Explore junk filter (too-soon departures, prices far above the response median).
+  const sane = filterImplausibleExplore(body.destinations ?? [], { now: ctx.now, minLeadDays: ctx.minLeadDays }).kept;
+  for (const dest of sane) {
     const to = dest.destination_airport?.code?.toUpperCase();
     const date = dest.start_date;
     if (!to || !IATA.test(to) || to === ctx.from || !date || !ISO_DATE.test(date) || date < ctx.minDate) continue;
