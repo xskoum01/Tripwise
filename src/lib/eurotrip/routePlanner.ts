@@ -239,17 +239,18 @@ export class RoutePlanner {
   // ── Depths 2..max ──────────────────────────────────────────────────────────
 
   /**
-   * Expands the frontier at `depth` by one stop. Branches are tried in beam
-   * order until `width` of them produced something (an onward route or a flight
-   * home) — an empty overview does not use up a beam slot.
+   * Expands the frontier at `depth` by one stop: `width` branches in beam
+   * order. While every branch so far came back empty, the next one is tried
+   * too (there is no route yet to keep credits for).
    */
   private async expand(frontier: Path[], depth: number): Promise<Path[]> {
     const next: Path[] = [];
     const ordered = this.selectBeam(frontier, frontier.length);
     const width = this.widthFor(depth);
+    let explored = 0;
     let productive = 0;
     for (const path of ordered) {
-      if (productive >= width) break;
+      if (explored >= width && productive > 0) break;
       if (!this.canExplore(depth)) {
         this.limited = true;
         this.log.push(`zastávka ${depth + 1}: další větve nehledány (limit jednoho hledání)`);
@@ -264,6 +265,7 @@ export class RoutePlanner {
         if (this.request.origins.includes(leg.to)) this.addHomeOffer(from, leg);
         else this.consider(next, path, leg);
       }
+      explored++;
       if (next.length > before || this.completes(path)) productive++;
     }
     this.log.push(`zastávka ${depth + 1} — možnosti: ${next.length}`);

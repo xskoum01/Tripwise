@@ -13,7 +13,7 @@ export const ROLE_LABELS: Record<EurotripRole, string> = {
 export const ROLE_HINTS: Record<EurotripRole, string> = {
   recommended: "nejlepší poměr ceny, zážitku a pohodlí",
   cheapest: "nejnižší součet letenek",
-  experience: "nejzajímavější místa do +25 % ceny",
+  experience: "nejzajímavější místa do +25 % ceny za destinaci",
 };
 
 const SOURCE_LABELS: Record<LegSource, string> = {

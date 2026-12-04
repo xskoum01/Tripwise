@@ -102,6 +102,14 @@ describe("variable depth — routes end at different depths within one search", 
     expect(routes).toContain("PRG>BCN>MXP>NAP>ATH>PRG");
   });
 
+  it("the result cards can show routes of different lengths (experience pick by price per destination)", async () => {
+    const { result } = await search(branchingWorld(), request(), 6);
+    const counts = result.cards.map((c) => c.itinerary.stays.length);
+    expect(counts).toContain(2);
+    expect(Math.max(...counts)).toBeGreaterThan(2);
+    expect(result.cards.find((c) => c.roles.includes("cheapest"))!.itinerary.metrics.flightTotalCzk).toBe(2000);
+  });
+
   it("exact 2, exact 3 and exact 4 destinations (min = max)", async () => {
     for (const n of [2, 3, 4]) {
       const { outcome, budget } = await plan(branchingWorld(), request({ destinations: { min: n, max: n } }), 6);

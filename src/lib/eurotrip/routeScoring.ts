@@ -9,7 +9,7 @@ import type { EurotripCard, EurotripItinerary, EurotripLeg, EurotripMetrics, Eur
  * Route metrics, scores and the three result roles:
  *   Doporučený       — best balanced score (see `balancedScores`)
  *   Nejlevnější      — lowest sum of flight prices
- *   Nejlepší zážitek — highest appeal + diversity within +25 % of the cheapest
+ *   Nejlepší zážitek — highest appeal + diversity within +25 % of the cheapest price per destination
  * Every card is a different route (stop sequence); one card may carry several roles.
  */
 
@@ -142,9 +142,12 @@ export function selectCards(all: EurotripItinerary[], options: RankingOptions): 
   // The cheapest is always the cheapest — merged into the recommended card when it is the same trip.
   add(cheapest, "cheapest");
 
-  const limit = cheapest.metrics.flightTotalCzk * (1 + EXPERIENCE_PRICE_TOLERANCE);
+  // Within +25 % of the cheapest price per destination — for routes of one length the same as +25 % of the cheapest
+  // total; with a range of lengths a longer route that is not dearer per city can be the experience pick.
+  const perStop = (item: EurotripItinerary) => item.metrics.flightTotalCzk / Math.max(1, item.stays.length);
+  const limit = Math.min(...items.map(perStop)) * (1 + EXPERIENCE_PRICE_TOLERANCE);
   const experience = [...items]
-    .filter((item) => item.metrics.flightTotalCzk <= limit && !usedRoutes.has(routeOf(item)))
+    .filter((item) => perStop(item) <= limit && !usedRoutes.has(routeOf(item)))
     .sort((a, b) => experienceScore(b) - experienceScore(a) || a.metrics.flightTotalCzk - b.metrics.flightTotalCzk || a.id.localeCompare(b.id))[0];
   if (experience) add(experience, "experience");
   else {
