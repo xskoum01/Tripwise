@@ -44,7 +44,7 @@ results stay in their own sections.
 
 **Fallback**: decided on results that fit the requested length (`relevantCount`), not the raw count.
 
-## Google Flights Calendar date optimiser (feature flag, off by default)
+## Google Flights Calendar date optimiser (on for interactive search, off for discovery)
 
 `engine=google_flights_calendar` (`date_range_start/end`, `round_trip_days`) → `prices[]`
 (`outbound_date`, `return_date`, `price`, `low_price`). Normalised as indicative **price-only**
@@ -63,7 +63,7 @@ offers (`provider: "serpapi-calendar"`); nothing else is invented.
 
 | Env | Default |
 |---|---|
-| `DATE_OPTIMIZER_ENABLED` | `false` |
+| `DATE_OPTIMIZER_ENABLED` | `true` (only the value `false` turns it off) |
 | `DATE_OPTIMIZER_MAX_ROUTES` | 2 |
 | `DATE_OPTIMIZER_MAX_CALENDAR_REQUESTS` | 2 |
 | `DATE_OPTIMIZER_CACHE_TTL_MINUTES` | 360 |
@@ -147,3 +147,26 @@ Each Calendar request costs 1 credit. The responses are stored (without paramete
 * For specific searches with multiple departure airports the Calendar uses the first one.
 * An empty Calendar for a route still costs 1 credit before the Explore fallback.
 * Usable destination time is only known for complete Google Flights itineraries (extension point).
+| VIE→NAP, Feb 2027, 6 nights (2026-12-04, 1 credit) | 0.8 s | 28 | 7.–13. 2. · 1 022 Kč | – |
+
+The VIE→NAP query is the "impractically short stay" case: the catalogue knew only a 2-night Naples
+trip (1 164 Kč); the Calendar found a 6-night stay for less. The response is recorded as
+`fixtures/recorded/calendar-VIE-NAP-6.json` and replayed by `optimizer.test.ts` and
+`searchIntelligence.test.ts`.
+
+## Decision: enabled by default for interactive search (2026-12-04)
+
+The brief's conditions, checked against the evidence above:
+
+| Condition | Evidence |
+|---|---|
+| API behaves reliably | 5 of 5 live Calendar calls answered in 0.8–2.7 s with 27–31 valid dates; timeouts / empty calendars degrade to "no extra dates" (tests). |
+| Meaningful alternatives | Barcelona exact 2 nights (0 → 3 matches), Dubrovnik beyond Explore's horizon (0 → 3), "Z Vídně kamkoliv na 5 nocí" (0 → 3), Naples 6 nights cheaper than the known 2-night trip. |
+| Discovery coverage preserved | Discovery scans never run it (`DATE_OPTIMIZER_IN_DISCOVERY=false`, guarded in `plan.ts` and `routeDates.ts`, test "discovery scans never call the Calendar"); baseline discovery rows identical. Broad searches ("Kamkoliv levně") unchanged: same 12 results / 10 destinations, no Calendar call. |
+| Credit consumption acceptable | At most +1 credit per search in the replay matrix, always inside the existing per-search cap of 3; skipped when the monthly remainder is ≤ 60; 6 h cache. No new allowance. |
+| Regression tests pass | Full suite green with the default on; tests that cover the off path set `DATE_OPTIMIZER_ENABLED=false` explicitly. |
+
+Limitations: Calendar prices are indicative (price-only, no flight times) until "Aktualizovat cenu"
+resolves a concrete itinerary; only routes already found by Explore / Flights are optimised; one
+origin per job.
+
