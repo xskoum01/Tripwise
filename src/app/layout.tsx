@@ -8,7 +8,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700", "800"], variable: "--font-bricolage", display: "swap" });
 
-const DESCRIPTION = "Levné lety z Prahy, Brna, Pardubic, Vídně i Katovic poskládané do hotových výletů — s počasím, odhadem rozpočtu a ubytováním.";
+const DESCRIPTION = "Levné lety z Prahy, Vídně, Bratislavy, Brna, Ostravy, Pardubic i Katovic poskládané do hotových výletů — s počasím, odhadem rozpočtu a ubytováním.";
 
 export const metadata: Metadata = {
   // Absolute URLs for canonical links and Open Graph; set NEXT_PUBLIC_SITE_URL in production.
