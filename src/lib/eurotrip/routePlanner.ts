@@ -165,7 +165,10 @@ export class RoutePlanner {
     for (const [index, path] of beam.entries()) {
       const window = this.onwardWindow(path);
       if (!window) continue;
-      if (index > 0 && this.credits.remaining - reserve < 1) {
+      // While every earlier branch came back empty there is no route to keep
+      // credits for: one credit for the flight home is enough to try the next.
+      const needed = next.length > 0 ? reserve : this.minimalReserveAfter(stage);
+      if (index > 0 && this.credits.remaining - needed < 1) {
         this.log.push(`zastávka ${stage + 1}: větev ${path.legs[path.legs.length - 1].to} vynechána kvůli limitu kreditů`);
         continue;
       }
@@ -250,6 +253,11 @@ export class RoutePlanner {
   private reserveAfter(stage: number): number {
     const laterExpansions = Math.max(0, this.request.destinations - 1 - stage);
     return laterExpansions + Math.min(2, this.settings.beamWidth);
+  }
+
+  /** The least that must stay: 1 per later expansion + 1 flight home. */
+  private minimalReserveAfter(stage: number): number {
+    return Math.max(0, this.request.destinations - 1 - stage) + 1;
   }
 
   private consider(into: Path[], path: Path, leg: EurotripLeg, lastStop: boolean) {

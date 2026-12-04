@@ -194,3 +194,19 @@ describe("Eurotrip planner — provider failures and credits", () => {
     }
   });
 });
+
+describe("Eurotrip planner — empty onward Explore (live finding 2026-12-04: BGY returned Empty results)", () => {
+  it("tries the next beam branch instead of holding credits for flights home that cannot exist", async () => {
+    const normal = await search(recordedWorld(), request(), 6);
+    const firstBranch = normal.provider.calls.find((c, i) => i > 0 && c.kind === "explore")!.from;
+    const world = recordedWorld();
+    world.explore[firstBranch] = [];
+    const { result, provider, budget } = await search(world, request(), 4);
+    const explored = provider.calls.filter((c) => c.kind === "explore").map((c) => c.from);
+    expect(explored[1]).toBe(firstBranch);
+    expect(explored.length).toBe(3); // origin, empty branch, next branch
+    expect(result.diagnostics?.log.some((l) => l.includes("vynechána"))).toBe(false);
+    expect(budget.used).toBeLessThanOrEqual(4);
+  });
+});
+
