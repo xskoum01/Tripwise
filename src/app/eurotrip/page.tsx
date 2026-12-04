@@ -3,6 +3,7 @@ import { allDestinationProfiles } from "@/lib/destinations/profiles";
 import { addDays, todayIso } from "@/lib/eurotrip/dates";
 import { getEurotripConfig, isEurotripLiveSearchAvailable } from "@/lib/eurotrip/config";
 import { isHomeAirport } from "@/lib/eurotrip/eligibility";
+import { isEuropeanStop } from "@/lib/eurotrip/geo";
 import { MIN_DAYS_AHEAD, SEARCH_HORIZON_DAYS, selectableMonths } from "@/lib/eurotrip/request";
 import { monthLabel } from "@/lib/format/czech";
 import { ROUTES } from "@/lib/routes";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 function destinationOptions() {
   const seen = new Set<string>();
   return allDestinationProfiles()
-    .filter((p) => !isHomeAirport(p.code) && p.appeal >= 2)
+    .filter((p) => !isHomeAirport(p.code) && p.appeal >= 2 && isEuropeanStop(p.code))
     .sort((a, b) => a.city.localeCompare(b.city, "cs") || a.code.localeCompare(b.code))
     .filter((p) => (seen.has(p.city) ? false : (seen.add(p.city), true)))
     .map((p) => ({ value: p.code, label: `${p.city} (${p.country})` }));

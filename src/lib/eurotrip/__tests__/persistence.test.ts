@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DEFAULT_EXCLUDED_ROUTES } from "@/lib/discovery/routeRelevance";
 import type { FlightsResponse } from "@/lib/serpapi/normalize";
 import { flightsOneWayToLegs } from "@/lib/serpapi/oneWayNormalize";

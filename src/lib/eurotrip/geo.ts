@@ -1,4 +1,5 @@
-import { airportCoordinates, type DestinationCoordinates } from "@/lib/destinations/profiles";
+import { airportCoordinates, getDestinationProfile, type DestinationCoordinates } from "@/lib/destinations/profiles";
+import { regionOfDestination } from "@/lib/destinations/regions";
 
 /**
  * Geography of a route: great-circle distances and how efficiently a route
@@ -43,4 +44,10 @@ export function routeGeometry(points: string[], lookup: CoordinateLookup): { km:
   const farthest = Math.max(...known.map((c) => haversineKm(home, c)));
   if (km === 0) return { km: 0, efficiency: 1 };
   return { km, efficiency: Math.max(0, Math.min(1, (2 * farthest) / km)) };
+}
+
+/** Eurotrip stops are European only (Explore area = Europe); unknown places are not offered. */
+export function isEuropeanStop(code: string): boolean {
+  const profile = getDestinationProfile(code);
+  return regionOfDestination(code, profile.country, airportCoordinates(code)) === "europe";
 }

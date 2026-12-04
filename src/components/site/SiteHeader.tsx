@@ -48,11 +48,13 @@ export function SiteHeader() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex flex-none items-center gap-2 whitespace-nowrap rounded-full px-4 py-[11px] text-[15px] no-underline transition-colors ${
+                  className={`inline-flex flex-none items-center gap-2 whitespace-nowrap rounded-full px-3 py-[11px] lg:px-4 text-[15px] no-underline transition-colors ${
                     active ? "bg-forest-soft font-semibold text-forest" : "font-medium text-body hover:bg-sand"
                   }`}
                 >
-                  {link.label}
+                  {/* Short labels between sm and lg so six sections fit on a tablet. */}
+                  <span className="lg:hidden">{link.short}</span>
+                  <span className="hidden lg:inline">{link.label}</span>
                   {badge > 0 && (
                     <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1.5 text-xs font-bold text-white" aria-label={badgeKind === "unread" ? `${badge} nových příležitostí` : `${badge} aktivních hlídačů`}>
                       {badge}

@@ -1,5 +1,6 @@
 import { addDays, daysBetween, isIsoDate, maxDate, monthEnd, monthsCovering, todayIso } from "./dates";
 import { HOME_AIRPORTS } from "./eligibility";
+import { isEuropeanStop } from "./geo";
 import type { EurotripSearchRequest } from "./types";
 
 /**
@@ -95,7 +96,7 @@ export function parseEurotripRequest(input: EurotripFormInput, now: Date): Parse
       destinations,
       maxFlightBudgetPerPerson: budget !== undefined && budget > 0 ? clamp(budget, 1000, 100000) : undefined,
       returnTo: input.returnTo === "any" ? "any" : "same",
-      requiredDestination: /^[A-Z]{3}$/.test(required) && !homes.has(required) ? required : undefined,
+      requiredDestination: /^[A-Z]{3}$/.test(required) && !homes.has(required) && isEuropeanStop(required) ? required : undefined,
       minNightsPerStop,
       preferDirect: input.preferDirect === true,
     },

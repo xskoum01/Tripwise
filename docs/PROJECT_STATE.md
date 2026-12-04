@@ -14,6 +14,7 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 | `/vylet/[id]` | Trip detail: photo hero, price action bar, flight legs, tiered flight link + copyable manual instructions, accommodation presets (Booking.com), weather, cost breakdown with travellers |
 | `/hledat` **Vyhledávač** | Intelligent search (existing engine) with parsed chips, budget-type flip, advanced filters, shared trip cards, alternatives, retry, saved searches, collapsed technical diagnostics (the original `TripResults` view) |
 | `/hlidac` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip) with alerts "Nové příležitosti", rule editor, saved searches with run history and batch re-run, newly discovered offers |
+| `/eurotrip` **Eurotrip** | Multi-city European trip (2–3 stops) built from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg "Aktualizovat cenu", save, share and "Hlídat tento výlet" |
 | `/oblibene` **Oblíbené** | Favourite trips, price change since saved, compare up to 3 |
 | `/nastaveni` **Nastavení** | Default airports & travellers, catalogue status + refresh, provider status, photo licences, local data management |
 
@@ -140,6 +141,19 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   "Hlídat cenu" are migrated once into exact-flight rules (favourites are not changed).
 - Checks run only while Tripwise is open: /watchlist load, homepage (catalogue already in the page) and
   "Zkontrolovat teď" (re-reads `/api/discovery`, free). No background jobs, no e-mails.
+
+### Eurotrip
+
+- `lib/eurotrip/*`: request parsing, eligibility rules (chronology, stay length, home airports never a stop,
+  min hop 300 km, excluded routes), a beam-search `RoutePlanner` over an injected `EdgeProvider`
+  (`SerpApiEdgeProvider` in production, recorded fixtures in tests), scoring into up to three cards
+  (Doporučený / Nejlevnější / Nejlepší zážitek) and a cost estimate on top of the trip-cost profiles.
+- One-way SerpApi engines (`lib/serpapi/oneWayService.ts`): Explore `type=2` to Europe for each stop,
+  Calendar `type=2` for the flight home, Google Flights `type=2` only for a manual per-leg refresh.
+  Capped by `EUROTRIP_MAX_CREDITS_PER_SEARCH` (6, hard max 10) on top of the shared budget.
+- Results persisted in `.data/eurotrips.json` (72 h freshness, price history per leg); saved Eurotrips in
+  localStorage `tripwise_eurotrips` (shown in Oblíbené). Watch rules of kind "eurotrip" are created from the
+  detail page; price snapshots are not yet fed to the watch check automatically.
 
 ## Current Limitations
 

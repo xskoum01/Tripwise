@@ -17,6 +17,7 @@ import { ArrowLeftIcon, ExternalIcon, HeartIcon, HomeIcon, InfoIcon, ShareIcon }
 import { StopPhotos } from "./EurotripCard";
 import { LegCard } from "./LegCard";
 import { RouteTimeline } from "./RouteTimeline";
+import { WatchEurotripButton } from "./WatchEurotripButton";
 
 export function EurotripDetail({ itinerary, photos, now, expired, liveRefresh }: { itinerary: EurotripItinerary; photos: PhotoMap; now: string; expired: boolean; liveRefresh: boolean }) {
   const nowDate = useMemo(() => new Date(now), [now]);
@@ -72,6 +73,7 @@ export function EurotripDetail({ itinerary, photos, now, expired, liveRefresh }:
             <HeartIcon filled={saved} />
             {saved ? "Uloženo" : "Uložit"}
           </button>
+          <WatchEurotripButton itinerary={itinerary} adults={guests} />
           <button type="button" onClick={share} aria-label="Sdílet Eurotrip" className="tw-btn grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-ink">
             <ShareIcon />
           </button>

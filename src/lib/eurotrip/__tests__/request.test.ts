@@ -51,6 +51,8 @@ describe("request parsing", () => {
     expect(parsed.request.requiredDestination).toBe("BCN");
     expect(parsed.request.minNightsPerStop).toBe(1);
     expect(parseEurotripRequest({ ...base, requiredDestination: "PRG" }, TEST_NOW)).toMatchObject({ ok: true, request: { requiredDestination: undefined } });
+    expect(parseEurotripRequest({ ...base, requiredDestination: "BKK" }, TEST_NOW)).toMatchObject({ ok: true, request: { requiredDestination: undefined } });
+    expect(parseEurotripRequest({ ...base, requiredDestination: "LPA" }, TEST_NOW)).toMatchObject({ ok: true, request: { requiredDestination: "LPA" } });
   });
 
   it("rejects impossible input with a Czech message", () => {
