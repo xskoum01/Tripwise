@@ -35,6 +35,9 @@ slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` i
 | Open-jaw (alternative return airport) | ⛔ off (`OPEN_JAW_ENABLED=false`) | Logic + UI E2E with a labelled fixture only; the live one-way check returned no results |
 | Settings → defaults | ✅ | E2E Journey F; catalogue unaffected |
 | Routing / legacy redirects | ✅ | E2E Journey G |
+| Price evidence labels (route / region / exact itinerary) | ✅ implemented, validated offline | `lib/intelligence/priceEvidence.ts`; opportunity benchmark; 0 labels on the real catalogue today (too few comparable dates) — `docs/qa/intelligence-phase3-2026-12-04/` |
+| Trip alternatives ("Stojí za zvážení") | ✅ implemented, browser-validated on real offers | `lib/intelligence/tripAlternatives.ts` |
+| Discovery step yield + deferral of persistently empty steps | ✅ implemented, simulated | `lib/discovery/stepYield.ts`; not live-verified |
 
 QA record: `docs/qa/e2e-2026-12-04/README.md`.
 
@@ -92,7 +95,8 @@ src/
 - **Dedup**: offer id from origin + destination + dates + airline. Verified sources are never downgraded.
 - **Freshness**: fresh < 12 h, aging < 36 h, stale afterwards; expires at `lastChecked + 72 h` or at the
   departure day, whichever is first; expired offers are hidden and pruned after 14 days.
-- **Price observations**: every re-confirmation (scan or search) appends to `priceHistory` (max 40).
+- **Price observations**: every re-confirmation (scan or search) appends to `priceHistory` (max 40). The observation
+  time is the provider's `processed_at` (a cache hit is not a new check); new points record provider and completeness.
 - **Homepage** only reads the file — no provider searches on page views.
 
 ## Primary provider: SerpApi

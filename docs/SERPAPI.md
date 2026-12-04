@@ -63,6 +63,18 @@ A full refresh is ≤ 15 credits (`SERPAPI_MAX_CREDITS_PER_SCAN`) and usually le
 Profiles can be refreshed individually in Nastavení. Scheduled refresh is prepared (token-protected,
 `DISCOVERY_SCHEDULE_ENABLED=false` by default, no borrowing between allocations) but not enabled.
 
+**Step yield and deferral (2026-12-04, `lib/discovery/stepYield.ts`).** Every SerpApi discovery step now records
+what it returned in `stepYield` in the catalogue state: credits charged, cache hits, real offers, added / updated
+offers and new destinations, last 6 runs per step. A full scan defers a step only after **3 consecutive paid,
+non-failed runs with at most 1 offer each** (live: BRQ priced 1 of 64 destinations). A deferred step still runs at
+least every 72 h, one productive run resets it, and cached or failed runs never count. An explicit profile refresh
+ignores deferral. The per-scan cap is unchanged, so deferral only ever spends less. The scan summary lists deferred
+steps as skipped, with the reason, and reports `charged` / `added` / `updated` per step.
+Simulated benchmark (`lib/discovery/__tests__/benchmark/discoveryEfficiency.test.ts`, 8 scans every 12 h, measured
+yields where known): 115 instead of 120 credits for the same 258 unique offers. Only 3 instead of 8 credits went to the
+1-offer step. Simulated re-confirmations outnumber new offers about 8:1 after the first scan, so repeated full scans
+mostly refresh known prices: scan frequency is the main cost lever, not the profile list.
+
 ## Worldwide discovery (long-haul)
 
 Live probes 2026-12-04 (3 credits, responses stored as replay fixtures in
