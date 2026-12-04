@@ -59,14 +59,21 @@ export async function getCatalogueSnapshot(now: Date = new Date()): Promise<Cata
 }
 
 /** Offer by id including expired (not yet pruned) offers — detail pages and favourites. */
-export async function getOfferById(id: string, now: Date = new Date()): Promise<{ offer: CatalogueOffer; photos: PhotoMap; dates: CatalogueOffer[] } | undefined> {
+export async function getOfferById(
+  id: string,
+  now: Date = new Date(),
+): Promise<{ offer: CatalogueOffer; photos: PhotoMap; dates: CatalogueOffer[]; variants: CatalogueOffer[] } | undefined> {
   const state = await getCatalogueRepository().read();
   const stored = state.offers.find((candidate) => candidate.id === id);
   if (!stored) return undefined;
   const offer = withCurrentDisplay(stored);
-  // Other currently valid dates for the same destination (catalogue only — no API call).
-  const dates = datesForDestination(activeOffers(state, now).map(withCurrentDisplay), offer);
-  return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates };
+  // Other currently valid dates and flight variants for the same destination (catalogue only — no API call).
+  const sameDestination = activeOffers(state, now)
+    .filter((o) => o.city === offer.city && o.country === offer.country)
+    .map(withCurrentDisplay);
+  const dates = datesForDestination(sameDestination, offer);
+  const shown = new Set(dates.map((d) => d.id));
+  return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates, variants: sameDestination.filter((o) => !shown.has(o.id)) };
 }
 
 export async function getOffersByIds(ids: string[]): Promise<{ offers: CatalogueOffer[]; photos: PhotoMap }> {
