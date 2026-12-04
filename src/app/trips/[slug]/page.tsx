@@ -47,6 +47,7 @@ export default async function TripDetailPage({ params, searchParams }: Props) {
       now={now.toISOString()}
       liveRefresh={Boolean(getSerpApiConfig().apiKey) && process.env.SERPAPI_ENABLED !== "false"}
       dates={trip.dates}
+      variants={trip.variants}
       notice={
         expired
           ? "Tato nabídka už vypršela — dlouho jsme ji znovu neověřili nebo se blíží odlet. Údaje níže jsou z poslední kontroly a nemusí platit."

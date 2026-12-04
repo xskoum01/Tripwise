@@ -1,4 +1,5 @@
 import type { ItineraryOption } from "@/lib/search/types";
+import { itinerarySignature, shortHash } from "@/lib/flights/itinerarySignature";
 import { isRealPricedItinerary } from "./eligibility";
 import { computeExpiry, offerFromItinerary } from "./offerFactory";
 import type { CatalogueOffer, CatalogueState, DiscoverySource, OfferFreshness } from "./types";
@@ -59,6 +60,23 @@ function richerFlight(existing: CatalogueOffer["flight"], incoming: CatalogueOff
   return preferred;
 }
 
+/**
+ * The base id (route + dates + airline) is shared by every flight combination
+ * of the same airline(s). Two *different* complete itineraries must not
+ * overwrite each other, so a second concrete itinerary gets the base id plus a
+ * short hash of its segments. The first one keeps the base id (existing links,
+ * favourites and watched trips stay valid); an offer without known segments is
+ * upgraded in place as before.
+ */
+export function withVariantId(incoming: CatalogueOffer, byId: Map<string, CatalogueOffer>): CatalogueOffer {
+  const existing = byId.get(incoming.id);
+  const signature = itinerarySignature(incoming.flight.outbound, incoming.flight.inbound);
+  if (!existing || !signature) return incoming;
+  const existingSignature = itinerarySignature(existing.flight.outbound, existing.flight.inbound);
+  if (!existingSignature || existingSignature === signature) return incoming;
+  return { ...incoming, id: `${incoming.id}-v${shortHash(signature)}` };
+}
+
 export type MergeResult = { state: CatalogueState; added: number; updated: number };
 
 /** Adds real priced itineraries to the catalogue, deduplicating by offer id. */
@@ -73,7 +91,7 @@ export function mergeItineraries(
 
   for (const trip of itineraries) {
     if (!isRealPricedItinerary(trip)) continue;
-    const incoming = offerFromItinerary(trip, options);
+    const incoming = withVariantId(offerFromItinerary(trip, options), byId);
     const existing = byId.get(incoming.id);
     if (existing) {
       byId.set(incoming.id, mergeOffer(existing, incoming, options.ttlHours));

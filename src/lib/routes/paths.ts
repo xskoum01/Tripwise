@@ -12,6 +12,8 @@ export const ROUTES = {
   watchlist: "/watchlist",
   favorites: "/favorites",
   settings: "/settings",
+  about: "/about",
+  admin: "/admin",
 } as const;
 
 /**

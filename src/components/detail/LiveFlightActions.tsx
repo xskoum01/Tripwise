@@ -12,14 +12,26 @@ type BookingChoice = { bookWith: string; isAirline: boolean; price?: number; url
 type RefreshState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "done"; previous: number; current: number; complete: boolean; sameFlight: boolean }
+  | { kind: "done"; status: "confirmed" | "not-confirmed" | "resolved"; previous: number; current: number; complete: boolean; alternatives: number }
   | { kind: "error"; message: string };
+
+/**
+ * Never presents a different itinerary as the new price of the original one:
+ * a price change is reported only for the same flights ("confirmed").
+ */
+function refreshMessage(state: Extract<RefreshState, { kind: "done" }>): string {
+  const others = state.alternatives > 0 ? " Další nalezené lety najdeš ve Variantách letu." : "";
+  if (state.status === "not-confirmed") return `Tyto lety se teď nepodařilo znovu ověřit — necháváme poslední známou cenu ${formatCzk(state.previous)}.${others}`;
+  if (state.status === "resolved") return `Našli jsme konkrétní lety pro tento termín za ${formatCzk(state.current)}.${state.complete ? "" : " Zpáteční let se nepodařilo upřesnit."}${others}`;
+  const change = state.current === state.previous ? "Cena se nezměnila." : `Cena ${state.current < state.previous ? "klesla" : "stoupla"} z ${formatCzk(state.previous)} na ${formatCzk(state.current)}.`;
+  return `${change}${others}`;
+}
 
 /**
  * "Aktualizovat cenu" — asks Google Flights (via SerpApi, server-side) for
  * exactly this route and dates. One click = at most 2 paid searches; repeated
  * clicks within an hour are served from cache. Credit usage stays in the API
- * response and the SerpApi diagnostics in Nastavení — never in this UI.
+ * response and the SerpApi diagnostics in /admin — never in this UI.
  * A failed refresh keeps the last known price on the page.
  */
 export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {
@@ -41,7 +53,7 @@ export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {
         setState({ kind: "error", message: body.code === "bad_request" && body.error ? body.error : "Aktuální cenu se teď nepodařilo zjistit." });
         return;
       }
-      setState({ kind: "done", previous: body.previousPriceCzk, current: body.offer.priceCzk, complete: body.complete, sameFlight: body.matchedSameFlight });
+      setState({ kind: "done", status: body.status, previous: body.previousPriceCzk, current: body.offer.priceCzk, complete: body.complete, alternatives: body.alternatives ?? 0 });
       if (body.refreshedId && body.refreshedId !== offer.id) router.push(tripPath(body.refreshedId));
       else router.refresh();
     } catch {
@@ -65,8 +77,7 @@ export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {
         {loading ? "Zjišťujeme cenu…" : "Aktualizovat cenu"}
       </button>
       <p aria-live="polite" className="m-0 max-w-xs text-[13px] leading-snug text-muted sm:text-right">
-        {state.kind === "done" &&
-          `${state.current === state.previous ? "Cena se nezměnila." : `Cena ${state.current < state.previous ? "klesla" : "stoupla"} z ${formatCzk(state.previous)} na ${formatCzk(state.current)}.`}${state.sameFlight ? "" : " Nejlevnější je teď jiný let."}${state.complete ? "" : " Zpáteční let se nepodařilo upřesnit."}`}
+        {state.kind === "done" && refreshMessage(state)}
         {state.kind === "error" && <span className="text-danger-fg">{state.message} Zobrazujeme poslední známou cenu.</span>}
       </p>
     </div>

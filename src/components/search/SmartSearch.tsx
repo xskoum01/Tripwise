@@ -9,7 +9,7 @@ import { offerFromItinerary } from "@/lib/discovery/offerFactory";
 import { rememberOffers } from "@/lib/discovery/recentOffers";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatCzk } from "@/lib/format/czech";
-import { usePreferences } from "@/lib/preferences/preferences";
+import { currentPreferences, searchDefaults, usePreferences } from "@/lib/preferences/preferences";
 import { buildSavedSearchRun } from "@/lib/savedSearches/batchRunner";
 import { computeRunComparison, listSavedSearches, recordRun, type SavedSearchRunComparison } from "@/lib/savedSearches/storage";
 import { useSavedSearches } from "@/lib/savedSearches/useSavedSearches";
@@ -75,7 +75,11 @@ export function SmartSearch() {
   const [cleared, setCleared] = useState<ClearableConstraint[]>([]);
   const [budgetTypeOverride, setBudgetTypeOverride] = useState<TravelSearchRequest["budgetType"]>(undefined);
   const [advOpen, setAdvOpen] = useState(false);
-  const [advanced, setAdvanced] = useState<AdvancedState>(EMPTY_ADVANCED);
+  // null = the user has not touched the filters yet: they start from the
+  // preferences (e.g. "Jen přímé lety" pre-selected). Any change is explicit.
+  const [advancedState, setAdvanced] = useState<AdvancedState | null>(null);
+  const preferDirect = preferences.preferDirect;
+  const advanced: AdvancedState = useMemo(() => advancedState ?? { ...EMPTY_ADVANCED, directOnly: preferDirect }, [advancedState, preferDirect]);
   const [sort, setSort] = useState<ResultSort>("match");
   const [photos, setPhotos] = useState<PhotoMap>({});
   const [comparison, setComparison] = useState<SavedSearchRunComparison | null>(null);
@@ -89,15 +93,18 @@ export function SmartSearch() {
     if (!wish) return;
     const nextCleared = options.cleared ?? cleared;
     const nextBudgetType = "budgetType" in options ? options.budgetType : budgetTypeOverride;
-    const adv = options.advanced ?? advanced;
+    const adv = options.advanced ?? advancedState ?? { ...EMPTY_ADVANCED, directOnly: searchDefaults(currentPreferences()).directOnlyFilter };
     const overrides = { ...advancedToOverrides(adv), ...(nextBudgetType ? { budgetType: nextBudgetType } : {}) };
+    // Preferences are the starting point; the wish and the filters override them in the engine.
+    // Read at call time so a search started right after load uses the stored values.
+    const defaults = searchDefaults(currentPreferences());
     const input: SearchTripsInput & { refresh?: boolean } = {
       wish,
-      adults: preferences.adults,
+      adults: defaults.adults,
       ...(options.refresh ? { refresh: true } : {}),
-      origins: preferences.defaultOrigins.length > 0 ? preferences.defaultOrigins : ["PRG", "VIE"],
-      baggage: "backpack",
-      avoidEarlyFlights: false,
+      origins: defaults.origins,
+      baggage: defaults.baggage,
+      avoidEarlyFlights: defaults.avoidEarlyFlights,
       weekendOnly: false,
       destinationMode: "any",
       intent: "value",

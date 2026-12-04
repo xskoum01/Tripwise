@@ -7,7 +7,7 @@ export function SiteFooter() {
       <p className="m-0 max-w-[620px] leading-relaxed">
         Tripwise není cestovní kancelář ani prodejce letenek. Ceny letenek jsou orientační (zdroj a čas kontroly uvádíme u každé nabídky) a odhady celkové ceny jsou
         hrubé. Aktuální cenu vždy ověř u aerolinky a na Booking.com. Fotografie destinací:{" "}
-        <Link href={`${ROUTES.settings}#zdroje`} className="text-forest">
+        <Link href={`${ROUTES.about}#fotografie`} className="text-forest">
           zdroje a licence
         </Link>
         .

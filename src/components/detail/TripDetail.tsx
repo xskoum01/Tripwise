@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ACCOMMODATION_PRESETS, buildBookingLink, destinationKindFor, type AccommodationPresetId } from "@/lib/accommodation/booking";
 import type { DestinationPhoto } from "@/lib/destinations/photos";
+import { flightVariantsFor } from "@/lib/discovery/browse";
 import { buildCostBreakdown } from "@/lib/discovery/costBreakdown";
 import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
@@ -18,6 +19,7 @@ import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
 import { DateSelector, tripHref } from "./DateSelector";
 import { FlightSection } from "./FlightSection";
+import { FlightVariants } from "./FlightVariants";
 import { FlightTicketsAction } from "./FlightTicketsAction";
 import { WeatherSection } from "./WeatherSection";
 
@@ -28,6 +30,7 @@ export function TripDetail({
   notice,
   liveRefresh = false,
   dates = [],
+  variants = [],
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -36,6 +39,8 @@ export function TripDetail({
   liveRefresh?: boolean;
   /** All known dates for this destination (incl. this one), from the catalogue. */
   dates?: CatalogueOffer[];
+  /** Other flight combinations of those dates (catalogue offers not shown as a date). */
+  variants?: CatalogueOffer[];
 }) {
   const nowDate = useMemo(() => new Date(now), [now]);
 
@@ -45,7 +50,11 @@ export function TripDetail({
   const [selection, setSelection] = useState({ pageId: pageOffer.id, id: pageOffer.id });
   if (selection.pageId !== pageOffer.id) setSelection({ pageId: pageOffer.id, id: pageOffer.id });
   const selectedId = selection.pageId === pageOffer.id ? selection.id : pageOffer.id;
-  const offer = selectedId === pageOffer.id ? pageOffer : (dates.find((d) => d.id === selectedId) ?? pageOffer);
+  const offer = selectedId === pageOffer.id ? pageOffer : ([...dates, ...variants].find((d) => d.id === selectedId) ?? pageOffer);
+  // "Varianty letu" for the selected date and departure airport — already loaded offers only.
+  const flightVariants = useMemo(() => flightVariantsFor([pageOffer, ...dates, ...variants], offer), [pageOffer, dates, variants, offer]);
+  // The date card stays selected while another flight variant of that date is shown.
+  const selectedDateId = dates.find((d) => d.origin === offer.origin && d.departDate === offer.departDate && d.returnDate === offer.returnDate)?.id ?? offer.id;
 
   const shownId = useRef<string | null>(null);
   function selectDate(next: CatalogueOffer) {
@@ -74,7 +83,9 @@ export function TripDetail({
   const { preferences } = usePreferences();
   const { isFavourite, add, remove, items, setWatch } = useFavourites();
   const [guestsOverride, setGuests] = useState<number | null>(null);
-  const [preset, setPreset] = useState<AccommodationPresetId>("value");
+  // The accommodation style starts from the preferences; a choice on this page wins.
+  const [presetOverride, setPreset] = useState<AccommodationPresetId | null>(null);
+  const preset = presetOverride ?? preferences.accommodation;
   const [shareState, setShareState] = useState<string | null>(null);
   const guests = guestsOverride ?? preferences.adults;
 
@@ -209,7 +220,8 @@ export function TripDetail({
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-14">
           {/* Date choice and its flight belong together — tighter than the gap between sections. */}
           <div className="flex flex-col gap-7">
-            <DateSelector dates={dates} selectedId={offer.id} onSelect={selectDate} />
+            <DateSelector dates={dates} selectedId={selectedDateId} onSelect={selectDate} />
+            <FlightVariants variants={flightVariants} selectedId={offer.id} onSelect={selectDate} />
             <FlightSection offer={offer} plan={bookingPlan} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
           </div>
 

@@ -74,9 +74,9 @@ export function ProviderNotice({ response, onRetry, retrying }: { response: Sear
   if (response.noActiveFlightProviders) {
     return (
       <div className="mb-6 rounded-[18px] bg-sun-bg px-5 py-4 text-[15px] text-sun-fg">
-        <b>Není zapnutý žádný zdroj s cenami letenek.</b> Vyhledávač proto umí jen předvyplnit odkazy na aerolinky. Zdroje nastavíš v{" "}
-        <Link href={`${ROUTES.settings}#zdroje`} className="font-semibold text-sun-fg underline">
-          Nastavení
+        <b>Není zapnutý žádný zdroj s cenami letenek.</b> Vyhledávač proto umí jen předvyplnit odkazy na aerolinky. Přehled zdrojů najdeš na stránce{" "}
+        <Link href={`${ROUTES.about}#zdroje`} className="font-semibold text-sun-fg underline">
+          O aplikaci
         </Link>
         .
       </div>
