@@ -8,6 +8,7 @@ import { withRelevantRoutes } from "./routeRelevance";
 import { getDiscoveryConfig } from "./config";
 import { withCurrentDisplay } from "./offerFactory";
 import { getCatalogueRepository } from "./repository";
+import { priceInsightsFor, type PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { parseTripSlug } from "@/lib/routes/paths";
 import { publicTripId } from "@/lib/routes/publicId";
 import type { CatalogueOffer, ScanSummary } from "./types";
@@ -24,6 +25,8 @@ export type CatalogueSnapshot = {
   scanRunning: boolean;
   generatedAt: string;
   scanAvailability: ScanAvailability;
+  /** Evidence-backed price labels by offer id (only offers that have one; see lib/intelligence/priceEvidence). */
+  priceInsights: Record<string, PriceInsight[]>;
 };
 
 export type ScanAvailability = { allowed: boolean; reason?: string; hasPricedProvider: boolean };
@@ -52,6 +55,8 @@ export async function getCatalogueSnapshot(now: Date = new Date()): Promise<Cata
   const lockAge = state.scanLock ? now.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
   return {
     offers,
+    // Reference = every stored observation, expired ones included (real past prices).
+    priceInsights: priceInsightsFor(offers, state.offers.map(withCurrentDisplay), now),
     photos: await getCachedPhotos(offers.map((offer) => offer.destinationCode)),
     lastScan: state.lastScan,
     scanRunning: lockAge < config.staleLockMinutes * 60000,
@@ -64,7 +69,7 @@ export async function getCatalogueSnapshot(now: Date = new Date()): Promise<Cata
 export async function getOfferById(
   id: string,
   now: Date = new Date(),
-): Promise<{ offer: CatalogueOffer; photos: PhotoMap; dates: CatalogueOffer[]; variants: CatalogueOffer[] } | undefined> {
+): Promise<{ offer: CatalogueOffer; photos: PhotoMap; dates: CatalogueOffer[]; variants: CatalogueOffer[]; priceInsights: Record<string, PriceInsight[]> } | undefined> {
   const state = await getCatalogueRepository().read();
   const stored = state.offers.find((candidate) => candidate.id === id);
   if (!stored) return undefined;
@@ -75,7 +80,9 @@ export async function getOfferById(
     .map(withCurrentDisplay);
   const dates = datesForDestination(sameDestination, offer);
   const shown = new Set(dates.map((d) => d.id));
-  return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates, variants: sameDestination.filter((o) => !shown.has(o.id)) };
+  const variants = sameDestination.filter((o) => !shown.has(o.id));
+  const priceInsights = priceInsightsFor([offer, ...dates, ...variants], state.offers.map(withCurrentDisplay), now);
+  return { offer, photos: await getCachedPhotos([offer.destinationCode]), dates, variants, priceInsights };
 }
 
 export type TripLookup =

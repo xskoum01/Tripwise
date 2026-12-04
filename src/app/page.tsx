@@ -40,8 +40,8 @@ export default async function DiscoverPage() {
         <>
           <RecentStrip offers={highlightable.length >= 5 ? highlightable : offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
           <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
-          <LongHaulSection groups={longHaulHighlights(offers)} photos={photos} now={snapshot.generatedAt} />
-          <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} />
+          <LongHaulSection groups={longHaulHighlights(offers)} photos={photos} now={snapshot.generatedAt} priceInsights={snapshot.priceInsights} />
+          <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} priceInsights={snapshot.priceInsights} />
           {/* Watch rules are checked against the offers already on this page (no extra request). */}
           <WatchAutoCheck offers={offers} />
           <div className="mx-auto mt-8 flex max-w-site flex-wrap items-center justify-between gap-4 px-4 sm:px-6">

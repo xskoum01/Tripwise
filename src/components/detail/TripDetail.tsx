@@ -13,10 +13,14 @@ import { resolveBookingPlan } from "@/lib/flights/bookingPlan";
 import { buildFlightFallback } from "@/lib/flights/flightLink";
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
+import { tripAlternatives } from "@/lib/intelligence/tripAlternatives";
 import { DestinationImage } from "@/components/trips/DestinationImage";
+import { PriceInsightBadge } from "@/components/trips/PriceInsightBadge";
 import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
 import { WatchMenu } from "@/components/watch/WatchMenu";
 import { AccommodationSection } from "./AccommodationSection";
+import { AlternativesSection } from "./AlternativesSection";
 import { CostAside } from "./CostAside";
 import { DateSelector, tripHref } from "./DateSelector";
 import { FlightSection } from "./FlightSection";
@@ -34,6 +38,7 @@ export function TripDetail({
   openJaw = false,
   dates = [],
   variants = [],
+  priceInsights = {},
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -46,6 +51,8 @@ export function TripDetail({
   dates?: CatalogueOffer[];
   /** Other flight combinations of those dates (catalogue offers not shown as a date). */
   variants?: CatalogueOffer[];
+  /** Evidence-backed price labels by offer id (server-side, see lib/intelligence/priceEvidence). */
+  priceInsights?: Record<string, PriceInsight[]>;
 }) {
   const nowDate = useMemo(() => new Date(now), [now]);
 
@@ -93,6 +100,13 @@ export function TripDetail({
   const preset = presetOverride ?? preferences.accommodation;
   const [shareState, setShareState] = useState<string | null>(null);
   const guests = guestsOverride ?? preferences.adults;
+
+  // Other of the user's airports may be suggested; the selected one is always allowed.
+  const alternatives = useMemo(
+    () => tripAlternatives(offer, dates, { allowedOrigins: [...preferences.defaultOrigins, offer.origin] }),
+    [offer, dates, preferences.defaultOrigins],
+  );
+  const insight = priceInsights[offer.id]?.[0];
 
   const saved = isFavourite(offer.id);
   const fresh = freshnessLabel(offer, nowDate);
@@ -185,6 +199,11 @@ export function TripDetail({
           <div>
             <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os. · {kind === "verified" ? "ověřená cena" : kind === "current" ? "aktuální cena Google Flights" : "orientační cena"}</div>
             <div className="font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em]">{formatCzk(offer.priceCzk)}</div>
+            {insight && (
+              <div className="mt-1.5 max-w-md">
+                <PriceInsightBadge insight={insight} showDetail />
+              </div>
+            )}
           </div>
           <div className="hidden h-12 w-px bg-line sm:block" />
           <div>
@@ -210,6 +229,7 @@ export function TripDetail({
           {/* Date choice and its flight belong together — tighter than the gap between sections. */}
           <div className="flex flex-col gap-7">
             <DateSelector dates={dates} selectedId={selectedDateId} onSelect={selectDate} />
+            <AlternativesSection alternatives={alternatives} onSelect={selectDate} />
             <FlightVariants variants={flightVariants} selectedId={offer.id} onSelect={selectDate} />
             <FlightSection offer={offer} plan={bookingPlan} fallback={fallback} now={nowDate} adults={guests} liveRefresh={liveRefresh} />
           </div>

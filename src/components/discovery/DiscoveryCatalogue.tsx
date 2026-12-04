@@ -15,6 +15,7 @@ import {
 } from "@/lib/discovery/browse";
 import { GEO_OPTIONS } from "@/lib/discovery/geography";
 import type { PhotoMap } from "@/lib/destinations/photos";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { monthLabel, originName, pluralCz } from "@/lib/format/czech";
 import { DestinationCard } from "@/components/trips/DestinationCard";
@@ -47,7 +48,7 @@ function Select({ label, value, onChange, options }: { label: string; value: str
 }
 
 /** "Čerstvě objevené výlety" — category chips, filters, sorting and the card grid. */
-export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
+export function DiscoveryCatalogue({ offers, photos, now, priceInsights = {} }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string; priceInsights?: Record<string, PriceInsight[]> }) {
   const [filters, setFilters] = useState<BrowseFilters>(DEFAULT_FILTERS);
   const nowDate = useMemo(() => new Date(now), [now]);
   const facets = useMemo(() => facetsOf(offers), [offers]);
@@ -127,7 +128,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
         <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
           {groups.map((group, index) => (
             <div key={group.key} className="min-w-0">
-              <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} priority={index < 4} />
+              <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} priority={index < 4} insight={priceInsights[group.primary.id]?.[0]} />
             </div>
           ))}
         </div>

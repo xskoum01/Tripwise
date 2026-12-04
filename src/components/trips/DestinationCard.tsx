@@ -8,7 +8,9 @@ import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
 import { CalendarIcon, ChevronDownIcon, HeartIcon, PlaneIcon, SunIcon } from "@/components/ui/icons";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { DestinationImage } from "./DestinationImage";
+import { PriceInsightBadge } from "./PriceInsightBadge";
 import { tripPath } from "@/lib/routes";
 
 /**
@@ -22,6 +24,7 @@ export function DestinationCard({
   priority,
   onFavouriteChange,
   otherDates,
+  insight,
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -34,6 +37,8 @@ export function DestinationCard({
    * grids so every card has the same footer height.
    */
   otherDates?: CatalogueOffer[];
+  /** Evidence-backed price label for this offer, when there is one. */
+  insight?: PriceInsight;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { isFavourite, toggle } = useFavourites();
@@ -105,6 +110,7 @@ export function DestinationCard({
             {formatShortRange(offer.departDate, offer.returnDate)} · {nightsLabel(offer.nights)}
           </span>
         </div>
+        {insight && <PriceInsightBadge insight={insight} />}
         <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-line-soft pt-3">
           <span className="text-[13px] text-muted">Odhad celého výletu</span>
           <span className="text-base font-bold text-forest">{offer.totalTripEstimateCzk !== undefined ? `≈ ${formatCzk(offer.totalTripEstimateCzk)}` : "neznámý"}</span>
