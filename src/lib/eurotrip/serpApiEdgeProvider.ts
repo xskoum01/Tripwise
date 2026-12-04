@@ -1,7 +1,7 @@
 import type { CreditBudget } from "@/lib/serpapi/budget";
 import type { SerpApiClient, SerpApiSearchOptions } from "@/lib/serpapi/client";
 import type { SerpApiConfig } from "@/lib/serpapi/config";
-import { calendarOneWay, exploreOneWay } from "@/lib/serpapi/oneWayService";
+import { calendarOneWay, exploreOneWay, exploreOneWayParams } from "@/lib/serpapi/oneWayService";
 import { inWindow } from "./dates";
 import type { EdgeBatch, EdgeProvider, EdgeQuery, RouteQuery } from "./routePlanner";
 
@@ -44,6 +44,11 @@ export class SerpApiEdgeProvider implements EdgeProvider {
     const when = exploreWhenFor(query);
     const res = await exploreOneWay(this.client, this.config, { from: query.from, when, ...this.context }, this.options);
     return { ...res, legs: res.legs.filter((leg) => inWindow(leg.date, query.window)) };
+  }
+
+  /** Free check (no request, no credit): is this overview in Tripwise's response cache? */
+  async isExploreCached(query: EdgeQuery): Promise<boolean> {
+    return (await this.client.peekCache(exploreOneWayParams(query.from, exploreWhenFor(query)))) !== undefined;
   }
 
   async routeFares(query: RouteQuery): Promise<EdgeBatch> {

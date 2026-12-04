@@ -1,3 +1,4 @@
+import type { EurotripStyle } from "./defaults";
 import type { FlightSegment } from "@/lib/search/types";
 
 /**
@@ -90,23 +91,25 @@ export type EurotripItinerary = {
   warnings: string[];
 };
 
-export type ReturnPreference = "same" | "any";
-
 export type EurotripSearchRequest = {
+  /** Selected home airports — every one may be the first departure and the final return airport. */
   origins: string[];
   /** The first flight departs within this window. */
   departureWindow: DateWindow;
-  /** Optional: the whole trip must be over by this date (date-range mode). */
+  /** The whole trip (incl. the flight home) must be over by this date. */
   latestReturn?: string;
   /** Total trip length in nights (first departure → return flight). */
   nights: { min: number; max: number };
-  destinations: 2 | 3;
-  /** Sum of all one-way tickets per person. */
+  /** Visited destinations (home airports never count). */
+  destinations: { min: number; max: number };
+  /** Strict maximum of all one-way tickets per person incl. the flight home; undefined = no limit. */
   maxFlightBudgetPerPerson?: number;
-  returnTo: ReturnPreference;
   requiredDestination?: string;
   minNightsPerStop: number;
+  /** Soft preference (ranking only). */
   preferDirect: boolean;
+  /** Soft preference (ranking only). */
+  style: EurotripStyle;
 };
 
 export type EurotripCard = { roles: EurotripRole[]; itinerary: EurotripItinerary };
@@ -128,6 +131,17 @@ export type EurotripSearchResult = {
   message?: string;
   cards: EurotripCard[];
   searchedAt: string;
+  /** Which selected home airports the first flights were searched from (user-facing, no credit wording). */
+  coverage?: EurotripCoverage;
   /** Admin only (development) — never shown to regular users. */
   diagnostics?: EurotripDiagnostics;
+};
+
+export type EurotripCoverage = {
+  /** First flights searched now. */
+  searched: string[];
+  /** First flights served from a recent search (no new request). */
+  cached: string[];
+  /** Not searched as a departure airport this time (still allowed for the flight home). */
+  skipped: string[];
 };

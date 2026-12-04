@@ -21,16 +21,16 @@ export type SearchDependencies = {
 };
 
 const MESSAGES = {
-  empty: "Pro zadané podmínky jsme nenašli proveditelnou trasu. Zkus jiný měsíc, delší výlet, vyšší rozpočet nebo méně destinací.",
+  empty: "Pro zadané podmínky jsme nenašli proveditelnou trasu. Zkus jiný termín, delší cestu, vyšší cenu letenek nebo méně destinací.",
   emptyStopped: "Hledání skončilo dřív, než se podařilo najít celou trasu i se zpátečním letem.",
-  partial: "Hledání skončilo dřív, ukazujeme trasy nalezené do té doby — nemusí být úplné.",
+  partial: "Ukazujeme trasy, které jsme stihli poskládat. Jedno hledání prověří jen část možných kombinací, další varianty mohou existovat.",
 } as const;
 
 export async function runEurotripSearch(request: EurotripSearchRequest, deps: SearchDependencies): Promise<EurotripSearchResult> {
   const outcome = await planEurotrip(request, deps.settings, deps.provider, deps.credits, deps.now);
   const lookup = coordinateLookup(outcome.coordinates);
   const itineraries = outcome.journeys.map((legs) => buildItinerary(legs, lookup));
-  let cards: EurotripCard[] = selectCards(itineraries, { preferDirect: request.preferDirect });
+  let cards: EurotripCard[] = selectCards(itineraries, { preferDirect: request.preferDirect, style: request.style });
 
   if (deps.save && cards.length > 0) {
     const stored = await deps.save(cards.map((card) => card.itinerary));
@@ -38,7 +38,7 @@ export async function runEurotripSearch(request: EurotripSearchRequest, deps: Se
     cards = cards.map((card) => ({ ...card, itinerary: byId.get(card.itinerary.id) ?? card.itinerary }));
   }
 
-  const limited = Boolean(outcome.stopped) || outcome.degraded;
+  const limited = outcome.limited || outcome.degraded;
   const status = cards.length === 0 ? "empty" : limited ? "partial" : "ok";
   const reason = outcome.stopped && outcome.stopped.code !== "credit_cap" ? ` ${outcome.stopped.message}` : "";
   const message =
@@ -49,6 +49,7 @@ export async function runEurotripSearch(request: EurotripSearchRequest, deps: Se
     message,
     cards,
     searchedAt: deps.now.toISOString(),
+    coverage: outcome.coverage,
     diagnostics: {
       creditsUsed: deps.credits.used,
       creditCap: deps.creditCap,

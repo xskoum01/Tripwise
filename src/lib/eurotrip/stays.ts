@@ -7,9 +7,9 @@ export function checkInDate(leg: EurotripLeg): string {
   return leg.arrivalDate && leg.arrivalDate > leg.date ? leg.arrivalDate : leg.date;
 }
 
-/** Longest stay at one stop that still leaves room for the other stops' minimum stays. */
+/** Longest stay at one stop that still leaves room for the minimum stays of the other stops of the shortest allowed route. */
 export function maxStayNights(request: Pick<EurotripSearchRequest, "nights" | "minNightsPerStop" | "destinations">): number {
-  return request.nights.max - request.minNightsPerStop * (request.destinations - 1);
+  return request.nights.max - request.minNightsPerStop * (request.destinations.min - 1);
 }
 
 /**

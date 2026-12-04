@@ -1,6 +1,6 @@
-import { formatRelative } from "@/lib/format/czech";
+import { formatRelative, originGenitive } from "@/lib/format/czech";
 import { eurotripPath } from "@/lib/routes";
-import type { EurotripItinerary, EurotripLeg, EurotripRole, LegSource } from "./types";
+import type { EurotripCoverage, EurotripItinerary, EurotripLeg, EurotripRole, LegSource } from "./types";
 
 /** Czech labels for the Eurotrip UI (client-safe, pure). */
 
@@ -45,4 +45,26 @@ export const INDEPENDENT_TICKETS_NOTICE =
 /** Canonical detail URL of an itinerary. */
 export function eurotripHref(itinerary: Pick<EurotripItinerary, "id" | "origin" | "stays">): string {
   return eurotripPath({ id: itinerary.id, origin: itinerary.origin, stops: itinerary.stays.map((s) => s.code) });
+}
+
+function joinCz(items: string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} a ${items[items.length - 1]}`;
+}
+
+/**
+ * Which selected airports the first flights were searched from — only when
+ * some were left out (no technical wording about credits).
+ */
+export function coverageNote(coverage: EurotripCoverage): string | undefined {
+  if (coverage.skipped.length === 0) return undefined;
+  const covered = [...coverage.searched, ...coverage.cached];
+  const skipped = joinCz(coverage.skipped.map(originGenitive));
+  if (covered.length === 0) return `Odlety z ${skipped} se tentokrát nepodařilo prověřit.`;
+  return `Odlety jsme prověřili z ${joinCz(covered.map(originGenitive))}. Z ${skipped} jsme tentokrát nehledali — jedno hledání pokryje jen část letišť. Návrat tam možný je; chceš-li odletět odtud, nech vybraná jen tato letiště.`;
+}
+
+/** "Přílet do Vídně – jiné letiště než odlet (z Prahy)." when the trip ends elsewhere. */
+export function returnAirportNote(itinerary: Pick<EurotripItinerary, "origin" | "returnAirport">): string | undefined {
+  if (itinerary.origin === itinerary.returnAirport) return undefined;
+  return `Přílet do ${originGenitive(itinerary.returnAirport)} – jiné letiště než odlet z ${originGenitive(itinerary.origin)}. Cestu mezi letišti počítáme v odhadu nákladů.`;
 }

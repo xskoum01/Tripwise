@@ -39,7 +39,7 @@ describe("identity", () => {
     const run = async () => {
       const budget = new CreditBudget(6);
       const settings = { beamWidth: 2, maxOrigins: 2, minHopKm: 300, minDaysAhead: 2, excludedRoutes: DEFAULT_EXCLUDED_ROUTES };
-      const request = { origins: ["PRG"], departureWindow: { from: "2027-03-01", to: "2027-03-31" }, nights: { min: 7, max: 12 }, destinations: 2 as const, returnTo: "same" as const, minNightsPerStop: 2, preferDirect: false };
+      const request = { origins: ["PRG"], departureWindow: { from: "2027-03-01", to: "2027-03-31" }, nights: { min: 7, max: 12 }, destinations: { min: 2, max: 2 }, minNightsPerStop: 2, preferDirect: false, style: "any" as const };
       return runEurotripSearch(request, { provider: new FixtureEdgeProvider(recordedWorld(), budget), credits: budget, creditCap: 6, settings, now: TEST_NOW });
     };
     const [first, second] = [await run(), await run()];

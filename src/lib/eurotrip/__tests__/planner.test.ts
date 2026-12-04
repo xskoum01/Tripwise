@@ -13,10 +13,10 @@ function request(overrides: Partial<EurotripSearchRequest> = {}): EurotripSearch
     origins: ["PRG"],
     departureWindow: { from: "2027-03-01", to: "2027-03-31" },
     nights: { min: 7, max: 12 },
-    destinations: 2,
-    returnTo: "same",
+    destinations: { min: 2, max: 2 },
     minNightsPerStop: 2,
     preferDirect: false,
+    style: "any",
     ...overrides,
   };
 }
@@ -91,7 +91,7 @@ describe("Eurotrip planner — three destinations", () => {
   };
 
   it("chains three stops with minimum stays and a flight home", async () => {
-    const { result, budget } = await search(world, request({ destinations: 3, nights: { min: 9, max: 12 } }), 10);
+    const { result, budget } = await search(world, request({ destinations: { min: 3, max: 3 }, nights: { min: 9, max: 12 } }), 10);
     expect(result.cards).toHaveLength(1);
     const it3 = result.cards[0].itinerary;
     expect(route(it3.legs)).toBe("PRG>BCN>MXP>NAP>PRG");
@@ -102,7 +102,7 @@ describe("Eurotrip planner — three destinations", () => {
   });
 
   it("stays within the default cap of 6 credits for three destinations", async () => {
-    const { budget, result } = await search(world, request({ destinations: 3, nights: { min: 9, max: 12 } }), 6);
+    const { budget, result } = await search(world, request({ destinations: { min: 3, max: 3 }, nights: { min: 9, max: 12 } }), 6);
     expect(budget.used).toBeLessThanOrEqual(6);
     expect(result.cards.length).toBeGreaterThanOrEqual(1);
   });
@@ -120,31 +120,33 @@ describe("Eurotrip planner — constraints", () => {
     for (const card of result.cards) expect(card.itinerary.stays.map((s) => s.code)).toContain("MAD");
   });
 
-  it("multiple departure airports: each origin is explored and the trip returns to its own airport", async () => {
+  it("multiple departure airports: each origin is explored and the trip returns to a selected airport", async () => {
     const world = recordedWorld();
     world.explore.VIE = [leg("VIE", "BCN", "2027-03-06", 800)];
     world.routes["MXP-VIE"] = [leg("MXP", "VIE", "2027-03-15", 500)];
     const { result, provider } = await search(world, request({ origins: ["PRG", "VIE"] }), 8);
     expect(provider.calls.filter((c) => c.kind === "explore" && (c.from === "PRG" || c.from === "VIE")).map((c) => c.from)).toEqual(["PRG", "VIE"]);
-    const fromVienna = result.cards.map((c) => c.itinerary).find((it) => it.origin === "VIE");
-    expect(fromVienna).toBeDefined();
-    expect(fromVienna!.returnAirport).toBe("VIE");
+    expect(result.coverage).toEqual({ searched: ["PRG", "VIE"], cached: [], skipped: [] });
+    for (const card of result.cards) expect(["PRG", "VIE"]).toContain(card.itinerary.returnAirport);
   });
 
-  it("same-airport return vs any permitted airport", async () => {
+  it("flight home: one selected airport → back there; several → the cheapest selected one incl. ground transport", async () => {
     const world: FixtureData = {
       explore: { PRG: [leg("PRG", "BCN", "2027-03-05", 1000)], VIE: [], BCN: [leg("BCN", "MXP", "2027-03-10", 400)] },
-      routes: { "MXP-PRG": [leg("MXP", "PRG", "2027-03-15", 3000)], "MXP-VIE": [leg("MXP", "VIE", "2027-03-15", 500)] },
+      routes: { "MXP-PRG": [leg("MXP", "PRG", "2027-03-15", 3000)], "MXP-VIE": [leg("MXP", "VIE", "2027-03-15", 500)], "MXP-BRQ": [leg("MXP", "BRQ", "2027-03-15", 100)] },
     };
-    const same = await search(world, request({ origins: ["PRG", "VIE"], returnTo: "same" }), 8);
-    expect(same.result.cards[0].itinerary.returnAirport).toBe("PRG");
-    expect(same.provider.calls.some((c) => c.kind === "route" && c.to === "VIE")).toBe(false);
+    const single = await search(world, request({ origins: ["PRG"] }), 8);
+    expect(single.result.cards[0].itinerary.returnAirport).toBe("PRG");
+    expect(single.provider.calls.some((c) => c.kind === "route" && c.to !== "PRG")).toBe(false);
 
-    const any = await search(world, request({ origins: ["PRG", "VIE"], returnTo: "any" }), 8);
-    const it2 = any.result.cards[0].itinerary;
+    const both = await search(world, request({ origins: ["PRG", "VIE"] }), 8);
+    const it2 = both.result.cards[0].itinerary;
+    // 500 Kč + getting home from Vienna beats 3 000 Kč to Prague; Brno (not selected) is never used.
     expect(it2.returnAirport).toBe("VIE");
     expect(it2.metrics.returnToOrigin).toBe(false);
     expect(it2.warnings.join(" ")).toContain("Návrat do Vídně");
+    expect(it2.costLines.some((line) => line.label === "Cesta na letiště Praha a z letiště Vídeň")).toBe(true);
+    expect(both.provider.calls.some((c) => c.kind === "route" && c.to === "BRQ")).toBe(false);
   });
 
   it("flight budget per person prunes expensive routes", async () => {
@@ -189,7 +191,7 @@ describe("Eurotrip planner — provider failures and credits", () => {
 
   it("the cap is never exceeded even with a wide world", async () => {
     for (const cap of [1, 3, 6, 10]) {
-      const { budget } = await search(recordedWorld(), request({ destinations: 3, nights: { min: 9, max: 14 } }), cap);
+      const { budget } = await search(recordedWorld(), request({ destinations: { min: 3, max: 3 }, nights: { min: 9, max: 14 } }), cap);
       expect(budget.used).toBeLessThanOrEqual(cap);
     }
   });

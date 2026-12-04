@@ -16,16 +16,24 @@ function round10(value: number): number {
   return Math.round(value / 10) * 10;
 }
 
+/**
+ * Getting to the departure airport and home from the return airport (per
+ * person, rough). The airport access profiles cover the way there and back;
+ * with another return airport take half of each.
+ */
+export function groundAccessCzk(origin: string, returnAirport: string): number | undefined {
+  const out = AIRPORT_COST_PROFILES[origin]?.accessCostCzk;
+  const back = AIRPORT_COST_PROFILES[returnAirport]?.accessCostCzk;
+  if (out === undefined || back === undefined) return undefined;
+  return origin === returnAirport ? out : round10(out / 2 + back / 2);
+}
+
 export function estimateEurotripCosts(legs: EurotripLeg[], stays: Stay[], origin: string, returnAirport: string): EurotripCosts {
   const flightTotalCzk = legs.reduce((sum, leg) => sum + leg.priceCzk, 0);
   const lines: CostLine[] = [{ label: `Letenky (${legs.length} jednosměrné)`, valueCzk: flightTotalCzk, note: "součet orientačních cen na osobu" }];
 
-  // Access profiles cover the way there and back; with another return airport take half of each.
-  const access = (code: string) => AIRPORT_COST_PROFILES[code]?.accessCostCzk;
-  const out = access(origin);
-  const back = access(returnAirport);
-  if (out !== undefined && back !== undefined) {
-    const value = origin === returnAirport ? out : round10(out / 2 + back / 2);
+  const value = groundAccessCzk(origin, returnAirport);
+  if (value !== undefined) {
     lines.push({ label: origin === returnAirport ? `Cesta na letiště ${originName(origin)} a zpět` : `Cesta na letiště ${originName(origin)} a z letiště ${originName(returnAirport)}`, valueCzk: value });
   }
 

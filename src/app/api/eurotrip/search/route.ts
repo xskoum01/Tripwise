@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAvailable } from "@/lib/admin/access";
 import { getCachedPhotos } from "@/lib/destinations/photoService";
-import { getEurotripConfig } from "@/lib/eurotrip/config";
+import { eurotripMaxDestinations, getEurotripConfig } from "@/lib/eurotrip/config";
 import { eurotripErrorResponse, readSmallJson } from "@/lib/eurotrip/httpResponses";
 import { parseEurotripRequest } from "@/lib/eurotrip/request";
 import { searchEurotrip } from "@/lib/eurotrip/service";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 180;
 
 /**
- * "Navrhni mi evropské dobrodružství" — an explicit user action. Validated and
+ * "Najdi mi Eurotrip" — an explicit user action. Validated and
  * clamped input; at most EUROTRIP_MAX_CREDITS_PER_SEARCH paid searches (hard max 10).
  * The response carries itineraries only — never keys or SerpApi URLs; the
  * credit diagnostics are returned only in development (admin).
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!getEurotripConfig().enabled) return NextResponse.json({ error: "Eurotrip je vypnutý." }, { status: 404 });
   const body = await readSmallJson(request, 4096);
   if (!body) return NextResponse.json({ error: "Neplatný požadavek." }, { status: 400 });
-  const parsed = parseEurotripRequest(body, new Date());
+  const parsed = parseEurotripRequest(body, new Date(), { maxDestinations: eurotripMaxDestinations() });
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
     const result = await searchEurotrip(parsed.request);

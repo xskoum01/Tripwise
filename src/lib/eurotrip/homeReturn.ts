@@ -1,16 +1,16 @@
+import { groundAccessCzk } from "./costs";
 import { addDays, daysBetween, inWindow } from "./dates";
 import type { Rejection } from "./eligibility";
 import { checkInDate, maxStayNights } from "./stays";
 import type { DateWindow, EurotripLeg, EurotripSearchRequest } from "./types";
 
 /**
- * The flight home. "same" returns to the airport the trip started from (a car
- * parked there); "any" accepts any of the selected departure airports, the
- * starting one first.
+ * The flight home: any of the selected home airports, the starting one first.
+ * With one selected airport the trip returns where it started; an airport the
+ * user did not select is never a return airport.
  */
 
-export function permittedReturnAirports(origin: string, request: Pick<EurotripSearchRequest, "returnTo" | "origins">): string[] {
-  if (request.returnTo === "same") return [origin];
+export function permittedReturnAirports(origin: string, request: Pick<EurotripSearchRequest, "origins">): string[] {
   return [origin, ...request.origins.filter((code) => code !== origin)];
 }
 
@@ -42,12 +42,21 @@ export function rejectReturnLeg(origin: string, legs: EurotripLeg[], leg: Eurotr
 
 /**
  * Best flight home among the offers for one path: inside the window, then the
- * cheapest, ties broken by the trip length closest to the target.
+ * lowest ticket + ground cost (getting home from another selected airport
+ * costs more than from the one the trip started at), ties broken by the trip
+ * length closest to the target, then the starting airport.
  */
 export function pickReturnLeg(origin: string, legs: EurotripLeg[], offers: EurotripLeg[], request: EurotripSearchRequest): EurotripLeg | undefined {
   const target = Math.round((request.nights.min + request.nights.max) / 2);
   const start = legs[0].date;
+  const cost = (leg: EurotripLeg) => leg.priceCzk + (groundAccessCzk(origin, leg.to) ?? 0);
   return offers
     .filter((offer) => !rejectReturnLeg(origin, legs, offer, request))
-    .sort((a, b) => a.priceCzk - b.priceCzk || Math.abs(daysBetween(start, a.date) - target) - Math.abs(daysBetween(start, b.date) - target) || a.to.localeCompare(b.to))[0];
+    .sort(
+      (a, b) =>
+        cost(a) - cost(b) ||
+        Math.abs(daysBetween(start, a.date) - target) - Math.abs(daysBetween(start, b.date) - target) ||
+        Number(b.to === origin) - Number(a.to === origin) ||
+        a.to.localeCompare(b.to),
+    )[0];
 }

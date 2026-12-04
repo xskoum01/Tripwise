@@ -25,7 +25,7 @@ async function main() {
   const now = new Date();
   const budget = new CreditBudget(6);
   const result = await runEurotripSearch(
-    { origins: ["PRG"], departureWindow: { from: "2027-03-01", to: "2027-03-31" }, nights: { min: 7, max: 12 }, destinations: 2, returnTo: "same", minNightsPerStop: 2, preferDirect: false },
+    { origins: ["PRG"], departureWindow: { from: "2027-03-01", to: "2027-03-31" }, latestReturn: "2027-04-12", nights: { min: 7, max: 12 }, destinations: { min: 2, max: 2 }, minNightsPerStop: 2, preferDirect: false, style: "any" },
     {
       provider: new FixtureEdgeProvider(recordedWorld(), budget),
       credits: budget,

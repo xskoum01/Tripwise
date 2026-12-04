@@ -51,9 +51,23 @@ export class FixtureEdgeProvider implements EdgeProvider {
     private readonly failures: Array<{ match: (call: Call) => boolean; code: SerpApiErrorCode }> = [],
   ) {}
 
+  private exploreKey(query: EdgeQuery): string {
+    return `explore:${query.from}:${query.preferredDate ?? query.window.from}`;
+  }
+
+  /** Simulates a response cache warmed by an earlier search: these overviews are free. */
+  warmExplore(from: string, windowFrom: string): this {
+    this.seen.add(`explore:${from}:${windowFrom}`);
+    return this;
+  }
+
+  async isExploreCached(query: EdgeQuery): Promise<boolean> {
+    return this.seen.has(this.exploreKey(query));
+  }
+
   async explore(query: EdgeQuery): Promise<EdgeBatch> {
     const call: Call = { kind: "explore", from: query.from, window: query.window, preferredDate: query.preferredDate };
-    return this.serve(call, `explore:${query.from}:${query.preferredDate ?? query.window.from}`, this.data.explore[query.from] ?? []);
+    return this.serve(call, this.exploreKey(query), this.data.explore[query.from] ?? []);
   }
 
   async routeFares(query: RouteQuery): Promise<EdgeBatch> {
