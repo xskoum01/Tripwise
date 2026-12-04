@@ -1,4 +1,5 @@
 import type { OriginAirport } from "@/lib/search/types";
+import { parseExcludedRoutes, type RoutePair } from "./routeRelevance";
 
 /**
  * Discovery scanner configuration. Everything is overridable through
@@ -36,6 +37,8 @@ export type DiscoveryConfig = {
   allowScanInProduction: boolean;
   /** Directory for the JSON stores. */
   dataDir: string;
+  /** Origin–destination pairs (both directions) hidden from discovery presentation only. */
+  excludedRoutes: RoutePair[];
 };
 
 const VALID_ORIGINS: OriginAirport[] = ["PRG", "VIE", "BRQ", "PED", "BTS", "OSR", "KTW"];
@@ -93,5 +96,6 @@ export function getDiscoveryConfig(env: NodeJS.ProcessEnv = process.env): Discov
     photoLookupsPerScan: int(env.DISCOVERY_PHOTO_LOOKUPS_PER_SCAN, 12, 0, 50),
     allowScanInProduction: (env.ALLOW_DISCOVERY_SCAN_IN_PRODUCTION ?? "false").toLowerCase() === "true",
     dataDir: env.DISCOVERY_DATA_DIR ?? ".data",
+    excludedRoutes: parseExcludedRoutes(env.DISCOVERY_EXCLUDED_ROUTES),
   };
 }
