@@ -118,6 +118,8 @@ describe("search request (wish + chips + overrides)", () => {
     expect(request).toMatchObject({ adults: 2, maxBudget: 10000, budgetType: "total", budgetPartyTotal: 20000 });
     expect(chipsForRequest(request).map((c) => c.key)).toContain("travellers");
     expect(buildSearchRequest({ wish: "Dovolená pro dva do 20000 Kč", cleared: ["travellers"] })).toMatchObject({ adults: 1, maxBudget: 20000 });
+    // Two travellers from the preferences do not turn a stated amount into a party total.
+    expect(buildSearchRequest({ wish: "Dovolená do 20000 Kč", adults: 2 })).toMatchObject({ adults: 2, maxBudget: 20000, budgetType: "total" });
   });
 
   it("an explicit 'max 1 přestup' beats a direct-only default", () => {

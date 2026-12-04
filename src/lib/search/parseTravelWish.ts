@@ -374,7 +374,8 @@ function inferWeatherPreference(text: string): string | undefined {
 export function parseTravelWish(wish: string, base: Partial<TravelSearchRequest> = {}): TravelSearchRequest {
   const text = normalizeText(wish);
   const adults = parseAdults(text);
-  const budget = parseBudget(text, adults ?? base.adults);
+  // Only travellers named in the wish make a stated amount a party total — never a preference default.
+  const budget = parseBudget(text, adults);
   const exactDates = parseExactDates(text, new Date());
   const tripLength = parseTripLength(text);
   const origins = inferOrigins(text);
