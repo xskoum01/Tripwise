@@ -181,7 +181,7 @@ export function exploreToItineraries(body: ExploreResponse, origin: OriginAirpor
 
 // ── Google Flights ───────────────────────────────────────────────────────────
 
-function toSegments(raw: FlightSegmentRaw[] | undefined): FlightSegment[] {
+export function toSegments(raw: FlightSegmentRaw[] | undefined): FlightSegment[] {
   return (raw ?? []).flatMap((s) => {
     const dep = serpLocalTime(s.departure_airport?.time);
     const arr = serpLocalTime(s.arrival_airport?.time);

@@ -292,6 +292,11 @@ export function getDestinationCoordinates(code: string): DestinationCoordinates 
   return PROFILE_BY_CODE.get(code)?.coords;
 }
 
+/** Coordinates of any known airport — departure airports included (destination table first). */
+export function airportCoordinates(code: string): DestinationCoordinates | undefined {
+  return PROFILE_BY_CODE.get(code)?.coords ?? ORIGIN_COORDS[code];
+}
+
 /** All destinations with display data (used by the wish parser). */
 export function allDestinationProfiles(): DestinationProfile[] {
   return [...PROFILE_BY_CODE.values()];

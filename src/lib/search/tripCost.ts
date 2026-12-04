@@ -79,6 +79,13 @@ const DEFAULT_DESTINATION_PROFILE: Omit<DestinationCostProfile, "airportCode"> =
   localPriceLevel: "medium",
 };
 
+/** Transfer and nightly accommodation estimate for one destination airport (defaults for unknown airports). */
+export function destinationCostProfile(code: string): { transferCostCzk: number; nightlyAccommodationEstimateCzk: number; known: boolean } {
+  const profile = DESTINATION_COST_PROFILES[code];
+  const { transferCostCzk, nightlyAccommodationEstimateCzk } = profile ?? DEFAULT_DESTINATION_PROFILE;
+  return { transferCostCzk, nightlyAccommodationEstimateCzk, known: profile !== undefined };
+}
+
 export function estimateTripTotalCost(option: ItineraryOption): TripCostEstimate {
   const notes: string[] = [];
 
