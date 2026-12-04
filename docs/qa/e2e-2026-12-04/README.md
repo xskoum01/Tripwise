@@ -31,6 +31,15 @@ watchlist: 1 free catalogue read).
 no `serpapi.com/search` URL in client bundles; `/admin` and admin APIs 404 in production; malformed input to
 open-jaw / Eurotrip / refresh-leg APIs → 400/404 without paid calls; client-supplied credit caps ignored.
 
+## Follow-up: live long-haul scan (2026-12-04, 09:21 UTC)
+
+Authorised up to 4 credits. Ran the `asia` discovery profile through the scan pipeline with a hard cap of 2
+credits (the app's daily limit had 3 left after a separate 6-credit Eurotrip search at 09:12 UTC on the dev
+server). Explore `PRG` and `VIE` → `arrival_area_id=/m/0j0k`, 2 weeks, any month — the same request that
+returned 99 destinations earlier that day — both answered **"Fully empty"** (2 credits charged, 0 offers).
+Stopped instead of retrying blindly. Journey B stays PARTIAL; long-haul discovery depends on a provider
+response that is currently unreliable.
+
 ## Defects found and fixed
 
 | # | Defect | Fix |
