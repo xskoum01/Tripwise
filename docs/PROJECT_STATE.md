@@ -27,7 +27,7 @@ slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` i
 | Feature | Status | Evidence |
 |---|---|---|
 | Discovery catalogue (Europe) | ✅ live | E2E Journey A; freshness fix PR #22 |
-| Worldwide discovery / long-haul | ⚠️ implemented, partially validated | Unit/fixture tests; long-haul search parsing E2E; **no live long-haul scan yet** → no long-haul offers in the catalogue |
+| Worldwide discovery / long-haul | ⚠️ implemented, provider unreliable | Unit/fixture tests; long-haul search parsing E2E; Asia Explore worked once, then returned "Fully empty" for PRG and VIE in the live scan (2026-12-04) → no long-haul offers in the catalogue |
 | Date optimizer | ✅ on by default (interactive) | PR #17, NAP benchmark fixture |
 | Flight variants + mixed-airline links | ✅ | E2E Journey A/G |
 | Watchlist (5 rule kinds) | ✅ | E2E Journey E; duplicate prevention PR #24 |
@@ -197,7 +197,8 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 
 ## Next steps
 
-1. Run one live long-haul discovery scan (≈ 2–4 credits) to fill "Exotika" / "Za hranice Evropy", then re-run Journey B.
+1. Retry the `asia` scan on another day (2 credits); if Explore region areas stay empty, add a fallback (Google Flights to
+   named hubs such as BKK, DPS, CMB, DXB, bounded by the scan cap) so long-haul discovery does not depend on Explore alone.
 2. Re-check Google Flights one-way (`type=2`) on a popular route (e.g. PRG → BCN) before enabling open-jaw or
    relying on Eurotrip's per-leg refresh.
 3. Feed stored Eurotrip price snapshots into the watch check.
