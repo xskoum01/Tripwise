@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import { useWatchBadge } from "@/lib/watch/store";
 import { BellIcon, CompassIcon, GearIcon, HeartIcon, LogoMark, RouteIcon, SearchIcon } from "@/components/ui/icons";
 import { ROUTES } from "@/lib/routes";
+import { pluralCz } from "@/lib/format/czech";
 
 type NavLink = { href: string; label: string; short: string; icon: ComponentType<{ size?: number }>; match: (p: string) => boolean; badge?: "watch" };
 
@@ -56,7 +57,7 @@ export function SiteHeader() {
                   <span className="lg:hidden">{link.short}</span>
                   <span className="hidden lg:inline">{link.label}</span>
                   {badge > 0 && (
-                    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1.5 text-xs font-bold text-white" aria-label={badgeKind === "unread" ? `${badge} nových příležitostí` : `${badge} aktivních hlídačů`}>
+                    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1.5 text-xs font-bold text-white" aria-label={badgeKind === "unread" ? `${badge} ${pluralCz(badge, "nová příležitost", "nové příležitosti", "nových příležitostí")}` : `${badge} ${pluralCz(badge, "aktivní hlídač", "aktivní hlídači", "aktivních hlídačů")}`}>
                       {badge}
                     </span>
                   )}

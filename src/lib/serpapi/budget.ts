@@ -104,8 +104,8 @@ export function checkBudget(ledger: UsageLedger, config: SerpApiConfig, category
   if (category !== "testing" && s.remaining <= config.reserveCredits) {
     return { allowed: false, reason: `Zbývá jen rezerva ${s.remaining} kreditů — běžné dotazy jsou pozastavené do obnovy kvóty.` };
   }
-  if (s.usedToday >= config.dailyLimit) return { allowed: false, reason: `Denní limit ${config.dailyLimit} dotazů na SerpApi je vyčerpaný.` };
-  if (s.usedLastHour >= config.hourlyLimit) return { allowed: false, reason: `Hodinový limit ${config.hourlyLimit} dotazů je vyčerpaný.` };
+  if (s.usedToday >= config.dailyLimit) return { allowed: false, reason: `Denní limit dotazů na SerpApi (${config.dailyLimit}) je vyčerpaný.` };
+  if (s.usedLastHour >= config.hourlyLimit) return { allowed: false, reason: `Hodinový limit dotazů na SerpApi (${config.hourlyLimit}) je vyčerpaný.` };
 
   const cat = s.byCategory[category];
   if (cat.used < cat.allocation) return { allowed: true, borrowed: false };
