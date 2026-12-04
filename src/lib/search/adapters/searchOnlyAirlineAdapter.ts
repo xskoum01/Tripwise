@@ -60,6 +60,22 @@ function getRelevantDestinations(mode: DestinationMode, specificCodes?: string[]
   return CANDIDATE_DESTINATIONS.filter((d) => d.modes.includes(mode));
 }
 
+/**
+ * Destinations one route candidate should link to. A wish with specific
+ * destination airports ("Srí Lanka" → CMB) only gets links to those airports —
+ * never unrelated beach or city-break routes. Nothing matches → no links.
+ */
+export function destinationsForRoute(
+  route: { destinationCodes?: string[] },
+  mode: DestinationMode,
+  requestedCodes?: string[],
+): typeof CANDIDATE_DESTINATIONS {
+  if (!requestedCodes || requestedCodes.length === 0) return getRelevantDestinations(mode, route.destinationCodes);
+  const wanted = new Set(requestedCodes.map((code) => code.toUpperCase()));
+  const pool = route.destinationCodes && route.destinationCodes.length > 0 ? getRelevantDestinations(mode, route.destinationCodes) : CANDIDATE_DESTINATIONS;
+  return pool.filter((dest) => wanted.has(dest.code));
+}
+
 // ── Normalization ─────────────────────────────────────────────────────────────
 
 function buildCandidate(
@@ -182,7 +198,7 @@ export class SearchOnlyAirlineAdapter implements TravelSourceAdapter {
       if (!airline) continue;
 
       const origin = rc.origin as OriginAirport;
-      const destinations = getRelevantDestinations(destMode, rc.destinationCodes).slice(0, 4);
+      const destinations = destinationsForRoute(rc, destMode, request.destinationCodes).slice(0, 4);
 
       for (const dest of destinations) {
         if (results.length >= MAX_TOTAL) break;
