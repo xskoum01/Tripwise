@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
-import { useFavourites } from "@/lib/favourites/favourites";
+import { useWatchBadge } from "@/lib/watch/store";
 import { BellIcon, CompassIcon, GearIcon, HeartIcon, LogoMark, RouteIcon, SearchIcon } from "@/components/ui/icons";
 import { ROUTES } from "@/lib/routes";
 
@@ -20,8 +20,8 @@ const LINKS: NavLink[] = [
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const { items } = useFavourites();
-  const watched = items.filter((item) => item.watch).length;
+  // Unread watch alerts, or the number of active watch rules when there are none.
+  const { count: watched, kind: badgeKind } = useWatchBadge();
 
   return (
     <>
@@ -54,7 +54,7 @@ export function SiteHeader() {
                 >
                   {link.label}
                   {badge > 0 && (
-                    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1.5 text-xs font-bold text-white" aria-label={`${badge} hlídaných letů`}>
+                    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1.5 text-xs font-bold text-white" aria-label={badgeKind === "unread" ? `${badge} nových příležitostí` : `${badge} aktivních hlídačů`}>
                       {badge}
                     </span>
                   )}

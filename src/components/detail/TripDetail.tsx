@@ -14,7 +14,8 @@ import { buildFlightFallback } from "@/lib/flights/flightLink";
 import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { DestinationImage } from "@/components/trips/DestinationImage";
-import { ArrowLeftIcon, BellIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, HeartIcon, HomeIcon, PlaneSmallIcon, ShareIcon } from "@/components/ui/icons";
+import { WatchMenu } from "@/components/watch/WatchMenu";
 import { AccommodationSection } from "./AccommodationSection";
 import { CostAside } from "./CostAside";
 import { DateSelector, tripHref } from "./DateSelector";
@@ -81,7 +82,7 @@ export function TripDetail({
     shownId.current = pageOffer.id;
   }, [pageOffer.id]);
   const { preferences } = usePreferences();
-  const { isFavourite, add, remove, items, setWatch } = useFavourites();
+  const { isFavourite, add, remove } = useFavourites();
   const [guestsOverride, setGuests] = useState<number | null>(null);
   // The accommodation style starts from the preferences; a choice on this page wins.
   const [presetOverride, setPreset] = useState<AccommodationPresetId | null>(null);
@@ -90,7 +91,6 @@ export function TripDetail({
   const guests = guestsOverride ?? preferences.adults;
 
   const saved = isFavourite(offer.id);
-  const watched = items.find((item) => item.id === offer.id)?.watch ?? false;
   const fresh = freshnessLabel(offer, nowDate);
   const kind = priceKindOf(offer);
 
@@ -123,11 +123,6 @@ export function TripDetail({
     setTimeout(() => setShareState(null), 2200);
   }
 
-  function toggleWatch() {
-    if (!saved) add(offer, { photo, watch: true });
-    else setWatch(offer.id, !watched);
-  }
-
   return (
     <main className="mx-auto max-w-site px-4 pb-20 pt-1 sm:px-6">
       <Link href="/" className="inline-flex items-center gap-2 pb-3.5 pt-2.5 text-[15px] font-semibold text-forest no-underline">
@@ -150,17 +145,7 @@ export function TripDetail({
             <HeartIcon filled={saved} />
             {saved ? "Uloženo" : "Uložit"}
           </button>
-          <button
-            type="button"
-            onClick={toggleWatch}
-            aria-pressed={watched}
-            aria-label={watched ? "Cenu hlídáme" : "Hlídat cenu"}
-            className={`tw-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border-0 px-3 py-3 text-[15px] font-semibold min-[400px]:px-4 ${watched ? "bg-forest text-white" : "bg-white text-ink"}`}
-          >
-            <BellIcon />
-            {/* Icon-only on very narrow phones so the three hero actions fit next to each other. */}
-            <span className="hidden min-[400px]:inline">{watched ? "Cenu hlídáme" : "Hlídat cenu"}</span>
-          </button>
+          <WatchMenu offer={offer} />
           <button type="button" onClick={share} aria-label="Sdílet výlet" className="tw-btn grid h-11 w-11 place-items-center rounded-full border-0 bg-white text-ink">
             <ShareIcon />
           </button>

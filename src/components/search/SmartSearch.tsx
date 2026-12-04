@@ -18,6 +18,7 @@ import type { ClearableConstraint, ItineraryOption, SearchResponse, SearchTripsI
 import { useTripSearch } from "@/lib/search/useTripSearch";
 import { TripResults } from "@/components/TripResults";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon, SlidersIcon, SparkleIcon } from "@/components/ui/icons";
+import { WatchSearchButton } from "@/components/watch/WatchSearchButton";
 import { activeAdvancedCount, AdvancedFilters, advancedToOverrides, EMPTY_ADVANCED, type AdvancedState } from "./AdvancedFilters";
 import { AlternativesSection, emptyStateCopy, ManualAirlineLinks, ProviderNotice, ResultsGrid, resultTitle, SerpApiNotice, SkeletonGrid, type ResultSort } from "./SearchResultsView";
 import { ROUTES, searchPath } from "@/lib/routes";
@@ -345,17 +346,20 @@ export function SmartSearch() {
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-line bg-white px-6 py-5">
               <p className="m-0 text-[15px]">
-                <b>Nic ti nesedí?</b> <span className="text-muted">Ulož si hledání — v Hlídači letenek ho jedním klikem spustíš znovu a uvidíš, jak se cena změnila.</span>
+                <b>Nic ti nesedí?</b> <span className="text-muted">Nech hledání hlídat — upozorníme tě v Hlídači, až se v katalogu objeví výlet, který sedí. Nebo si ho ulož a spusť později znovu.</span>
               </p>
-              {savedState === "saved" ? (
-                <Link href={ROUTES.watchlist} className="rounded-xl bg-forest px-[18px] py-[13px] font-semibold text-white no-underline hover:text-white">
-                  Uloženo · otevřít Hlídač
-                </Link>
-              ) : (
-                <button type="button" onClick={saveSearch} className="rounded-xl border-0 bg-ink px-[18px] py-[13px] font-semibold text-white">
-                  Uložit hledání
-                </button>
-              )}
+              <div className="flex flex-wrap gap-2.5">
+                <WatchSearchButton key={searchedAt} request={response.parsedRequest} totalMaxCzk={advanced.totalMax ?? undefined} />
+                {savedState === "saved" ? (
+                  <Link href={ROUTES.watchlist} className="rounded-xl bg-forest px-[18px] py-[13px] font-semibold text-white no-underline hover:text-white">
+                    Uloženo · otevřít Hlídač
+                  </Link>
+                ) : (
+                  <button type="button" onClick={saveSearch} className="rounded-xl border-0 bg-ink px-[18px] py-[13px] font-semibold text-white">
+                    Uložit hledání
+                  </button>
+                )}
+              </div>
             </div>
 
             <details className="mt-8 rounded-[20px] border border-line bg-paper px-5">

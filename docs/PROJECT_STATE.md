@@ -13,7 +13,7 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 | `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", catalogue with category / airport / period / budget / length filters and sorting, manual refresh, empty state |
 | `/vylet/[id]` | Trip detail: photo hero, price action bar, flight legs, tiered flight link + copyable manual instructions, accommodation presets (Booking.com), weather, cost breakdown with travellers |
 | `/hledat` **Vyhledávač** | Intelligent search (existing engine) with parsed chips, budget-type flip, advanced filters, shared trip cards, alternatives, retry, saved searches, collapsed technical diagnostics (the original `TripResults` view) |
-| `/hlidac` **Hlídač letenek** | Watched trips with observed price history, saved searches with run history and batch re-run, newly discovered offers |
+| `/hlidac` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip) with alerts "Nové příležitosti", rule editor, saved searches with run history and batch re-run, newly discovered offers |
 | `/oblibene` **Oblíbené** | Favourite trips, price change since saved, compare up to 3 |
 | `/nastaveni` **Nastavení** | Default airports & travellers, catalogue status + refresh, provider status, photo licences, local data management |
 
@@ -51,7 +51,8 @@ src/
     accommodation/booking.ts   Booking.com link builder (verified params only) + 3 presets
     accommodation/provider.ts  AccommodationProvider interface (no provider connected)
     flights/flightLink.ts      exact offer → prefilled airline search → homepage + manual instructions
-    favourites/                localStorage favourites with snapshots + watch flag
+    favourites/                localStorage favourites with snapshots (+ legacy watch flag, migrated to watch rules)
+    watch/                     watch rules model, pure matching engine (no network), drafts, migration, localStorage store
     preferences/               localStorage preferences
     storage/                   JsonFileStore (atomic writes, serialized updates), LocalStore
     weather/openMeteoService   forecast ≤14 d; else 3-year ERA5 average; cached, rate-limited
@@ -129,6 +130,16 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 - Catalogue filter "Kam: Celý svět / Evropa / Exotika" (region derived from the stored country, no new
   field) and the homepage section "Za hranice Evropy" (only when real long-haul offers exist).
 - Long-haul discovery profiles are rotated after the European ones (max 2 steps per scan, same credit cap).
+
+### Hlídač (watch rules)
+
+- `lib/watch/model.ts` typed rules + criteria; `matching.ts` pure engine over already-loaded catalogue offers
+  and stored snapshots (events: new match, target reached, price drop ≥ 10 % and ≥ 200 Kč per person,
+  better dates, better connection); deduplicated by stable event keys. Prices are per person.
+- Stored in localStorage `tripwise_watch` (version 1) behind `WatchRepository`; favourites marked
+  "Hlídat cenu" are migrated once into exact-flight rules (favourites are not changed).
+- Checks run only while Tripwise is open: /watchlist load, homepage (catalogue already in the page) and
+  "Zkontrolovat teď" (re-reads `/api/discovery`, free). No background jobs, no e-mails.
 
 ## Current Limitations
 
