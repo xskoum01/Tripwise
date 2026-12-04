@@ -1,5 +1,6 @@
 import { distanceFromOriginKm, getDestinationProfile } from "@/lib/destinations/profiles";
 import { originGenitive } from "@/lib/format/czech";
+import { rankVariants, recommendedVariant, type RankedVariant, type VariantInput } from "@/lib/flights/variantPolicy";
 import { pickRepresentative } from "@/lib/search/durationPolicy";
 import type { CatalogueOffer } from "./types";
 
@@ -189,6 +190,51 @@ export function pickFeatured(offers: CatalogueOffer[], now: Date, hasPhoto: (cod
   return picks.length === 3 ? picks : [];
 }
 
+// ── Flight variants ──────────────────────────────────────────────────────────
+// Several catalogue offers can describe the same trip (departure airport +
+// destination + dates) with different flights. They stay separate offers, but
+// discovery shows one of them per trip: the recommended variant.
+
+export const variantInput = (offer: CatalogueOffer): VariantInput => ({ priceCzk: offer.priceCzk, outbound: offer.flight.outbound, inbound: offer.flight.inbound });
+
+function tripKey(offer: CatalogueOffer): string {
+  return `${offer.origin}|${offer.city}|${offer.country}|${offer.departDate}|${offer.returnDate}`;
+}
+
+const COMPLETENESS_ORDER = { complete: 0, "outbound-only": 1, "price-only": 2 } as const;
+const completenessRank = (o: CatalogueOffer) => COMPLETENESS_ORDER[o.flight.completeness ?? "complete"];
+
+/**
+ * The offer that represents one trip: the recommended complete flight variant
+ * when there is one (a direct flight may win over a slightly cheaper
+ * connection); otherwise the cheapest, a complete itinerary winning a tie.
+ */
+export function preferredVariant(offers: CatalogueOffer[]): CatalogueOffer {
+  const recommended = recommendedVariant(offers, variantInput);
+  if (recommended) return recommended;
+  return offers.reduce((best, o) => (o.priceCzk < best.priceCzk || (o.priceCzk === best.priceCzk && completenessRank(o) < completenessRank(best)) ? o : best));
+}
+
+/** One offer per trip (departure airport + destination + dates), keeping the incoming order. */
+export function collapseVariants(offers: CatalogueOffer[]): CatalogueOffer[] {
+  const byTrip = new Map<string, CatalogueOffer[]>();
+  for (const offer of offers) {
+    const key = tripKey(offer);
+    byTrip.set(key, [...(byTrip.get(key) ?? []), offer]);
+  }
+  const chosen = new Set([...byTrip.values()].map((group) => (group.length === 1 ? group[0] : preferredVariant(group))));
+  return offers.filter((offer) => chosen.has(offer));
+}
+
+/** "Varianty letu" for the trip of `offer`: up to three distinct complete itineraries (empty when there is nothing to choose). */
+export function flightVariantsFor(offers: CatalogueOffer[], offer: CatalogueOffer): RankedVariant<CatalogueOffer>[] {
+  const key = tripKey(offer);
+  const sameTrip = new Map<string, CatalogueOffer>();
+  for (const candidate of [offer, ...offers]) if (tripKey(candidate) === key && !sameTrip.has(candidate.id)) sameTrip.set(candidate.id, candidate);
+  const ranked = rankVariants([...sameTrip.values()], variantInput);
+  return ranked.length > 1 ? ranked : [];
+}
+
 export type DestinationGroup = { key: string; primary: CatalogueOffer; others: CatalogueOffer[] };
 
 /**
@@ -197,7 +243,8 @@ export type DestinationGroup = { key: string; primary: CatalogueOffer; others: C
  */
 export function groupByDestination(offers: CatalogueOffer[], options: { priceFirst?: boolean } = {}): DestinationGroup[] {
   const groups = new Map<string, DestinationGroup>();
-  for (const offer of offers) {
+  // Flight variants of the same trip are one date on the card, not several.
+  for (const offer of collapseVariants(offers)) {
     const key = `${offer.city}|${offer.country}`;
     const group = groups.get(key);
     if (group) group.others.push(offer);
@@ -214,24 +261,22 @@ export function groupByDestination(offers: CatalogueOffer[], options: { priceFir
   });
 }
 
-const COMPLETENESS_ORDER = { complete: 0, "outbound-only": 1, "price-only": 2 } as const;
-
 /**
  * All known dates for the destination of `offer` (same city + country), one
- * row per departure airport + date pair: the cheapest observation wins, and a
- * complete itinerary wins over a partial one at the same price. Sorted by date.
+ * row per departure airport + date pair: the recommended flight variant of
+ * that trip (see preferredVariant). The date the user is looking at always
+ * keeps its row. Sorted by date.
  */
 export function datesForDestination(offers: CatalogueOffer[], offer: CatalogueOffer): CatalogueOffer[] {
-  const best = new Map<string, CatalogueOffer>();
+  const byTrip = new Map<string, CatalogueOffer[]>();
   for (const candidate of [offer, ...offers]) {
     if (candidate.city !== offer.city || candidate.country !== offer.country) continue;
-    const key = `${candidate.origin}|${candidate.departDate}|${candidate.returnDate}`;
-    const current = best.get(key);
-    const rank = (o: CatalogueOffer) => COMPLETENESS_ORDER[o.flight.completeness ?? "complete"];
-    if (current?.id === offer.id) continue; // the date the user is looking at always keeps its row
-    if (!current || candidate.id === offer.id || candidate.priceCzk < current.priceCzk || (candidate.priceCzk === current.priceCzk && rank(candidate) < rank(current))) {
-      best.set(key, candidate);
-    }
+    const key = tripKey(candidate);
+    const list = byTrip.get(key) ?? [];
+    if (!list.some((o) => o.id === candidate.id)) byTrip.set(key, [...list, candidate]);
   }
-  return [...best.values()].sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
+  const ownKey = tripKey(offer);
+  return [...byTrip.entries()]
+    .map(([key, group]) => (key === ownKey ? offer : preferredVariant(group)))
+    .sort((a, b) => a.departDate.localeCompare(b.departDate) || a.priceCzk - b.priceCzk);
 }
