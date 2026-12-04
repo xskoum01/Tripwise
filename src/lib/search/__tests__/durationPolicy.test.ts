@@ -153,6 +153,20 @@ describe("duration suitability (bounded, isolated)", () => {
     expect(pickRepresentative([{ id: "d", priceCzk: 900, nights: 3 }, threeNights]).id).toBe("d");
   });
 
+  it("representative offer weighs known usable time (midnight arrival, 6 am return) but never unknown times", () => {
+    type Stay = { id: string; priceCzk: number; nights: number; usableHours?: number };
+    const stay = (o: Stay) => ({ nights: o.nights, usableHours: o.usableHours });
+    const lateEarly: Stay = { id: "late", priceCzk: 1111, nights: 4, usableHours: 79 };
+    const daytime: Stay = { id: "day", priceCzk: 1168, nights: 4, usableHours: 103 };
+    const unknown: Stay = { id: "unknown", priceCzk: 1111, nights: 4 };
+    const farDearer: Stay = { id: "dear", priceCzk: 1600, nights: 4, usableHours: 103 };
+    expect(pickRepresentative([lateEarly, daytime], undefined, stay).id).toBe("day");
+    expect(pickRepresentative([unknown, daytime], undefined, stay).id).toBe("unknown");
+    expect(pickRepresentative([lateEarly, farDearer], undefined, stay).id).toBe("late");
+    // Without stay facts the behaviour is unchanged (price + nights only).
+    expect(pickRepresentative([lateEarly, daytime]).id).toBe("late");
+  });
+
   it("weekend stays include a Friday or Saturday night", () => {
     expect(spansWeekend("2027-02-04", "2027-02-08")).toBe(true); // Thu → Mon
     expect(spansWeekend("2027-02-08", "2027-02-11")).toBe(false); // Mon → Thu

@@ -83,6 +83,34 @@ export function withVariantId(incoming: CatalogueOffer, byId: Map<string, Catalo
   return { ...incoming, id: `${incoming.id}-v${shortHash(signature)}` };
 }
 
+/**
+ * Providers spell the same airline combination differently (Explore "Eurowings
+ * and Vueling", Google Flights "Eurowings + Vueling"), which gave one trip two
+ * ids: the price-only Explore copy was never upgraded by the complete Flights
+ * itinerary. Same route, dates and airline set → the stored id is reused.
+ */
+function airlineSet(airline: string): string {
+  return airline
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .split(/\s*(?:\+|,|&|\band\b|\ba\b)\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .sort()
+    .join("+");
+}
+
+function tripAirlineKey(offer: Pick<CatalogueOffer, "origin" | "destinationCode" | "departDate" | "returnDate" | "flight">): string {
+  return `${offer.origin}|${offer.destinationCode}|${offer.departDate}|${offer.returnDate}|${airlineSet(offer.flight.airline)}`;
+}
+
+export function withStoredAlias(incoming: CatalogueOffer, byId: Map<string, CatalogueOffer>, byTripAirline: Map<string, string>): CatalogueOffer {
+  if (byId.has(incoming.id)) return incoming;
+  const alias = byTripAirline.get(tripAirlineKey(incoming));
+  return alias ? { ...incoming, id: alias } : incoming;
+}
+
 export type MergeResult = { state: CatalogueState; added: number; updated: number };
 
 /** Adds real priced itineraries to the catalogue, deduplicating by offer id. */
@@ -92,18 +120,21 @@ export function mergeItineraries(
   options: { now: Date; source: DiscoverySource; ttlHours: number },
 ): MergeResult {
   const byId = new Map(state.offers.map((offer) => [offer.id, offer] as const));
+  const byTripAirline = new Map<string, string>();
+  for (const offer of state.offers) if (!byTripAirline.has(tripAirlineKey(offer))) byTripAirline.set(tripAirlineKey(offer), offer.id);
   let added = 0;
   let updated = 0;
 
   for (const trip of itineraries) {
     if (!isRealPricedItinerary(trip)) continue;
-    const incoming = withVariantId(offerFromItinerary(trip, options), byId);
+    const incoming = withVariantId(withStoredAlias(offerFromItinerary(trip, options), byId, byTripAirline), byId);
     const existing = byId.get(incoming.id);
     if (existing) {
       byId.set(incoming.id, mergeOffer(existing, incoming, options.ttlHours));
       updated += 1;
     } else {
       byId.set(incoming.id, incoming);
+      if (!byTripAirline.has(tripAirlineKey(incoming))) byTripAirline.set(tripAirlineKey(incoming), incoming.id);
       added += 1;
     }
   }
