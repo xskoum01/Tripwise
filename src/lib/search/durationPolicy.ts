@@ -212,13 +212,19 @@ export function usableDestinationHours(trip: { dates: { depart: string; return: 
 export const CATALOGUE_BROWSE_POLICY: Pick<DurationPolicy, "ideal" | "acceptable" | "recommendedMin"> = DEFAULT_DURATION_RULES.anywhere;
 
 /**
- * Representative offer of a destination: the cheapest one, unless its length
- * is outside the ideal range and a date of ideal length costs at most 10 %
- * (min. 300 Kč) more. Price-first stays the rule; short offers are never removed.
+ * Representative offer of a destination: the cheapest one, unless its stay is
+ * not ideal — length outside the ideal range, or known usable time clearly
+ * shorter than the nights suggest (arrival at midnight, return at 6 am) — and
+ * an ideal date costs at most 10 % (min. 300 Kč) more. Price-first stays the
+ * rule; unknown times never count against an offer; nothing is removed.
  */
-export function pickRepresentative<T extends { priceCzk: number; nights: number }>(offers: T[], policy: Pick<DurationPolicy, "ideal" | "acceptable"> = CATALOGUE_BROWSE_POLICY): T {
+export function pickRepresentative<T extends { priceCzk: number; nights: number }>(
+  offers: T[],
+  policy: Pick<DurationPolicy, "ideal" | "acceptable"> = CATALOGUE_BROWSE_POLICY,
+  stayOf: (offer: T) => StayFacts = (offer) => ({ nights: offer.nights }),
+): T {
   const cheapest = offers.reduce((best, offer) => (offer.priceCzk < best.priceCzk ? offer : best));
-  const ideal = (o: T) => durationSuitability({ nights: o.nights }, policy) >= 1;
+  const ideal = (o: T) => durationSuitability(stayOf(o), policy) >= 1;
   if (ideal(cheapest)) return cheapest;
   const tolerance = Math.max(300, cheapest.priceCzk * 0.1);
   const suited = offers

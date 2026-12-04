@@ -51,6 +51,22 @@ describe("catalogue with SerpApi offers", () => {
     expect(merged.offers[0].flight.inbound.length).toBeGreaterThan(0);
   });
 
+  it("upgrades a price-only Explore copy when Google Flights spells the airlines differently", () => {
+    const options = flightOptions(flights as FlightsResponse);
+    const ret = flightOptions(returns as FlightsResponse)[0];
+    const ctx = { currency: "CZK", outboundDate: "2027-01-15", returnDate: "2027-01-21", adults: 1 };
+    const complete = { ...normalizeCurrency(flightOptionToItinerary(options[0], ctx, ret)!), airline: "Eurowings + Vueling" };
+    const priceOnly = { ...complete, airline: "Eurowings and Vueling", completeness: "price-only" as const, outboundSegments: [], inboundSegments: [], segments: [], provider: "serpapi-explore" as const };
+    const state = mergeItineraries(emptyCatalogue(), [priceOnly], opts).state;
+    const merged = mergeItineraries(state, [complete], { ...opts, now: new Date(now.getTime() + 60000) });
+    expect(merged.added).toBe(0);
+    expect(merged.state.offers).toHaveLength(1);
+    expect(merged.state.offers[0].id).toBe(state.offers[0].id);
+    expect(merged.state.offers[0].flight.completeness).toBe("complete");
+    // A different airline set on the same dates stays its own offer.
+    expect(mergeItineraries(merged.state, [{ ...complete, airline: "Lufthansa" }], opts).added).toBe(1);
+  });
+
   it("reuses fresh offers that satisfy a request and converts them back to itineraries", () => {
     const state = mergeItineraries(emptyCatalogue(), exploreTrips, opts).state;
     const request = { ...parseTravelWish("", { origins: ["PRG"] }), minNights: 1, maxNights: 14, maxBudget: undefined };
