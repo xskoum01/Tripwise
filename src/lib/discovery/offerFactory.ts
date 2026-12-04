@@ -18,7 +18,11 @@ export function computeExpiry(lastCheckedAt: string, departDate: string, ttlHour
 
 /** Converts a real, priced itinerary from the search engine into a catalogue offer. */
 export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; source: DiscoverySource; ttlHours: number }): CatalogueOffer {
-  const nowIso = options.now.toISOString();
+  // When the price was really observed: a catalogue offer echoed back by a search
+  // (itineraryFromOffer sets checkedAt) keeps its original time — serving it again
+  // is not a new price check.
+  const observed = trip.checkedAt ? Date.parse(trip.checkedAt) : NaN;
+  const nowIso = (Number.isFinite(observed) && observed < options.now.getTime() ? new Date(observed) : options.now).toISOString();
   const profile = getDestinationProfile(trip.destinationAirportCode, { city: trip.destination, country: trip.country });
   const priceCzk = Math.round(trip.priceCzk ?? 0);
 

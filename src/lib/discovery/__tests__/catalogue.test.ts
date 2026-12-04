@@ -87,3 +87,35 @@ describe("catalogue reuse in search", () => {
     expect(trip.checkedAt).toBe(state.offers[0].lastCheckedAt);
   });
 });
+
+describe("catalogue freshness is never faked by catalogue-served searches (QA finding 2026-12-04)", () => {
+  it("an offer served from the catalogue and stored again keeps its check time, expiry and price history", () => {
+    const first = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 3), opts).state;
+    const later = new Date(now.getTime() + 13 * 3600000);
+    const echoed = first.offers.map(itineraryFromOffer);
+    const { state } = mergeItineraries(first, echoed, { now: later, source: "search", ttlHours: 72 });
+    for (const offer of state.offers) {
+      const before = first.offers.find((o) => o.id === offer.id)!;
+      expect(offer.lastCheckedAt).toBe(before.lastCheckedAt);
+      expect(offer.expiresAt).toBe(before.expiresAt);
+      expect(offer.priceHistory).toEqual(before.priceHistory);
+      expect(offer.discoveredVia).toEqual(expect.arrayContaining(["scan", "search"]));
+    }
+  });
+
+  it("an older copy never overwrites a newer price", () => {
+    const old = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 1), opts).state;
+    const staleCopy = itineraryFromOffer(old.offers[0]);
+    const newer = mergeItineraries(old, [{ ...exploreTrips[0], priceCzk: (exploreTrips[0].priceCzk ?? 0) + 500 }], { ...opts, now: new Date(now.getTime() + 3600000) }).state;
+    const { state } = mergeItineraries(newer, [staleCopy], { now: new Date(now.getTime() + 7200000), source: "search", ttlHours: 72 });
+    expect(state.offers[0].priceCzk).toBe(newer.offers[0].priceCzk);
+    expect(state.offers[0].lastCheckedAt).toBe(newer.offers[0].lastCheckedAt);
+  });
+
+  it("a genuinely new observation still refreshes the offer", () => {
+    const first = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 1), opts).state;
+    const later = new Date(now.getTime() + 13 * 3600000);
+    const { state } = mergeItineraries(first, exploreTrips.slice(0, 1), { ...opts, now: later });
+    expect(state.offers[0].lastCheckedAt).toBe(later.toISOString());
+  });
+});
