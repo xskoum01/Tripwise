@@ -93,3 +93,22 @@ describe("one-way service through the shared client (mocked fetch)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("Explore one-way asks for a month, never an exact day (live finding 2026-12-04)", () => {
+  it("onward legs use the month of the preferred date; the first leg the month of the window", async () => {
+    const { exploreWhenFor } = await import("../serpApiEdgeProvider");
+    expect(exploreWhenFor({ preferredDate: "2027-03-05", window: { from: "2027-03-03", to: "2027-03-09" } })).toEqual({ month: "2027-03" });
+    expect(exploreWhenFor({ window: { from: "2027-04-28", to: "2027-05-04" } })).toEqual({ month: "2027-04" });
+    expect(exploreOneWayParams("BGY", exploreWhenFor({ preferredDate: "2027-03-05", window: { from: "2027-03-03", to: "2027-03-09" } }))).toMatchObject({ month: "3", type: "2" });
+    expect(exploreOneWayParams("BGY", exploreWhenFor({ preferredDate: "2027-03-05", window: { from: "2027-03-03", to: "2027-03-09" } })).outbound_date).toBeUndefined();
+  });
+
+  it("the recorded BGY month response yields onward legs inside a one-week window", async () => {
+    const bgy = (await import("./fixtures/explore-oneway-bgy-month3.json")).default;
+    const legs = exploreOneWayToLegs(bgy.data as OneWayExploreResponse, { from: "BGY", adults: 1, currency: "CZK", now: TEST_NOW, minDate: TEST_MIN_DATE, maxLegMinutes: 600 });
+    const inWindow = legs.filter((l) => l.date >= "2027-03-03" && l.date <= "2027-03-09");
+    expect(legs.length).toBeGreaterThan(20);
+    expect(inWindow.map((l) => l.to)).toEqual(expect.arrayContaining(["ATH", "VIE", "MLA"]));
+    expect(inWindow.every((l) => l.priceCzk <= 15000)).toBe(true);
+  });
+});

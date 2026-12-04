@@ -27,7 +27,7 @@ export type OneWayFetch = { legs: EurotripLeg[]; charged: number; fromCache: boo
 
 type Common = { adults?: number; now: Date; minDate: string };
 
-/** Explore either one exact day (`outbound_date`) or the cheapest day of a month (`month`, 1–12). */
+/** Explore either one exact day (`outbound_date` — returned "Empty results" live for one-way, so Eurotrip uses months) or the cheapest day of a month (`month`, 1–12). */
 export type ExploreWhen = { date: string } | { month: string /* YYYY-MM */ };
 
 export function exploreOneWayParams(from: string, when: ExploreWhen, areaId = EUROPE_AREA_ID, adults = 1): SerpApiParams {
