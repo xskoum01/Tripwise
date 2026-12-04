@@ -1,4 +1,4 @@
-import { formatDayWithYear, monthLabel, originGenitive } from "@/lib/format/czech";
+import { formatDateCz, monthLabel, originGenitive } from "@/lib/format/czech";
 import { parseDestinations } from "@/lib/search/destinationParser";
 import { addDays, addMonths, daysBetween, isIsoDate, maxDate, minDate, monthEnd, monthsCovering, todayIso } from "./dates";
 import { EUROTRIP_DEFAULTS, EUROTRIP_LIMITS, EUROTRIP_STYLE_OPTIONS, supportedMaxDestinations, type EurotripStyle } from "./defaults";
@@ -137,8 +137,8 @@ export function parseEurotripRequest(input: EurotripFormInput, now: Date, option
   let latestReturn: string;
   if (mode === "range") {
     if (!isIsoDate(input.dateFrom) || !isIsoDate(input.dateTo)) return { ok: false, error: "Zadej platné datum od a do." };
-    if (input.dateFrom < bounds.from) return { ok: false, error: `Nejdřív umíme hledat odlety od ${formatDayWithYear(bounds.from)}.` };
-    if (input.dateTo > bounds.to) return { ok: false, error: `Ceny umíme hledat zhruba půl roku dopředu — nejpozději do ${formatDayWithYear(bounds.to)}.` };
+    if (input.dateFrom < bounds.from) return { ok: false, error: `Nejdřív umíme hledat odlety od ${formatDateCz(bounds.from)}.` };
+    if (input.dateTo > bounds.to) return { ok: false, error: `Ceny umíme hledat zhruba půl roku dopředu — nejpozději do ${formatDateCz(bounds.to)}.` };
     if (daysBetween(input.dateFrom, input.dateTo) < nightsMin) return { ok: false, error: `Období od – do je kratší než nejkratší cesta (${nightsMin} nocí).` };
     departureWindow = { from: input.dateFrom, to: addDays(input.dateTo, -nightsMin) };
     latestReturn = input.dateTo;

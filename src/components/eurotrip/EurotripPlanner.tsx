@@ -92,6 +92,7 @@ export function EurotripPlanner({
           Zadání cesty
         </h2>
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

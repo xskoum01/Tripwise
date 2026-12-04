@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { EUROTRIP_LIMITS, EUROTRIP_STYLE_OPTIONS, type EurotripDateMode } from "@/lib/eurotrip/defaults";
 import type { EurotripFormState } from "@/lib/eurotrip/formState";
-import { formatDayWithYear } from "@/lib/format/czech";
+import { formatDateCz } from "@/lib/format/czech";
 import { ORIGIN_OPTIONS } from "@/lib/preferences/model";
 import { ChevronDownIcon, SlidersIcon } from "@/components/ui/icons";
 
@@ -135,16 +135,16 @@ export function EurotripForm({
           title="Kdy máš čas?"
           hint={
             state.dateMode === "next3"
-              ? `Celá cesta proběhne mezi ${formatDayWithYear(rolling.from)} a ${formatDayWithYear(rolling.to)}.`
+              ? `Celá cesta proběhne mezi ${formatDateCz(rolling.from)} a ${formatDateCz(rolling.to)}.`
               : state.dateMode === "month"
                 ? `Odlet v tomto měsíci, návrat může vyjít i do dalšího. Ceny umíme hledat zhruba půl roku dopředu${lastMonth ? ` (nejpozději ${lastMonth.toLowerCase()})` : ""}.`
-                : `Celá cesta se vejde do zvoleného období. Hledat umíme od ${formatDayWithYear(bounds.from)} do ${formatDayWithYear(bounds.to)}.`
+                : `Celá cesta se vejde do zvoleného období. Hledat umíme od ${formatDateCz(bounds.from)} do ${formatDateCz(bounds.to)}.`
           }
         >
           <div role="radiogroup" aria-label="Kdy máš čas" className="flex flex-col gap-1.5">
             {DATE_MODES.map((mode) => (
-              <label key={mode.id} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-[15px] ${state.dateMode === mode.id ? "border-forest bg-forest-soft font-semibold text-forest-dark" : "border-line-strong bg-white text-body"}`}>
-                <input type="radio" name="eurotrip-date-mode" value={mode.id} checked={state.dateMode === mode.id} onChange={() => set("dateMode", mode.id)} className="h-4 w-4 accent-forest" />
+              <label key={mode.id} htmlFor={`${listId}-${mode.id}`} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-[15px] ${state.dateMode === mode.id ? "border-forest bg-forest-soft font-semibold text-forest-dark" : "border-line-strong bg-white text-body"}`}>
+                <input id={`${listId}-${mode.id}`} type="radio" name="eurotrip-date-mode" value={mode.id} checked={state.dateMode === mode.id} onChange={() => set("dateMode", mode.id)} className="h-4 w-4 accent-forest" />
                 {mode.label}
               </label>
             ))}
@@ -181,8 +181,8 @@ export function EurotripForm({
 
         <Fieldset title="Počet destinací" hint={`Počítáme jen města, kde přespíš (${L.destinations.min}–${maxDestinations}). Odletové letiště se nepočítá.`}>
           <div className="grid grid-cols-2 gap-3">
-            <Stepper label="Nejméně" value={state.destinationsMin} min={L.destinations.min} max={maxDestinations} onChange={(v) => set("destinationsMin", v)} />
-            <Stepper label="Nejvíce" value={state.destinationsMax} min={L.destinations.min} max={maxDestinations} onChange={(v) => set("destinationsMax", v)} />
+            <Stepper label="Nejméně destinací" value={state.destinationsMin} min={L.destinations.min} max={maxDestinations} onChange={(v) => set("destinationsMin", v)} />
+            <Stepper label="Nejvíce destinací" value={state.destinationsMax} min={L.destinations.min} max={maxDestinations} onChange={(v) => set("destinationsMax", v)} />
           </div>
         </Fieldset>
       </div>
@@ -217,8 +217,8 @@ export function EurotripForm({
             <Segmented label="Styl cesty" value={state.style} options={EUROTRIP_STYLE_OPTIONS} onChange={(v) => set("style", v)} />
           </Fieldset>
           <Fieldset title="Nejméně nocí v jedné destinaci">
-            <div className="max-w-[220px]">
-              <Stepper label="Nocí" value={state.minNightsPerStop} min={L.minNightsPerStop.min} max={L.minNightsPerStop.max} onChange={(v) => set("minNightsPerStop", v)} />
+            <div className="max-w-[260px]">
+              <Stepper label="Nocí v každé destinaci" value={state.minNightsPerStop} min={L.minNightsPerStop.min} max={L.minNightsPerStop.max} onChange={(v) => set("minNightsPerStop", v)} />
             </div>
           </Fieldset>
           <Fieldset title="Lety" hint="Přímé lety dostanou přednost, přestupy ale nevylučujeme.">
@@ -232,7 +232,7 @@ export function EurotripForm({
               <input
                 type="number"
                 inputMode="numeric"
-                min={1}
+                min={0}
                 step={100}
                 placeholder="bez limitu"
                 value={state.flightBudget}
