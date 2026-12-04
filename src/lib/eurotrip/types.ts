@@ -121,6 +121,10 @@ export type EurotripDiagnostics = {
   cacheHits: number;
   stoppedReason?: string;
   log: string[];
+  /** Complete journeys the planner found (before choosing the cards shown). */
+  completeRoutes?: number;
+  /** Partial routes evaluated as candidates for a flight home. */
+  partialRoutes?: number;
 };
 
 export type EurotripSearchStatus = "ok" | "partial" | "empty";

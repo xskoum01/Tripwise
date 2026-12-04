@@ -135,6 +135,9 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
 
   const strategy: SerpApiSearchDiagnostics["strategy"] = request.destinationCodes?.length ? "specific" : "flexible";
   const diag: SerpApiSearchDiagnostics = { strategy, servedFromCatalogue: false, catalogueMatches: 0, creditsUsed: 0, cacheHits: 0, fallbackUsed: false, notes: [] };
+  // One credit cap for the whole search: the provider call, return legs and the date optimiser —
+  // also when the catalogue answers and only the optimiser may still pay.
+  const budget = request.creditBudget ?? new CreditBudget(config.maxCreditsPerSearch);
 
   // 1) Reuse fresh catalogue offers.
   if (!request.skipCatalogue && request.purpose !== "discovery") {
@@ -153,12 +156,11 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
         durationMs: 0,
       };
       const localResults = await Promise.all(local.map((adapter) => runAdapter(adapter, request, env)));
-      return { adapterResults: [catalogueResult, ...localResults], serpapi: diag, optimizer };
+      return { adapterResults: [catalogueResult, ...localResults], serpapi: diag, budget, optimizer };
     }
   }
 
-  // 2) SerpApi primary provider with a per-search credit cap.
-  const budget = request.creditBudget ?? new CreditBudget(config.maxCreditsPerSearch);
+  // 2) SerpApi primary provider with the per-search credit cap.
   const routedRequest: TravelSearchRequest = { ...request, creditBudget: budget };
   const dateFinder = optimizerConfig.enabled && optimizer.source ? calendarRouteDateFinder({ config: optimizerConfig, source: optimizer.source, diagnostics: optimizer.diagnostics }) : undefined;
   const primary: TravelSourceAdapter = strategy === "specific" ? new SerpApiFlightsAdapter(client, config, undefined, dateFinder) : new SerpApiExploreAdapter(client, config);
@@ -226,6 +228,14 @@ async function optimizeDates(request: TravelSearchRequest, routed: RoutedRun, ca
     diagnostics.notes.push(`Optimalizace termínů selhala: ${error instanceof Error ? error.message : "neznámá chyba"}`);
     return undefined;
   }
+}
+
+/** Credits, requests and cache hits of the whole search, read from its shared budget. */
+function actionMeter(routed: RoutedRun): NonNullable<SerpApiSearchDiagnostics["action"]> {
+  const budget = routed.budget as (CreditBudget & Partial<Pick<CreditBudget, "cacheHits" | "requests">>) | undefined;
+  // Calendar lookups answered by a free cache peek never reach the client, so they are not on the budget.
+  const peeked = routed.optimizer.diagnostics.routes.filter((r) => r.outcome === "cache").length;
+  return { credits: budget?.used ?? 0, requests: budget?.requests ?? 0, cacheHits: (budget?.cacheHits ?? 0) + peeked };
 }
 
 function byScore(a: { score?: number }, b: { score?: number }) {
@@ -610,6 +620,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     routed.adapterResults.flatMap((result) => result.results).filter((t) => t.provider !== "airline-search-link").map(normalizeCurrency),
   );
   const adapterResults = optimized ? [...routed.adapterResults, optimized] : routed.adapterResults;
+  if (routed.serpapi) routed.serpapi.action = actionMeter(routed);
   const providerWarnings = adapterResults.flatMap((result) => result.warnings.map((warning) => `${result.provider}: ${warning}`));
   const providerRunStatuses: ProviderRunStatus[] = adapterResults.map((result) => ({
     provider: result.provider,

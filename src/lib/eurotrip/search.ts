@@ -57,6 +57,8 @@ export async function runEurotripSearch(request: EurotripSearchRequest, deps: Se
       cacheHits: outcome.cacheHits,
       stoppedReason: outcome.stopped?.code,
       log: outcome.log,
+      completeRoutes: outcome.journeys.length,
+      partialRoutes: outcome.partialRoutes,
     },
   };
 }

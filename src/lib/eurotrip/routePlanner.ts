@@ -67,6 +67,8 @@ export type PlanOutcome = {
   coordinates: Record<string, DestinationCoordinates | undefined>;
   providerCalls: number;
   cacheHits: number;
+  /** Partial routes kept as candidates for a flight home. */
+  partialRoutes: number;
   log: string[];
   /** Which home airports the first flights were searched from. */
   coverage: EurotripCoverage;
@@ -168,6 +170,7 @@ export class RoutePlanner {
       coordinates: this.coordinates,
       providerCalls: this.calls,
       cacheHits: this.cacheHits,
+      partialRoutes: this.candidates.length,
       log: this.log,
       coverage: this.coverage,
       stopped,

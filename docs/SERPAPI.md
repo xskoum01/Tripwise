@@ -135,6 +135,46 @@ of Explore's window (e.g. July). Refreshing named profiles from Nastavení runs 
 - Local response cache (`.data/serpapi-cache/`): Explore 6 h, Flights 60 min, booking 20 min; identical
   concurrent requests are deduplicated (double clicks cost one credit).
 
+### Hard credit enforcement (2026-12-04, Phase 4)
+
+- **Reserve before send.** Every paid request reserves one credit of its per-action `CreditBudget` *before* it is sent
+  (`tryReserve`, synchronous) and settles it afterwards: `commit` when SerpApi bills, `release` when it provably does
+  not. Previously the cap was only *checked* before sending and *charged* after the response, so parallel requests
+  (Explore per origin, `Promise.all` in the adapters) could all pass the check for the last credit.
+- **Global limits count requests in flight.** The client keeps a pending counter that `checkBudget` treats as spent
+  (monthly remainder, reserve, daily, hourly, category). "Check + reserve" and "record + release" run under one
+  in-process lock, so concurrent requests are checked one after another. `budgetSummary()` includes pending credits
+  (Eurotrip's per-search cap is derived from it).
+- **Billing semantics** (Account API reconciliation 2026-12-04: `this_month_usage` 73 = 64 at 09:10 + 9 ledger charges
+  after, 3 of them "Fully empty"): an empty but successful search **is billed**; HTTP errors and processed errors are
+  free; a **timeout is counted as charged** (SerpApi finishes the search after the client gave up); a network failure
+  before the request reached SerpApi is free. Tripwise cache hits and shared in-flight requests cost nothing and are
+  logged separately (`tripwise-cache`).
+- **One cap per search.** The search's budget is created before the catalogue check, so a catalogue-served search
+  whose date optimiser still pays for a calendar lookup shares the same per-search cap.
+- The documented "Eurotrip live validation used 7 credits" were **two** searches (3 + 4 credits, ledger 04:06–04:08 and
+  08:28); the largest single Eurotrip search used exactly its cap of 6 (09:12–09:13). The planner calls the provider
+  sequentially; the race existed in the shared client (parallel Explore origins, offer refresh enrichment).
+- Regression tests: `lib/serpapi/__tests__/client.test.ts` ("hard credit enforcement") — 10 concurrent requests on a
+  cap of 6 send exactly 6; a cap of 1 with two parallel origins sends 1; concurrent requests cannot pass the daily
+  limit or the reserve; errored requests release, empty ones are charged, timeouts are charged. On the previous client
+  6 of these tests fail.
+
+### Search telemetry
+
+`lib/telemetry/*`, stored in `.data/search-telemetry.json` (last 1 000 events + monthly totals per kind; disable with
+`TELEMETRY_ENABLED=false`). One event per user action:
+
+| Kind | Recorded |
+|---|---|
+| search | constraint **categories** (never the wish text or values), served from (catalogue / catalogue+calendar / provider / cache / fallback / none), catalogue matches, shown results, completeness, destinations, paid credits, provider requests and cache hits of the whole action (shared budget meter), duration, empty-result reason, provider failure code |
+| eurotrip | selected airports, destination and night ranges, airports searched / cached / skipped, complete routes, partial routes evaluated, credit cap, credits, cache hits, termination reason |
+| discovery | steps, skipped steps, new / updated offers, new destinations, duplicate (cache-replayed) observations, countries, long-haul offers, credits, cache hits |
+| watch | evaluated rules, matching offers, new events, duration — reported by the browser (numbers only, validated), always 0 credits |
+
+`GET /api/telemetry` returns the aggregate (catalogue-only rate, cache-hit rate, average paid credits per kind, empty
+reasons). No identities, no IP, no free text. A hosted deployment swaps the `DocumentStore` like the catalogue.
+
 ### Eurotrip credits
 
 - One Eurotrip search: ≤ `EUROTRIP_MAX_CREDITS_PER_SEARCH` (default 6, hard max 10), further limited by the

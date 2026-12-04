@@ -5,6 +5,8 @@ import { eurotripMaxDestinations, getEurotripConfig } from "@/lib/eurotrip/confi
 import { eurotripErrorResponse, readSmallJson } from "@/lib/eurotrip/httpResponses";
 import { parseEurotripRequest } from "@/lib/eurotrip/request";
 import { searchEurotrip } from "@/lib/eurotrip/service";
+import { eurotripTelemetry } from "@/lib/telemetry/events";
+import { getTelemetryRecorder, newEventId } from "@/lib/telemetry/recorder";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -22,7 +24,9 @@ export async function POST(request: Request) {
   const parsed = parseEurotripRequest(body, new Date(), { maxDestinations: eurotripMaxDestinations() });
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
+    const started = Date.now();
     const result = await searchEurotrip(parsed.request);
+    await getTelemetryRecorder().record(eurotripTelemetry(parsed.request, result, { id: newEventId(), at: new Date().toISOString(), durationMs: Date.now() - started }));
     // Photos from local assets and the photo cache only — no lookups on a search.
     const photos = await getCachedPhotos(result.cards.flatMap((card) => card.itinerary.stays.map((stay) => stay.code))).catch(() => ({}));
     const payload = { ...result, photos, diagnostics: isAdminAvailable() ? result.diagnostics : undefined };

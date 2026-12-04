@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { ingestSearchResponse } from "@/lib/discovery/ingest";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { searchTrips } from "@/lib/search/searchService";
+import { searchTelemetry } from "@/lib/telemetry/events";
+import { getTelemetryRecorder, newEventId } from "@/lib/telemetry/recorder";
 import type { SearchTripsInput } from "@/lib/search/types";
 
 export async function POST(request: Request) {
@@ -26,6 +28,7 @@ export async function POST(request: Request) {
     void _skip;
     const safeOverrides = overrides ? Object.fromEntries(Object.entries(overrides).filter(([key]) => !["creditBudget", "purpose", "skipCatalogue"].includes(key))) : undefined;
     const refresh = (body as { refresh?: unknown }).refresh === true;
+    const started = Date.now();
     const adultsRaw = Number((body as { adults?: unknown }).adults);
     const response = await searchTrips({
       ...rest,
@@ -35,6 +38,9 @@ export async function POST(request: Request) {
       skipCatalogue: refresh,
       adults: Number.isFinite(adultsRaw) ? Math.min(9, Math.max(1, Math.round(adultsRaw))) : undefined,
     });
+
+    // Diagnostics only (counts and categories, never the wish text); never blocks the response on failure.
+    await getTelemetryRecorder().record(searchTelemetry(response, { id: newEventId(), at: new Date().toISOString(), durationMs: Date.now() - started, forcedRefresh: refresh }));
 
     // Real priced results become catalogue offers (dedup + price observations),
     // which gives every result a trip detail page. Best effort only.
