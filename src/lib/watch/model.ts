@@ -1,0 +1,270 @@
+import type { CatalogueOffer } from "@/lib/discovery/types";
+import type { OriginAirport } from "@/lib/search/types";
+
+/**
+ * Watch rules (Hlídač) — pure model, defaults and migration of stored data.
+ *
+ * A rule says *what* the user wants to hear about; the matching engine
+ * (matching.ts) evaluates rules against catalogue offers that are already
+ * loaded in the page. Rules are independent of favourites: an exact-flight
+ * rule keeps its own snapshot of the offer.
+ *
+ * Prices are always **per person** (catalogue `priceCzk` is the round-trip
+ * fare per person, `totalTripEstimateCzk` the estimated trip cost per person).
+ */
+
+export type WatchKind = "exact-flight" | "destination" | "holiday" | "opportunity" | "eurotrip";
+export type WatchStatus = "active" | "paused" | "ended";
+export type HolidayType = "any" | "sea" | "city" | "warm";
+export type GeoScope = "world" | "europe" | "exotic";
+/** What the target price is compared with: the flight fare or the estimated whole trip (both per person). */
+export type BudgetKind = "flight" | "total";
+
+/** When the trip should start: exact dates, a departure window, a month, or anytime. */
+export type WatchDates =
+  | { mode: "any" }
+  | { mode: "exact"; departDate: string; returnDate: string }
+  | { mode: "window"; from: string; to: string; label?: string }
+  | { mode: "month"; month: string /* YYYY-MM */ };
+
+export type WatchDestination = {
+  /** Display label, e.g. "Barcelona" or "Itálie". */
+  label: string;
+  /** Destination airport codes (any of them matches). */
+  codes?: string[];
+  city?: string;
+  country?: string;
+  /** Free text typed in the editor: matches a city, a country or an airport code. */
+  place?: string;
+};
+
+/** A meaningful price decrease: at least `percent` % AND at least `minCzk` per person. */
+export type PriceDropThreshold = { percent: number; minCzk: number };
+
+export type WatchCriteria = {
+  /** Departure airports; empty = any departure airport. */
+  origins: OriginAirport[];
+  /** Return airports (future open-jaw trips); empty/undefined = back to the departure airport. */
+  returnAirports?: string[];
+  destination?: WatchDestination;
+  holidayType: HolidayType;
+  scope: GeoScope;
+  dates: WatchDates;
+  minNights?: number;
+  maxNights?: number;
+  /** Per person. Flexible rules: price ceiling of a match. Exact flight / Eurotrip: "target reached" alert. */
+  targetPriceCzk?: number;
+  budgetKind: BudgetKind;
+  priceDrop: PriceDropThreshold;
+  directOnly: boolean;
+  /** Minimum expected daily maximum temperature at the destination (°C). */
+  minTemperatureC?: number;
+  passengers: number;
+};
+
+export type ExactFlightTarget = {
+  offerId: string;
+  /** Flight identity (segments); undefined for price-only offers. */
+  signature?: string;
+  snapshot: CatalogueOffer;
+};
+
+export type EurotripTarget = {
+  eurotripId: string;
+  title?: string;
+};
+
+export type WatchRuleSource = { type: "favourite-migration" | "trip-detail" | "search" | "saved-search" | "manual"; ref?: string };
+
+type RuleBase = {
+  id: string;
+  title: string;
+  status: WatchStatus;
+  endedReason?: "past" | "manual";
+  criteria: WatchCriteria;
+  /** Reference price for price-drop alerts (per person): at creation, then the price of the last alert. */
+  baselinePriceCzk?: number;
+  source?: WatchRuleSource;
+  createdAt: string;
+  updatedAt: string;
+  lastCheckedAt?: string;
+};
+
+export type ExactFlightRule = RuleBase & { kind: "exact-flight"; exact: ExactFlightTarget };
+export type FlexibleRule = RuleBase & { kind: "destination" | "holiday" | "opportunity" };
+export type EurotripRule = RuleBase & { kind: "eurotrip"; eurotrip: EurotripTarget };
+export type WatchRule = ExactFlightRule | FlexibleRule | EurotripRule;
+
+export type WatchEventKind = "new-match" | "target-reached" | "price-drop" | "better-dates" | "better-connection";
+
+/** Compact copy of the offer an event is about (stays readable after the offer expires). */
+export type WatchOfferSummary = {
+  offerId: string;
+  origin: string;
+  destinationCode: string;
+  city: string;
+  country: string;
+  departDate: string;
+  returnDate: string;
+  nights: number;
+  priceCzk: number;
+  totalTripEstimateCzk?: number;
+  direct: boolean;
+};
+
+export type WatchEvent = {
+  key: string;
+  ruleId: string;
+  kind: WatchEventKind;
+  /** Per person: the price that triggered the alert. */
+  priceCzk: number;
+  /** Per person: the price it is compared with (baseline / watched flight). */
+  previousPriceCzk?: number;
+  /** The trip the alert is about (catalogue rules). */
+  offer?: WatchOfferSummary;
+  /** The Eurotrip the alert is about (Eurotrip rules). */
+  eurotripId?: string;
+  createdAt: string;
+  readAt?: string;
+};
+
+export type PricePoint = { at: string; priceCzk: number; offerId?: string };
+
+export type WatchState = {
+  version: 1;
+  rules: WatchRule[];
+  events: WatchEvent[];
+  /** Every event key ever raised — prevents the same alert after reload or after it was deleted. */
+  seenEventKeys: string[];
+  /** Exact itinerary price history, per offer id. */
+  offerHistory: Record<string, PricePoint[]>;
+  /** Flexible best-price history, per rule id (best matching offer at each change). */
+  ruleHistory: Record<string, PricePoint[]>;
+  /** One-time migrations already applied (ISO time). */
+  migrations: { favouritesWatch?: string };
+};
+
+export const WATCH_LIMITS = { events: 100, seenKeys: 1000, historyPoints: 30, eventsPerRuleCheck: 5 } as const;
+
+export const DEFAULT_PRICE_DROP: PriceDropThreshold = { percent: 10, minCzk: 200 };
+
+export const EMPTY_WATCH_STATE: WatchState = { version: 1, rules: [], events: [], seenEventKeys: [], offerHistory: {}, ruleHistory: {}, migrations: {} };
+
+export function defaultCriteria(patch: Partial<WatchCriteria> = {}): WatchCriteria {
+  return {
+    origins: [],
+    holidayType: "any",
+    scope: "world",
+    dates: { mode: "any" },
+    budgetKind: "flight",
+    priceDrop: DEFAULT_PRICE_DROP,
+    directOnly: false,
+    passengers: 1,
+    ...patch,
+  };
+}
+
+/** Fields of a rule the user provides; ids, status and timestamps are added by `createRule`. */
+export type WatchRuleDraft =
+  | { kind: "exact-flight"; title: string; criteria: WatchCriteria; exact: ExactFlightTarget; source?: WatchRuleSource; baselinePriceCzk?: number }
+  | { kind: "destination" | "holiday" | "opportunity"; title: string; criteria: WatchCriteria; source?: WatchRuleSource; baselinePriceCzk?: number }
+  | { kind: "eurotrip"; title: string; criteria: WatchCriteria; eurotrip: EurotripTarget; source?: WatchRuleSource; baselinePriceCzk?: number };
+
+let counter = 0;
+export function newRuleId(now: Date): string {
+  counter = (counter + 1) % 1296;
+  return `w-${now.getTime().toString(36)}-${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function createRule(draft: WatchRuleDraft, now: Date, id: string = newRuleId(now)): WatchRule {
+  const iso = now.toISOString();
+  const baseline = draft.baselinePriceCzk ?? (draft.kind === "exact-flight" ? draft.exact.snapshot.priceCzk : undefined);
+  return { ...draft, id, status: "active", baselinePriceCzk: baseline, createdAt: iso, updatedAt: iso } as WatchRule;
+}
+
+// ── Dates & automatic end ────────────────────────────────────────────────────
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function todayOf(now: Date): string {
+  return `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}`;
+}
+
+export function lastDayOfMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return `${month}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+}
+
+/** Last departure date the rule can still match; undefined = open-ended. */
+export function lastDepartureDate(rule: WatchRule): string | undefined {
+  if (rule.kind === "exact-flight") return rule.exact.snapshot.departDate;
+  const dates = rule.criteria.dates;
+  switch (dates.mode) {
+    case "exact":
+      return dates.departDate;
+    case "window":
+      return dates.to;
+    case "month":
+      return lastDayOfMonth(dates.month);
+    default:
+      return undefined;
+  }
+}
+
+/** A rule whose dates are in the past ends automatically (paused rules too). */
+export function isPast(rule: WatchRule, now: Date): boolean {
+  const last = lastDepartureDate(rule);
+  return last !== undefined && last < todayOf(now);
+}
+
+export function withCurrentStatus(rule: WatchRule, now: Date): WatchRule {
+  if (rule.status === "ended" || !isPast(rule, now)) return rule;
+  return { ...rule, status: "ended", endedReason: "past", updatedAt: now.toISOString() };
+}
+
+// ── Stored data validation / migration ───────────────────────────────────────
+
+const KINDS = new Set<WatchKind>(["exact-flight", "destination", "holiday", "opportunity", "eurotrip"]);
+const STATUSES = new Set<WatchStatus>(["active", "paused", "ended"]);
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function isRule(value: unknown): value is WatchRule {
+  if (!isObject(value)) return false;
+  if (typeof value.id !== "string" || typeof value.title !== "string" || !KINDS.has(value.kind as WatchKind) || !STATUSES.has(value.status as WatchStatus)) return false;
+  if (!isObject(value.criteria) || !Array.isArray(value.criteria.origins) || !isObject(value.criteria.dates)) return false;
+  if (value.kind === "exact-flight" && !(isObject(value.exact) && typeof value.exact.offerId === "string" && isObject(value.exact.snapshot))) return false;
+  if (value.kind === "eurotrip" && !(isObject(value.eurotrip) && typeof value.eurotrip.eurotripId === "string")) return false;
+  return true;
+}
+
+function isEvent(value: unknown): value is WatchEvent {
+  return isObject(value) && typeof value.key === "string" && typeof value.ruleId === "string" && typeof value.kind === "string" && typeof value.priceCzk === "number";
+}
+
+function repairCriteria(criteria: WatchCriteria): WatchCriteria {
+  const base = defaultCriteria();
+  return {
+    ...base,
+    ...criteria,
+    priceDrop: isObject(criteria.priceDrop) ? { ...DEFAULT_PRICE_DROP, ...criteria.priceDrop } : DEFAULT_PRICE_DROP,
+    passengers: typeof criteria.passengers === "number" && criteria.passengers >= 1 ? Math.min(9, Math.round(criteria.passengers)) : 1,
+  };
+}
+
+function historyRecord(value: unknown): Record<string, PricePoint[]> {
+  if (!isObject(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([, points]) => Array.isArray(points)) as Array<[string, PricePoint[]]>);
+}
+
+/**
+ * Reads any stored value: version 1 is kept (broken rules/events are dropped,
+ * missing fields repaired); unknown data gives undefined.
+ */
+export function migrateWatchState(value: unknown): WatchState | undefined {
+  if (!isObject(value) || value.version !== 1) return undefined;
+  const rules = Array.isArray(value.rules) ? value.rules.filter(isRule).map((rule) => ({ ...rule, criteria: repairCriteria(rule.criteria) })) : [];
+  const events = Array.isArray(value.events) ? value.events.filter(isEvent) : [];
+  const seen = Array.isArray(value.seenEventKeys) ? value.seenEventKeys.filter((key): key is string => typeof key === "string") : [];
+  const migrations = isObject(value.migrations) ? (value.migrations as WatchState["migrations"]) : {};
+  return { version: 1, rules, events, seenEventKeys: seen, offerHistory: historyRecord(value.offerHistory), ruleHistory: historyRecord(value.ruleHistory), migrations };
+}

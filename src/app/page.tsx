@@ -5,6 +5,7 @@ import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
 import { EmptyCatalogue, HowItWorks, WatchCta } from "@/components/discovery/HomeSections";
 import { RecentStrip } from "@/components/discovery/RecentStrip";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
+import { WatchAutoCheck } from "@/components/watch/WatchAutoCheck";
 import { isHighlightWorthy, pickFeatured } from "@/lib/discovery/browse";
 import { getCatalogueSnapshot } from "@/lib/discovery/queries";
 import { formatRelative, fromWithNumber, pluralCz } from "@/lib/format/czech";
@@ -39,6 +40,8 @@ export default async function DiscoverPage() {
           <RecentStrip offers={highlightable.length >= 5 ? highlightable : offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
           <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
           <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} />
+          {/* Watch rules are checked against the offers already on this page (no extra request). */}
+          <WatchAutoCheck offers={offers} />
           <div className="mx-auto mt-8 flex max-w-site flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
             <p className="m-0 max-w-xl text-sm text-muted">
               Katalog obsahuje skutečné ceny z automatického objevování i z tvých hledání. Nabídky, které jsme delší dobu znovu neověřili, se automaticky skryjí.
