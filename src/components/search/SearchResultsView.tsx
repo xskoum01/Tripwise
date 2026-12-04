@@ -12,12 +12,14 @@ import { ROUTES } from "@/lib/routes";
 
 export type ResultSort = "match" | "price" | "total" | "temp";
 
-function Grid({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
+type CardNotes = Record<string, string[]>;
+
+function Grid({ offers, photos, now, notes }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string; notes?: CardNotes }) {
   return (
     <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
       {groupByDestination(offers, { priceFirst: true }).map((group) => (
         <div key={group.key} className="min-w-0">
-          <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} />
+          <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} notes={notes?.[group.primary.id]} />
         </div>
       ))}
     </div>
@@ -99,13 +101,13 @@ export function ProviderNotice({ response, onRetry, retrying }: { response: Sear
   );
 }
 
-export function AlternativesSection({ title, subtitle, offers, photos, now }: { title: string; subtitle: string; offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
+export function AlternativesSection({ title, subtitle, offers, photos, now, notes }: { title: string; subtitle: string; offers: CatalogueOffer[]; photos: PhotoMap; now: string; notes?: CardNotes }) {
   if (offers.length === 0) return null;
   return (
     <section className="mt-14">
       <h3 className="m-0 font-display text-2xl font-bold tracking-[-0.01em]">{title}</h3>
       <p className="m-0 mb-5 mt-1.5 text-[15px] text-muted">{subtitle}</p>
-      <Grid offers={offers} photos={photos} now={now} />
+      <Grid offers={offers} photos={photos} now={now} notes={notes} />
     </section>
   );
 }
@@ -138,8 +140,8 @@ export function ManualAirlineLinks({ results }: { results: ItineraryOption[] }) 
   );
 }
 
-export function ResultsGrid({ offers, photos, now }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string }) {
-  return <Grid offers={offers} photos={photos} now={now} />;
+export function ResultsGrid({ offers, photos, now, notes }: { offers: CatalogueOffer[]; photos: PhotoMap; now: string; notes?: CardNotes }) {
+  return <Grid offers={offers} photos={photos} now={now} notes={notes} />;
 }
 
 export function resultTitle(offers: CatalogueOffer[]): string {
