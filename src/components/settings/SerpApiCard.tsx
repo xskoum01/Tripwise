@@ -25,7 +25,7 @@ type Status = {
   profiles: Array<{ id: string; label: string; description: string; origins: string[]; enabled: boolean }>;
 };
 
-/** Nastavení → SerpApi: real quota from the free Account API + Tripwise's own credit ledger. */
+/** Administrace → SerpApi: real quota from the free Account API + Tripwise's own credit ledger. */
 export function SerpApiCard() {
   const [status, setStatus] = useState<Status | null>(null);
   const [scan, setScan] = useState<{ profile: string; message?: string; running: boolean } | null>(null);

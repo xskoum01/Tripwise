@@ -30,7 +30,7 @@ function refreshMessage(state: Extract<RefreshState, { kind: "done" }>): string 
  * "Aktualizovat cenu" — asks Google Flights (via SerpApi, server-side) for
  * exactly this route and dates. One click = at most 2 paid searches; repeated
  * clicks within an hour are served from cache. Credit usage stays in the API
- * response and the SerpApi diagnostics in Nastavení — never in this UI.
+ * response and the SerpApi diagnostics in /admin — never in this UI.
  * A failed refresh keeps the last known price on the page.
  */
 export function RefreshPriceButton({ offer }: { offer: CatalogueOffer }) {

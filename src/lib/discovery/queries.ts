@@ -36,7 +36,7 @@ export function getScanAvailability(): ScanAvailability {
     return { allowed: false, reason: "Ruční obnovení je v produkčním sestavení vypnuté (ALLOW_DISCOVERY_SCAN_IN_PRODUCTION).", hasPricedProvider };
   }
   if (!hasPricedProvider) {
-    return { allowed: false, reason: "Není zapnutý žádný zdroj s cenami letenek. Viz Nastavení → Zdroje dat.", hasPricedProvider };
+    return { allowed: false, reason: "Není zapnutý žádný zdroj s cenami letenek.", hasPricedProvider };
   }
   return { allowed: true, hasPricedProvider };
 }
