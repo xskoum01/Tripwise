@@ -130,8 +130,9 @@ export function WatchPage() {
       watch.edit(editor.rule.id, draft);
       setNotice(`Hlídač „${draft.title}“ je upravený.`);
     } else {
+      const existing = watch.equivalentRule(draft);
       watch.add(draft);
-      setNotice(`Hlídač „${draft.title}“ je uložený a hned ho kontrolujeme.`);
+      setNotice(existing ? `Stejný hlídač už máš: „${existing.title}“. Nový jsme nevytvářeli.` : `Hlídač „${draft.title}“ je uložený a hned ho kontrolujeme.`);
     }
     setEditor(null);
     // Re-check against the catalogue right away (free read of the stored snapshot).
