@@ -9,6 +9,7 @@ import { comparablePrice } from "@/lib/watch/criteria";
 import { priceFreshnessText } from "@/lib/watch/describe";
 import { MIN_HISTORY_OBSERVATIONS, type RuleMatch } from "@/lib/watch/matching";
 import type { OfferObservation, PricePoint, WatchRule } from "@/lib/watch/model";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { WatchSheet } from "./WatchSheet";
 
 /**
@@ -17,7 +18,7 @@ import { WatchSheet } from "./WatchSheet";
  * enough history; uncertain offers (missing data) are listed apart.
  */
 
-function Row({ offer, price, passengers, now, note }: { offer: CatalogueOffer; price?: number; passengers: number; now: Date; note?: string }) {
+function Row({ offer, price, passengers, now, note, insight }: { offer: CatalogueOffer; price?: number; passengers: number; now: Date; note?: string; insight?: PriceInsight }) {
   const p = price ?? offer.priceCzk;
   return (
     <li className="border-b border-line-soft last:border-b-0">
@@ -35,6 +36,11 @@ function Row({ offer, price, passengers, now, note }: { offer: CatalogueOffer; p
             {note ? `${note} · ` : ""}
             {priceFreshnessText(offer.lastCheckedAt, now)}
           </span>
+          {insight && (
+            <span className="block text-[13px] font-semibold text-forest-dark" title={insight.detail}>
+              {insight.title} (letenka)<span className="sr-only">: {insight.detail}</span>
+            </span>
+          )}
         </span>
         <span className="text-right">
           <b className="text-[16px]">{formatCzk(p)}</b> <span className="text-[13px] text-muted">/ os.</span>
@@ -52,6 +58,7 @@ export function RuleOffersSheet({
   observations,
   now,
   onClose,
+  priceInsights = {},
 }: {
   rule: WatchRule | null;
   match?: RuleMatch;
@@ -59,6 +66,8 @@ export function RuleOffersSheet({
   observations?: Record<string, OfferObservation>;
   now: Date;
   onClose: () => void;
+  /** Evidence-backed fare labels from the catalogue snapshot (route-level, never the watch's own history). */
+  priceInsights?: Record<string, PriceInsight[]>;
 }) {
   const passengers = rule?.criteria.passengers ?? 1;
   return (
@@ -89,7 +98,7 @@ export function RuleOffersSheet({
                     ) : (
                       <ul className="m-0 list-none overflow-hidden rounded-[18px] border border-line p-0">
                         {shown.slice(0, 40).map((offer) => (
-                          <Row key={offer.id} offer={offer} price={comparablePrice(offer, rule.criteria.budgetKind)} passengers={passengers} now={now} />
+                          <Row key={offer.id} offer={offer} price={comparablePrice(offer, rule.criteria.budgetKind)} passengers={passengers} now={now} insight={priceInsights[offer.id]?.[0]} />
                         ))}
                       </ul>
                     )}

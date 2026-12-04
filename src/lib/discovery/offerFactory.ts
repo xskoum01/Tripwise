@@ -16,13 +16,21 @@ export function computeExpiry(lastCheckedAt: string, departDate: string, ttlHour
   return new Date(Math.min(byTtl, byDeparture)).toISOString();
 }
 
+/**
+ * When the price was really observed. A catalogue offer echoed back by a
+ * search (itineraryFromOffer sets checkedAt) keeps its original time, and so
+ * does a provider answer re-served from the SerpApi cache (its processed_at,
+ * `sourceDataAt`, can be hours old): serving data again is not a new price
+ * check, so it must not refresh the offer's freshness or expiry.
+ */
+export function observedAt(trip: Pick<ItineraryOption, "checkedAt" | "sourceDataAt">, now: Date): string {
+  const times = [trip.checkedAt, trip.sourceDataAt].map((value) => (value ? Date.parse(value) : NaN)).filter((t) => Number.isFinite(t) && t < now.getTime());
+  return new Date(times.length > 0 ? Math.min(...times) : now.getTime()).toISOString();
+}
+
 /** Converts a real, priced itinerary from the search engine into a catalogue offer. */
 export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; source: DiscoverySource; ttlHours: number }): CatalogueOffer {
-  // When the price was really observed: a catalogue offer echoed back by a search
-  // (itineraryFromOffer sets checkedAt) keeps its original time — serving it again
-  // is not a new price check.
-  const observed = trip.checkedAt ? Date.parse(trip.checkedAt) : NaN;
-  const nowIso = (Number.isFinite(observed) && observed < options.now.getTime() ? new Date(observed) : options.now).toISOString();
+  const nowIso = observedAt(trip, options.now);
   const profile = getDestinationProfile(trip.destinationAirportCode, { city: trip.destination, country: trip.country });
   const priceCzk = Math.round(trip.priceCzk ?? 0);
 
@@ -84,7 +92,7 @@ export function offerFromItinerary(trip: ItineraryOption, options: { now: Date; 
     firstSeenAt: nowIso,
     lastCheckedAt: nowIso,
     expiresAt: computeExpiry(nowIso, trip.dates.depart, options.ttlHours),
-    priceHistory: [{ at: nowIso, priceCzk, source: options.source }],
+    priceHistory: [{ at: nowIso, priceCzk, source: options.source, provider: trip.provider, completeness: trip.completeness ?? "complete" }],
   };
 }
 

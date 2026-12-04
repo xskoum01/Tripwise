@@ -16,11 +16,19 @@ import type { StepHistory } from "./profileRotation";
 /** How an offer entered the catalogue. */
 export type DiscoverySource = "scan" | "search";
 
-/** One observed price of an offer (scan or user search). */
+/**
+ * One observed price of an offer (scan or user search). `at` is when the
+ * provider produced the price (a re-served cached answer keeps its original
+ * time). Provenance fields are optional: observations stored before
+ * 2026-12-04 lack them and are not used for like-for-like itinerary history.
+ */
 export type PriceObservation = {
   at: string; // ISO 8601
+  /** Per person, CZK (the catalogue invariant). */
   priceCzk: number;
   source: DiscoverySource;
+  provider?: ProviderName;
+  completeness?: ItineraryCompleteness;
 };
 
 export type OfferWeather = {

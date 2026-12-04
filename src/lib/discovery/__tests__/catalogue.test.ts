@@ -131,7 +131,40 @@ describe("catalogue freshness is never faked by catalogue-served searches (QA fi
   it("a genuinely new observation still refreshes the offer", () => {
     const first = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 1), opts).state;
     const later = new Date(now.getTime() + 13 * 3600000);
-    const { state } = mergeItineraries(first, exploreTrips.slice(0, 1), { ...opts, now: later });
-    expect(state.offers[0].lastCheckedAt).toBe(later.toISOString());
+    // A new provider answer has a new processed_at.
+    const fresh = { ...exploreTrips[0], sourceDataAt: new Date(later.getTime() - 5000).toISOString() };
+    const { state } = mergeItineraries(first, [fresh], { ...opts, now: later });
+    expect(state.offers[0].lastCheckedAt).toBe(fresh.sourceDataAt);
+  });
+});
+
+describe("observation provenance (Intelligence phase 3)", () => {
+  // The recorded Explore answer was processed at 2026-12-03T15:08:42Z; the scan runs a few seconds later.
+  const opts = { now: new Date("2026-12-03T15:08:50Z"), source: "scan" as const, ttlHours: 72 };
+  it("a provider answer re-served from the SerpApi cache is not a new check (freshness, expiry, history unchanged)", () => {
+    // Real catalogue 2026-12-04: 91 of 94 SerpApi offers had lastCheckedAt ~4 h after the provider's processed_at.
+    const first = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 3), opts).state;
+    const fourHoursLater = new Date(Date.parse(first.offers[0].lastCheckedAt) + 4 * 3600000);
+    const { state } = mergeItineraries(first, exploreTrips.slice(0, 3), { now: fourHoursLater, source: "search", ttlHours: 72 });
+    for (const offer of state.offers) {
+      const before = first.offers.find((o) => o.id === offer.id)!;
+      expect(offer.lastCheckedAt).toBe(before.lastCheckedAt);
+      expect(offer.expiresAt).toBe(before.expiresAt);
+      expect(offer.priceHistory).toEqual(before.priceHistory);
+    }
+  });
+
+  it("the observation time is the provider's processed_at, never later than now", () => {
+    const state = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 1), opts).state;
+    expect(state.offers[0].lastCheckedAt).toBe(exploreTrips[0].sourceDataAt);
+    const noTime = mergeItineraries(emptyCatalogue(), [{ ...exploreTrips[0], sourceDataAt: undefined }], opts).state;
+    expect(noTime.offers[0].lastCheckedAt).toBe(opts.now.toISOString());
+    const future = mergeItineraries(emptyCatalogue(), [{ ...exploreTrips[0], sourceDataAt: new Date(opts.now.getTime() + 60000).toISOString() }], opts).state;
+    expect(future.offers[0].lastCheckedAt).toBe(opts.now.toISOString());
+  });
+
+  it("each observation records its provider and itinerary completeness", () => {
+    const state = mergeItineraries(emptyCatalogue(), exploreTrips.slice(0, 1), opts).state;
+    expect(state.offers[0].priceHistory[0]).toMatchObject({ provider: "serpapi-explore", completeness: "price-only", source: "scan" });
   });
 });

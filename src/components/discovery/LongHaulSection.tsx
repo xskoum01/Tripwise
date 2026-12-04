@@ -1,12 +1,13 @@
 import type { PhotoMap } from "@/lib/destinations/photos";
 import type { DestinationGroup } from "@/lib/discovery/browse";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 
 /**
  * "Za hranice Evropy" — real long-haul offers from the catalogue, one card per
  * destination. Rendered only when such offers exist (never demo data).
  */
-export function LongHaulSection({ groups, photos, now }: { groups: DestinationGroup[]; photos: PhotoMap; now: string }) {
+export function LongHaulSection({ groups, photos, now, priceInsights = {} }: { groups: DestinationGroup[]; photos: PhotoMap; now: string; priceInsights?: Record<string, PriceInsight[]> }) {
   if (groups.length === 0) return null;
   return (
     <section aria-labelledby="longhaul-h" className="mx-auto max-w-site px-4 pt-16 sm:px-6">
@@ -27,7 +28,7 @@ export function LongHaulSection({ groups, photos, now }: { groups: DestinationGr
       <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
         {groups.map((group) => (
           <div key={group.key} className="min-w-0">
-            <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} />
+            <DestinationCard offer={group.primary} otherDates={group.others} photo={photos[group.primary.destinationCode]} now={now} insight={priceInsights[group.primary.id]?.[0]} />
           </div>
         ))}
       </div>

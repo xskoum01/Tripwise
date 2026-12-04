@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import type { CatalogueOffer, ScanSummary } from "@/lib/discovery/types";
+import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { groupByDestination, interestScore, isHighlightWorthy } from "@/lib/discovery/browse";
 import { formatCzk, formatRelative, pluralCz } from "@/lib/format/czech";
@@ -27,7 +28,7 @@ import { WatchDialog, type WatchDialogState } from "./WatchDialog";
 import { WatchEventsSection } from "./WatchEventsSection";
 import { ROUTES, searchPath } from "@/lib/routes";
 
-type CatalogueResponse = { offers: CatalogueOffer[]; photos: PhotoMap; lastScan?: ScanSummary };
+type CatalogueResponse = { offers: CatalogueOffer[]; photos: PhotoMap; lastScan?: ScanSummary; priceInsights?: Record<string, PriceInsight[]> };
 
 function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
@@ -338,7 +339,7 @@ export function WatchPage() {
           <div className="grid items-start gap-x-6 gap-y-7" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
             {newOffers.map((group) => (
               <div key={group.key} className="min-w-0">
-                <DestinationCard offer={group.primary} otherDates={group.others} photo={catalogue.photos[group.primary.destinationCode]} now={now.toISOString()} />
+                <DestinationCard offer={group.primary} otherDates={group.others} photo={catalogue.photos[group.primary.destinationCode]} now={now.toISOString()} insight={catalogue.priceInsights?.[group.primary.id]?.[0]} />
               </div>
             ))}
           </div>
@@ -354,6 +355,7 @@ export function WatchPage() {
           return rule?.kind === "exact-flight" ? state.offerHistory[rule.exact.offerId] : rule ? state.ruleHistory[rule.id] : undefined;
         })()}
         observations={offersOf ? state.ruleObservations[offersOf] : undefined}
+        priceInsights={catalogue?.priceInsights}
         now={now}
         onClose={() => setOffersOf(null)}
       />

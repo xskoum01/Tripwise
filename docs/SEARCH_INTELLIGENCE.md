@@ -221,3 +221,67 @@ max 1 přestup" 0 → 2 matches and 3 → 2 credits; "… jen přímé lety" dro
 
 Known parser limits: "Za 14 dní" is read as a 13-night stay (could also mean "in two weeks");
 "Nejpozději" in the advanced filters bounds the departure, not the return.
+
+## Phase 3 — price evidence and trip alternatives (2026-12-04)
+
+Code: `src/lib/intelligence/` (`priceStats.ts`, `priceEvidence.ts`, `tripAlternatives.ts`). Pure functions over
+stored catalogue offers, computed on read (`getCatalogueSnapshot`, `getOfferById`). No provider call, nothing stored.
+
+### Observation provenance (defect fixed)
+
+A SerpApi answer re-served from the 6 h cache used to refresh `lastCheckedAt` and `expiresAt`. In the real catalogue
+(2026-12-04), 91 of 94 SerpApi offers showed a check time a median of 249 min after the provider's `processed_at`.
+The observation time is now the earliest of the catalogue echo time (`checkedAt`) and `processed_at` (`sourceDataAt`),
+never later than now (`offerFactory.observedAt`). New observations record `provider` and `completeness`. Older points
+stay as they are and are not used for like-for-like itinerary history.
+
+### Three histories, never mixed
+
+| Concept | Source | Used for |
+|---|---|---|
+| Exact itinerary | `offer.priceHistory`, same provider only, consecutive repeats collapsed | "Nejnižší cena tohoto letu" (≥ 3 checks on ≥ 2 days, current ≥ 3 % under the previous low) |
+| Route reference | one point per distinct trip (route + dates + product), cheapest current price, ≤ 45 days old | route / region labels |
+| Flexible opportunity | per-watch `ruleObservations` (Watchlist, unchanged) | watch events |
+
+An Explore price later upgraded to a Google Flights itinerary is not a price drop. Neither is a different date.
+
+### Reference groups and thresholds
+
+Comparable trips share the stay bucket (1–3 / 4–6 / 7–13 / 14+ nights) and the product (direct vs connecting × checked
+bag or not). Prices are always per person in CZK (the catalogue invariant), so passenger counts and currencies cannot mix.
+
+1. **route-period**: same route, departure within ±31 days, at least 5 other trips. Allowed labels: "Mimořádná
+   příležitost" (≥ 8 trips, below all of them and ≤ 0.65 × median), "Nejnižší zaznamenaná cena" (below all of them and
+   ≤ 0.9 × median), "Pod obvyklou cenou" (≤ 0.85 × median and ≤ p25).
+2. **route** (any period, at least 5 other trips): only "Nejnižší zaznamenaná cena", because seasons are mixed.
+3. **region** (same destination from our airports, at least 8 trips from at least 3 airports, low confidence): only
+   "Výhodná cena" (≤ 0.75 × median and ≤ p25).
+4. Otherwise no label: the price is shown on its own.
+
+Why these minimums: the median of 5 is the smallest sample where one junk fare (Explore returned 105 767 Kč fares) cannot
+move it. In the real catalogue, no route has more than 2 other comparable trips for one stay bucket and product. The
+honest result today is therefore **0 labels**. Labels are shown only for fresh or aging offers (< 36 h). Every label states
+its basis ("N jiných termínů na trase X → Y … medián Z Kč"). A percentage is never shown.
+
+### Trip alternatives ("Stojí za zvážení" on the trip detail)
+
+Alternatives are taken only from offers already loaded for the same destination. Each line compares two real offers,
+there is at most one per kind, and at most 3 are shown:
+
+| Kind | Rule |
+|---|---|
+| Cheaper date | departure ±3 days, nights ±1, saves ≥ max(300 Kč, 10 %) |
+| Longer stay | +1 to +3 nights for at most max(150 Kč, 5 %) more |
+| Better times | known times only, ≥ 8 more usable hours for at most max(400 Kč, 20 %) more |
+| Direct flight | the selected offer has a connection; a direct one costs at most max(300 Kč, 10 %) more |
+| Other airport | only the user's airports (Nastavení); fare ≥ max(300 Kč, 10 %) cheaper **and** ≥ 300 Kč cheaper after the estimated ground cost (`AIRPORT_COST_PROFILES`), with the travel time stated |
+
+A different arrival airport of the same city is always named. The selected trip stays selected.
+
+### Benchmark (offline)
+
+`src/lib/intelligence/__tests__/benchmark/` holds 18 price cases and 12 alternative cases, 8 of them held out. Phase 3
+gets all of them right (held-out included) and makes no false price claims. The original behaviour got 44 % of the price
+cases right (it had no relative judgement, and its `priceChangeSinceFirstSeen` would read 3 cases as false price drops)
+and 50 % of the alternative cases (it never suggested one). On the real catalogue: 0 labels and 13 of 194 offers with at
+least one alternative (airports PRG + VIE).
