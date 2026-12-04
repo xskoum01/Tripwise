@@ -10,13 +10,33 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 
 | Route | Purpose |
 |---|---|
-| `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", catalogue with category / airport / period / budget / length filters and sorting, manual refresh, empty state |
-| `/vylet/[id]` | Trip detail: photo hero, price action bar, flight legs, tiered flight link + copyable manual instructions, accommodation presets (Booking.com), weather, cost breakdown with travellers |
-| `/hledat` **Vyhledávač** | Intelligent search (existing engine) with parsed chips, budget-type flip, advanced filters, shared trip cards, alternatives, retry, saved searches, collapsed technical diagnostics (the original `TripResults` view) |
-| `/hlidac` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip) with alerts "Nové příležitosti", rule editor, saved searches with run history and batch re-run, newly discovered offers |
-| `/eurotrip` **Eurotrip** | Multi-city European trip (2–3 stops) built from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg "Aktualizovat cenu", save, share and "Hlídat tento výlet" |
-| `/oblibene` **Oblíbené** | Favourite trips, price change since saved, compare up to 3 |
-| `/nastaveni` **Nastavení** | Default airports & travellers, catalogue status + refresh, provider status, photo licences, local data management |
+| `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", "Za hranice Evropy" (only with real long-haul offers), catalogue with Kam / category / airport / period / budget / length filters |
+| `/trips/[slug]` | Trip detail (`seville-from-prague-52f56a61`): photo hero, date selector, "Varianty letu", "Tvůj let", booking links (mixed-airline split), open-jaw section (flag), accommodation presets, weather, costs |
+| `/search` **Vyhledávač** | Intelligent search with parsed chips, advanced filters, trip cards, alternatives, saved searches, "Hlídat toto hledání", collapsed diagnostics |
+| `/watchlist` **Hlídač letenek** | Watch rules (exact flight / destination / holiday / opportunity / Eurotrip), "Nové příležitosti", rule editor, saved searches, newly discovered offers |
+| `/eurotrip` **Eurotrip** | Multi-city European trip (2–3 stops) from independent dated one-way offers; `/eurotrip/[slug]` detail with legs, stays, costs, per-leg refresh, save, share, watch |
+| `/favorites` **Oblíbené** | Favourite trips, saved Eurotrips, price change since saved, compare up to 3 |
+| `/settings` **Nastavení** | Default airports, travellers, direct/early/baggage, accommodation style, local data management |
+| `/about` | Data sources, photo licences |
+
+Legacy URLs redirect permanently (308): `/hledat`, `/hlidac`, `/oblibene`, `/nastaveni`, `/vylet/<offerId>` → canonical
+slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` in every deployment (canonical / og:url).
+
+## Feature status (2026-12-04)
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Discovery catalogue (Europe) | ✅ live | E2E Journey A; freshness fix PR #22 |
+| Worldwide discovery / long-haul | ⚠️ implemented, partially validated | Unit/fixture tests; long-haul search parsing E2E; **no live long-haul scan yet** → no long-haul offers in the catalogue |
+| Date optimizer | ✅ on by default (interactive) | PR #17, NAP benchmark fixture |
+| Flight variants + mixed-airline links | ✅ | E2E Journey A/G |
+| Watchlist (5 rule kinds) | ✅ | E2E Journey E; duplicate prevention PR #24 |
+| Eurotrip | ✅ live-validated (7 credits) | 2 stored live itineraries, E2E Journey D; per-leg refresh not live-verified |
+| Open-jaw (alternative return airport) | ⛔ off (`OPEN_JAW_ENABLED=false`) | Logic + UI E2E with a labelled fixture only; the live one-way check returned no results |
+| Settings → defaults | ✅ | E2E Journey F; catalogue unaffected |
+| Routing / legacy redirects | ✅ | E2E Journey G |
+
+QA record: `docs/qa/e2e-2026-12-04/README.md`.
 
 ## Architecture
 
@@ -174,6 +194,15 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 - Alternative return airports (open-jaw, `docs/OPEN_JAW.md`) are implemented but **off**
   (`OPEN_JAW_ENABLED=false`): the only live Google Flights one-way check (STN → several airports) returned
   no results. The same one-way Flights call backs Eurotrip's per-leg "Aktualizovat cenu" (not verified live).
+
+## Next steps
+
+1. Run one live long-haul discovery scan (≈ 2–4 credits) to fill "Exotika" / "Za hranice Evropy", then re-run Journey B.
+2. Re-check Google Flights one-way (`type=2`) on a popular route (e.g. PRG → BCN) before enabling open-jaw or
+   relying on Eurotrip's per-leg refresh.
+3. Feed stored Eurotrip price snapshots into the watch check.
+4. Trim the homepage RSC payload (≈ 60 kB gzip with all offers and price history).
+5. `DocumentStore` for multi-instance hosting before any public deployment.
 
 ## Safety Rules
 
