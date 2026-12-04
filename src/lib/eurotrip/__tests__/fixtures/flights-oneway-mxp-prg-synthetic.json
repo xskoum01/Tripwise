@@ -1,0 +1,115 @@
+{
+ "_note": "SYNTHETIC QA fixture in the shape of a Google Flights one-way response (type=2) MXP→PRG on 2027-03-15. Flight numbers and prices invented for tests.",
+ "params": {
+  "engine": "google_flights",
+  "departure_id": "MXP",
+  "arrival_id": "PRG",
+  "outbound_date": "2027-03-15",
+  "type": "2"
+ },
+ "data": {
+  "best_flights": [
+   {
+    "flights": [
+     {
+      "departure_airport": {
+       "id": "MXP",
+       "time": "2027-03-15 10:05"
+      },
+      "arrival_airport": {
+       "id": "PRG",
+       "time": "2027-03-15 11:35"
+      },
+      "duration": 90,
+      "airline": "easyJet",
+      "flight_number": "U2 3851"
+     }
+    ],
+    "total_duration": 90,
+    "price": 689,
+    "type": "One way",
+    "booking_token": "synthetic"
+   },
+   {
+    "flights": [
+     {
+      "departure_airport": {
+       "id": "MXP",
+       "time": "2027-03-15 18:40"
+      },
+      "arrival_airport": {
+       "id": "PRG",
+       "time": "2027-03-15 20:10"
+      },
+      "duration": 90,
+      "airline": "Smartwings",
+      "flight_number": "QS 1129"
+     }
+    ],
+    "total_duration": 90,
+    "price": 1490,
+    "type": "One way"
+   }
+  ],
+  "other_flights": [
+   {
+    "flights": [
+     {
+      "departure_airport": {
+       "id": "MXP",
+       "time": "2027-03-15 07:00"
+      },
+      "arrival_airport": {
+       "id": "FRA",
+       "time": "2027-03-15 08:20"
+      },
+      "duration": 80,
+      "airline": "Lufthansa",
+      "flight_number": "LH 277"
+     },
+     {
+      "departure_airport": {
+       "id": "FRA",
+       "time": "2027-03-15 10:00"
+      },
+      "arrival_airport": {
+       "id": "PRG",
+       "time": "2027-03-15 11:05"
+      },
+      "duration": 65,
+      "airline": "Lufthansa",
+      "flight_number": "LH 1396"
+     }
+    ],
+    "total_duration": 245,
+    "price": 3120,
+    "type": "One way"
+   },
+   {
+    "flights": [
+     {
+      "departure_airport": {
+       "id": "MXP",
+       "time": "2027-03-16 10:05"
+      },
+      "arrival_airport": {
+       "id": "PRG",
+       "time": "2027-03-16 11:35"
+      },
+      "duration": 90,
+      "airline": "easyJet",
+      "flight_number": "U2 3851"
+     }
+    ],
+    "total_duration": 90,
+    "price": 599,
+    "type": "One way"
+   }
+  ],
+  "search_metadata": {
+   "status": "Success",
+   "processed_at": "2026-12-05 08:00:00 UTC",
+   "google_flights_url": "https://www.google.com/travel/flights?hl=cs"
+  }
+ }
+}

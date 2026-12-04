@@ -1,0 +1,99 @@
+{
+ "_note": "SYNTHETIC QA fixture in the shape of a Google Travel Explore one-way response (type=2) from PRG. Not a recorded provider response; prices invented for tests.",
+ "params": {
+  "engine": "google_travel_explore",
+  "departure_id": "PRG",
+  "arrival_area_id": "/m/02j9z",
+  "type": "2",
+  "month": "3"
+ },
+ "data": {
+  "destinations": [
+   {
+    "name": "Barcelona",
+    "country": "Španělsko",
+    "destination_airport": {
+     "code": "BCN"
+    },
+    "start_date": "2027-03-05",
+    "flight_price": 1290,
+    "number_of_stops": 0,
+    "flight_duration": 150,
+    "airline": "Vueling",
+    "gps_coordinates": {
+     "latitude": 41.39,
+     "longitude": 2.17
+    }
+   },
+   {
+    "name": "Řím",
+    "country": "Itálie",
+    "destination_airport": {
+     "code": "FCO"
+    },
+    "start_date": "2027-03-04",
+    "flight_price": 990,
+    "number_of_stops": 0,
+    "flight_duration": 115,
+    "airline": "Ryanair"
+   },
+   {
+    "name": "Vídeň",
+    "country": "Rakousko",
+    "destination_airport": {
+     "code": "VIE"
+    },
+    "start_date": "2027-03-03",
+    "flight_price": 590,
+    "number_of_stops": 0,
+    "flight_duration": 60,
+    "airline": "Austrian"
+   },
+   {
+    "name": "Neapol",
+    "country": "Itálie",
+    "destination_airport": {
+     "code": "NAP"
+    },
+    "start_date": "2027-03-06",
+    "flight_price": 1490,
+    "number_of_stops": 0,
+    "flight_duration": 130,
+    "airline": "Wizz Air"
+   },
+   {
+    "name": "Lisabon",
+    "country": "Portugalsko",
+    "destination_airport": {
+     "code": "LIS"
+    },
+    "start_date": "2027-03-07",
+    "flight_price": 2390,
+    "number_of_stops": 1,
+    "flight_duration": 330,
+    "airline": "TAP Air Portugal"
+   },
+   {
+    "name": "Reykjavík",
+    "country": "Island",
+    "destination_airport": {
+     "code": "KEF"
+    },
+    "start_date": "2027-03-05",
+    "flight_price": 4990,
+    "number_of_stops": 1,
+    "flight_duration": 720,
+    "airline": "Icelandair"
+   },
+   {
+    "name": "Bukurešť",
+    "country": "Rumunsko",
+    "start_date": null
+   }
+  ],
+  "search_metadata": {
+   "status": "Success",
+   "processed_at": "2026-12-04 03:30:00 UTC"
+  }
+ }
+}

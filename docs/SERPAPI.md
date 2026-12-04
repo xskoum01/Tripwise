@@ -123,6 +123,14 @@ of Explore's window (e.g. July). Refreshing named profiles from Nastavení runs 
 - Local response cache (`.data/serpapi-cache/`): Explore 6 h, Flights 60 min, booking 20 min; identical
   concurrent requests are deduplicated (double clicks cost one credit).
 
+### Eurotrip credits
+
+- One Eurotrip search: ≤ `EUROTRIP_MAX_CREDITS_PER_SEARCH` (default 6, hard max 10), further limited by the
+  global reserve and the daily limit; category "interactive", manual. Typical: 2 stops from 1 airport ≈ 5,
+  from 2 airports ≈ 6. Credits are allocated per stage (reserve for later stops and the flight home).
+- "Aktualizovat cenu" on a leg: 1 Google Flights one-way search (0 when cached).
+- Identical requests hit the Tripwise cache (Explore 6 h) and in-flight dedup.
+
 ## Security
 
 - `SERPAPI_API_KEY` is read only on the server (`lib/serpapi/client.ts` refuses to load in a browser).

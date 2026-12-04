@@ -1,0 +1,77 @@
+{
+ "params": {
+  "currency": "CZK",
+  "hl": "cs",
+  "gl": "cz",
+  "engine": "google_flights_calendar",
+  "departure_id": "MXP",
+  "arrival_id": "PRG",
+  "type": "2",
+  "date_range_start": "2027-03-12",
+  "date_range_end": "2027-03-22"
+ },
+ "fromCache": false,
+ "charged": 1,
+ "ms": 5423,
+ "data": {
+  "prices": [
+   {
+    "outbound_date": "2027-03-12",
+    "price": 755
+   },
+   {
+    "outbound_date": "2027-03-13",
+    "price": 864
+   },
+   {
+    "outbound_date": "2027-03-14",
+    "price": 609,
+    "low_price": true
+   },
+   {
+    "outbound_date": "2027-03-15",
+    "price": 609,
+    "low_price": true
+   },
+   {
+    "outbound_date": "2027-03-16",
+    "price": 609,
+    "low_price": true
+   },
+   {
+    "outbound_date": "2027-03-17",
+    "price": 609,
+    "low_price": true
+   },
+   {
+    "outbound_date": "2027-03-18",
+    "price": 767
+   },
+   {
+    "outbound_date": "2027-03-19",
+    "price": 730
+   },
+   {
+    "outbound_date": "2027-03-20",
+    "price": 1229
+   },
+   {
+    "outbound_date": "2027-03-21",
+    "price": 609,
+    "low_price": true
+   },
+   {
+    "outbound_date": "2027-03-22",
+    "price": 609,
+    "low_price": true
+   }
+  ],
+  "search_metadata": {
+   "status": "Success",
+   "created_at": "2026-12-04 03:34:20 UTC",
+   "processed_at": "2026-12-04 03:34:20 UTC",
+   "total_time_taken": 5.06,
+   "google_flights_calendar_url": "https://www.google.com/travel/flights?tfs=CBwQARoSagcIARIDTVhQcgcIARIDUFJHQAFIAXABggELCP___________wGYAQI&tfu=KgIIAw&hl=cs&gl=cz&curr=CZK"
+  }
+ }
+}

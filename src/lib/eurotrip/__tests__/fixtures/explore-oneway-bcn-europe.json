@@ -1,0 +1,1241 @@
+{
+ "params": {
+  "currency": "CZK",
+  "hl": "cs",
+  "gl": "cz",
+  "engine": "google_travel_explore",
+  "departure_id": "BCN",
+  "arrival_area_id": "/m/02j9z",
+  "type": "2",
+  "month": "3"
+ },
+ "fromCache": false,
+ "charged": 1,
+ "ms": 9955,
+ "data": {
+  "destinations": [
+   {
+    "destination_id": "/m/04jpl",
+    "name": "Londýn",
+    "country": "Spojené království",
+    "gps_coordinates": {
+     "latitude": 51.5072178,
+     "longitude": -0.1275862
+    },
+    "destination_airport": {
+     "code": "LTN"
+    },
+    "start_date": "2027-03-03",
+    "flight_price": 447,
+    "flight_duration": 145,
+    "number_of_stops": 0,
+    "airline": "Wizz Air",
+    "airline_code": "W9",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAzagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNGpwbA"
+   },
+   {
+    "destination_id": "/m/05qtj",
+    "name": "Paříž",
+    "country": "Francie",
+    "gps_coordinates": {
+     "latitude": 48.8575475,
+     "longitude": 2.3513765
+    },
+    "destination_airport": {
+     "code": "BVA"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 665,
+    "flight_duration": 120,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNXF0ag"
+   },
+   {
+    "destination_id": "/m/06c62",
+    "name": "Řím",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 41.8967068,
+     "longitude": 12.4822025
+    },
+    "destination_airport": {
+     "code": "FCO"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 487,
+    "flight_duration": 115,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNmM2Mg"
+   },
+   {
+    "destination_id": "/m/0k3p",
+    "name": "Amsterdam",
+    "country": "Nizozemsko",
+    "gps_coordinates": {
+     "latitude": 52.3675734,
+     "longitude": 4.9041389
+    },
+    "destination_airport": {
+     "code": "AMS"
+    },
+    "start_date": "2027-03-05",
+    "flight_price": 828,
+    "flight_duration": 150,
+    "number_of_stops": 0,
+    "airline": "Transavia",
+    "airline_code": "HV",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA1agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ0qCwgDEgcvbS8wazNw"
+   },
+   {
+    "destination_id": "/m/07_pf",
+    "name": "Benátky",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 45.440379,
+     "longitude": 12.3159547
+    },
+    "destination_airport": {
+     "code": "VCE"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 487,
+    "flight_duration": 110,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wN19wZg"
+   },
+   {
+    "destination_id": "/m/04llb",
+    "name": "Lisabon",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 38.7222524,
+     "longitude": -9.1393366
+    },
+    "destination_airport": {
+     "code": "LIS"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 511,
+    "flight_duration": 125,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNGxsYg"
+   },
+   {
+    "destination_id": "/m/0156q",
+    "name": "Berlín",
+    "country": "Německo",
+    "gps_coordinates": {
+     "latitude": 52.5200066,
+     "longitude": 13.404954
+    },
+    "destination_airport": {
+     "code": "BER"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 706,
+    "flight_duration": 165,
+    "number_of_stops": 0,
+    "airline": "easyJet",
+    "airline_code": "U2",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMTU2cQ"
+   },
+   {
+    "destination_id": "/m/031y2",
+    "name": "Florencie",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 43.7699685,
+     "longitude": 11.2576706
+    },
+    "destination_airport": {
+     "code": "FLR"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 949,
+    "flight_duration": 100,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMzF5Mg"
+   },
+   {
+    "destination_id": "/m/02m77",
+    "name": "Edinburgh",
+    "country": "Spojené království",
+    "gps_coordinates": {
+     "latitude": 55.953252,
+     "longitude": -3.188267
+    },
+    "destination_airport": {
+     "code": "EDI"
+    },
+    "start_date": "2027-03-09",
+    "flight_price": 584,
+    "flight_duration": 175,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA5agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMm03Nw"
+   },
+   {
+    "destination_id": "/m/05ywg",
+    "name": "Praha",
+    "country": "Česko",
+    "gps_coordinates": {
+     "latitude": 50.0755381,
+     "longitude": 14.4378005
+    },
+    "destination_airport": {
+     "code": "PRG"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 779,
+    "flight_duration": 150,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNXl3Zw"
+   },
+   {
+    "destination_id": "/m/056_y",
+    "name": "Madrid",
+    "country": "Španělsko",
+    "gps_coordinates": {
+     "latitude": 40.4167279,
+     "longitude": -3.7032905
+    },
+    "destination_airport": {
+     "code": "MAD"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 766,
+    "flight_duration": 85,
+    "number_of_stops": 0,
+    "airline": "Iberia",
+    "airline_code": "IB",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNTZfeQ"
+   },
+   {
+    "destination_id": "/m/0n2z",
+    "name": "Atény",
+    "country": "Řecko",
+    "gps_coordinates": {
+     "latitude": 37.9838096,
+     "longitude": 23.7275388
+    },
+    "destination_airport": {
+     "code": "ATH"
+    },
+    "start_date": "2027-03-04",
+    "flight_price": 1095,
+    "flight_duration": 170,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA0agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ0qCwgDEgcvbS8wbjJ6"
+   },
+   {
+    "destination_id": "/m/0fhp9",
+    "name": "Vídeň",
+    "country": "Rakousko",
+    "gps_coordinates": {
+     "latitude": 48.2080696,
+     "longitude": 16.3713095
+    },
+    "destination_airport": {
+     "code": "VIE"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 609,
+    "flight_duration": 150,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZmhwOQ"
+   },
+   {
+    "destination_id": "/m/095w_",
+    "name": "Budapešť",
+    "country": "Maďarsko",
+    "gps_coordinates": {
+     "latitude": 47.497912,
+     "longitude": 19.040235
+    },
+    "destination_airport": {
+     "code": "BUD"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 609,
+    "flight_duration": 160,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTV3Xw"
+   },
+   {
+    "destination_id": "/m/04v3q",
+    "name": "Malta",
+    "country": "Malta",
+    "gps_coordinates": {
+     "latitude": 35.937496,
+     "longitude": 14.375416
+    },
+    "destination_airport": {
+     "code": "MLA"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 665,
+    "flight_duration": 135,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNHYzcQ"
+   },
+   {
+    "destination_id": "/m/070t9",
+    "name": "Théra",
+    "country": "Řecko",
+    "gps_coordinates": {
+     "latitude": 36.3931562,
+     "longitude": 25.4615092
+    },
+    "destination_airport": {
+     "code": "JTR"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 3275,
+    "flight_duration": 1160,
+    "number_of_stops": 1,
+    "airline": "Aegean",
+    "airline_code": "A3",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNzB0OQ"
+   },
+   {
+    "destination_id": "/m/02cft",
+    "name": "Dublin",
+    "country": "Irsko",
+    "gps_coordinates": {
+     "latitude": 53.3498053,
+     "longitude": -6.2603097
+    },
+    "destination_airport": {
+     "code": "DUB"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 854,
+    "flight_duration": 165,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMmNmdA"
+   },
+   {
+    "destination_id": "/m/01lfy",
+    "name": "Kodaň",
+    "country": "Dánsko",
+    "gps_coordinates": {
+     "latitude": 55.6760968,
+     "longitude": 12.5683371
+    },
+    "destination_airport": {
+     "code": "CPH"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 886,
+    "flight_duration": 190,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMWxmeQ"
+   },
+   {
+    "destination_id": "/m/0947l",
+    "name": "Milán",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 45.468503,
+     "longitude": 9.1824027
+    },
+    "destination_airport": {
+     "code": "MXP"
+    },
+    "start_date": "2027-03-10",
+    "flight_price": 390,
+    "flight_duration": 100,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTEwagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTQ3bA"
+   },
+   {
+    "destination_id": "/m/0fbwq",
+    "name": "Dubrovník",
+    "country": "Chorvatsko",
+    "gps_coordinates": {
+     "latitude": 42.6506606,
+     "longitude": 18.0944238
+    },
+    "destination_airport": {
+     "code": "DBV"
+    },
+    "start_date": "2027-03-27",
+    "flight_price": 1509,
+    "flight_duration": 135,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTI3agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZmJ3cQ"
+   },
+   {
+    "destination_id": "/m/02h6_6p",
+    "name": "Mnichov",
+    "country": "Německo",
+    "gps_coordinates": {
+     "latitude": 48.1351253,
+     "longitude": 11.5819806
+    },
+    "destination_airport": {
+     "code": "MUC"
+    },
+    "start_date": "2027-03-17",
+    "flight_price": 949,
+    "flight_duration": 130,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTE3agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyARAqDggDEgovbS8wMmg2XzZw"
+   },
+   {
+    "destination_id": "/m/06mxs",
+    "name": "Stockholm",
+    "country": "Švédsko",
+    "gps_coordinates": {
+     "latitude": 59.3327036,
+     "longitude": 18.0656255
+    },
+    "destination_airport": {
+     "code": "ARN"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 854,
+    "flight_duration": 225,
+    "number_of_stops": 0,
+    "airline": "Ryanair",
+    "airline_code": "FR",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNm14cw"
+   },
+   {
+    "destination_id": "/m/0pmn7",
+    "name": "Porto",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 41.1579438,
+     "longitude": -8.6291053
+    },
+    "destination_airport": {
+     "code": "OPO"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 609,
+    "flight_duration": 120,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wcG1uNw"
+   },
+   {
+    "destination_id": "/m/09f3c",
+    "name": "Sevilla",
+    "country": "Španělsko",
+    "gps_coordinates": {
+     "latitude": 37.3890924,
+     "longitude": -5.9844589
+    },
+    "destination_airport": {
+     "code": "SVQ"
+    },
+    "start_date": "2027-03-07",
+    "flight_price": 730,
+    "flight_duration": 100,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA3agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOWYzYw"
+   },
+   {
+    "destination_id": "/m/02gtbh",
+    "name": "Mykonos",
+    "country": "Řecko",
+    "gps_coordinates": {
+     "latitude": 37.4414601,
+     "longitude": 25.3667218
+    },
+    "destination_airport": {
+     "code": "JMK"
+    },
+    "start_date": "2027-03-08",
+    "flight_price": 3324,
+    "flight_duration": 690,
+    "number_of_stops": 1,
+    "airline": "SKY express",
+    "airline_code": "GQ",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA4agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMmd0Ymg"
+   },
+   {
+    "destination_id": "/m/08966",
+    "name": "Curych",
+    "country": "Švýcarsko",
+    "gps_coordinates": {
+     "latitude": 47.3768866,
+     "longitude": 8.541694
+    },
+    "destination_airport": {
+     "code": "ZRH"
+    },
+    "start_date": "2027-03-10",
+    "flight_price": 925,
+    "flight_duration": 115,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTEwagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wODk2Ng"
+   },
+   {
+    "destination_id": "/g/1233f22n",
+    "name": "Neapol",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 40.8517746,
+     "longitude": 14.2681244
+    },
+    "destination_airport": {
+     "code": "NAP"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 390,
+    "flight_duration": 115,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAREqDwgDEgsvZy8xMjMzZjIybg"
+   },
+   {
+    "destination_id": "/m/06flg",
+    "name": "Reykjavík",
+    "country": "Island",
+    "gps_coordinates": {
+     "latitude": 64.1469868,
+     "longitude": -21.9407552
+    },
+    "destination_airport": {
+     "code": "KEF"
+    },
+    "start_date": "2027-03-11",
+    "flight_price": 2920,
+    "flight_duration": 290,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTExagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNmZsZw"
+   },
+   {
+    "destination_id": "/m/052bw",
+    "name": "Manchester",
+    "country": "Spojené království",
+    "gps_coordinates": {
+     "latitude": 53.4807593,
+     "longitude": -2.2426305
+    },
+    "destination_airport": {
+     "code": "MAN"
+    },
+    "start_date": "2027-03-04",
+    "flight_price": 487,
+    "flight_duration": 160,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA0agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNTJidw"
+   },
+   {
+    "destination_id": "/m/0hyxv",
+    "name": "Glasgow",
+    "country": "Spojené království",
+    "gps_coordinates": {
+     "latitude": 55.8616704,
+     "longitude": -4.2583345
+    },
+    "destination_airport": {
+     "code": "GLA"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 1010,
+    "flight_duration": 180,
+    "number_of_stops": 0,
+    "airline": "easyJet",
+    "airline_code": "U2",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8waHl4dg"
+   },
+   {
+    "destination_id": "/m/01b85",
+    "name": "Bordeaux",
+    "country": "Francie",
+    "gps_coordinates": {
+     "latitude": 44.8416106,
+     "longitude": -0.5810938
+    },
+    "destination_airport": {
+     "code": "BOD"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 486,
+    "flight_duration": 75,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMWI4NQ"
+   },
+   {
+    "destination_id": "/m/0h3tv",
+    "name": "Valencie",
+    "country": "Španělsko",
+    "gps_coordinates": {
+     "latitude": 39.4738338,
+     "longitude": -0.3756348
+    },
+    "destination_airport": {
+     "code": "VLC"
+    },
+    "start_date": "2027-03-10",
+    "flight_price": 1339,
+    "flight_duration": 215,
+    "number_of_stops": 1,
+    "airline": "Iberia",
+    "airline_code": "IB",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTEwagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8waDN0dg"
+   },
+   {
+    "destination_id": "/m/0491y",
+    "name": "Krakov",
+    "country": "Polsko",
+    "gps_coordinates": {
+     "latitude": 50.0646501,
+     "longitude": 19.9449799
+    },
+    "destination_airport": {
+     "code": "KRK"
+    },
+    "start_date": "2027-03-02",
+    "flight_price": 447,
+    "flight_duration": 180,
+    "number_of_stops": 0,
+    "airline": "Wizz Air",
+    "airline_code": "W6",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNDkxeQ"
+   },
+   {
+    "destination_id": "/m/05l64",
+    "name": "Oslo",
+    "country": "Norsko",
+    "gps_coordinates": {
+     "latitude": 59.9121746,
+     "longitude": 10.7312704
+    },
+    "destination_airport": {
+     "code": "OSL"
+    },
+    "start_date": "2027-03-09",
+    "flight_price": 2254,
+    "flight_duration": 205,
+    "number_of_stops": 0,
+    "airline": "Norwegian",
+    "airline_code": "DY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA5agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNWw2NA"
+   },
+   {
+    "destination_id": "/m/0cp6w",
+    "name": "Nice",
+    "country": "Francie",
+    "gps_coordinates": {
+     "latitude": 43.7101728,
+     "longitude": 7.2619532
+    },
+    "destination_airport": {
+     "code": "NCE"
+    },
+    "start_date": "2027-03-10",
+    "flight_price": 633,
+    "flight_duration": 80,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTEwagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wY3A2dw"
+   },
+   {
+    "destination_id": "/m/03hrz",
+    "name": "Hamburk",
+    "country": "Německo",
+    "gps_coordinates": {
+     "latitude": 53.5488282,
+     "longitude": 9.9871703
+    },
+    "destination_airport": {
+     "code": "HAM"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 1266,
+    "flight_duration": 165,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wM2hyeg"
+   },
+   {
+    "destination_id": "/m/0b1mf",
+    "name": "Salzburg",
+    "country": "Rakousko",
+    "gps_coordinates": {
+     "latitude": 47.8014154,
+     "longitude": 13.0448441
+    },
+    "destination_airport": {
+     "code": "SZG"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 1830,
+    "flight_duration": 590,
+    "number_of_stops": 1,
+    "airline": "Air Serbia",
+    "airline_code": "JU",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYjFtZg"
+   },
+   {
+    "destination_id": "/m/03khn",
+    "name": "Helsinky",
+    "country": "Finsko",
+    "gps_coordinates": {
+     "latitude": 60.1698557,
+     "longitude": 24.938379
+    },
+    "destination_airport": {
+     "code": "HEL"
+    },
+    "start_date": "2027-03-31",
+    "flight_price": 2010,
+    "flight_duration": 240,
+    "number_of_stops": 0,
+    "airline": "Norwegian",
+    "airline_code": "D8",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTMxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wM2tobg"
+   },
+   {
+    "destination_id": "/m/01l63",
+    "name": "Belfast",
+    "country": "Spojené království",
+    "gps_coordinates": {
+     "latitude": 54.597285,
+     "longitude": -5.93012
+    },
+    "destination_airport": {
+     "code": "BFS"
+    },
+    "start_date": "2027-03-28",
+    "flight_price": 621,
+    "flight_duration": 180,
+    "number_of_stops": 0,
+    "airline": "easyJet",
+    "airline_code": "U2",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTI4agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMWw2Mw"
+   },
+   {
+    "destination_id": "/m/09jq0",
+    "name": "Granada",
+    "country": "Španělsko",
+    "gps_coordinates": {
+     "latitude": 37.1824607,
+     "longitude": -3.6011676
+    },
+    "destination_airport": {
+     "code": "GRX"
+    },
+    "start_date": "2027-03-03",
+    "flight_price": 729,
+    "flight_duration": 90,
+    "number_of_stops": 0,
+    "airline": "Vueling",
+    "airline_code": "VY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAzagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOWpxMA"
+   },
+   {
+    "destination_id": "/m/02z0j",
+    "name": "Frankfurt nad Mohanem",
+    "country": "Německo",
+    "gps_coordinates": {
+     "latitude": 50.1109221,
+     "longitude": 8.6821267
+    },
+    "destination_airport": {
+     "code": "FRA"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 1708,
+    "flight_duration": 585,
+    "number_of_stops": 1,
+    "airline": "Air Serbia",
+    "airline_code": "JU",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wMnowag"
+   },
+   {
+    "destination_id": "/m/04swd",
+    "name": "Moskva",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 55.7568721,
+     "longitude": 37.6150527
+    },
+    "destination_airport": {
+     "code": "VKO"
+    },
+    "start_date": "2027-03-08",
+    "flight_price": 4674,
+    "flight_duration": 610,
+    "number_of_stops": 1,
+    "airline": "AJet",
+    "airline_code": "VF",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA4agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNHN3ZA"
+   },
+   {
+    "destination_id": "/m/096gm",
+    "name": "Bukurešť",
+    "country": "Rumunsko",
+    "gps_coordinates": {
+     "latitude": 44.4267674,
+     "longitude": 26.1025384
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wOTZnbQ"
+   },
+   {
+    "destination_id": "/m/0f1rr",
+    "name": "Córdoba",
+    "country": "Španělsko",
+    "gps_coordinates": {
+     "latitude": 37.8893025,
+     "longitude": -4.7792753
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZjFycg"
+   },
+   {
+    "destination_id": "/m/06pr6",
+    "name": "Petrohrad",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 59.9310584,
+     "longitude": 30.3609097
+    },
+    "start_date": "2027-03-02",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAyagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wNnByNg"
+   },
+   {
+    "destination_id": "/m/07yfd0",
+    "name": "Rhodos",
+    "country": "Řecko",
+    "gps_coordinates": {
+     "latitude": 36.4359325,
+     "longitude": 28.2172676
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wN3lmZDA"
+   },
+   {
+    "destination_id": "/m/01kv_0",
+    "name": "Kós",
+    "country": "Řecko",
+    "gps_coordinates": {
+     "latitude": 36.8915064,
+     "longitude": 27.2877228
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWt2XzA"
+   },
+   {
+    "destination_id": "/m/02tyg0",
+    "name": "Pafos",
+    "country": "Kypr",
+    "gps_coordinates": {
+     "latitude": 34.7753949,
+     "longitude": 32.4217786
+    },
+    "destination_airport": {
+     "code": "PFO"
+    },
+    "start_date": "2027-03-03",
+    "flight_price": 14998,
+    "flight_duration": 1590,
+    "number_of_stops": 1,
+    "airline": "El Al",
+    "airline_code": "LY",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAzagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMnR5ZzA"
+   },
+   {
+    "destination_id": "/m/018bvl",
+    "name": "Tromsø",
+    "country": "Norsko",
+    "gps_coordinates": {
+     "latitude": 69.6497717,
+     "longitude": 18.984122
+    },
+    "destination_airport": {
+     "code": "TOS"
+    },
+    "start_date": "2027-03-07",
+    "flight_price": 1951,
+    "flight_duration": 1295,
+    "number_of_stops": 1,
+    "airline": "Air Serbia",
+    "airline_code": "JU",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTA3agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMThidmw"
+   },
+   {
+    "destination_id": "/m/015nb0",
+    "name": "Rovaniemi",
+    "country": "Finsko",
+    "gps_coordinates": {
+     "latitude": 66.5039478,
+     "longitude": 25.7293905
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMTVuYjA"
+   },
+   {
+    "destination_id": "/m/0pqtf",
+    "name": "Akureyri",
+    "country": "Island",
+    "gps_coordinates": {
+     "latitude": 65.6825509,
+     "longitude": -18.0906858
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wcHF0Zg"
+   },
+   {
+    "destination_id": "/m/0lxg6",
+    "name": "Varna",
+    "country": "Bulharsko",
+    "gps_coordinates": {
+     "latitude": 43.2140504,
+     "longitude": 27.9147333
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wbHhnNg"
+   },
+   {
+    "destination_id": "/m/0c63w",
+    "name": "Trapani",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 38.0174282,
+     "longitude": 12.5364464
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wYzYzdw"
+   },
+   {
+    "destination_id": "/m/0fn77",
+    "name": "Kišiněv",
+    "country": "Moldavsko",
+    "gps_coordinates": {
+     "latitude": 47.0104529,
+     "longitude": 28.8638103
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZm43Nw"
+   },
+   {
+    "destination_id": "/m/0dlxj",
+    "name": "Minsk",
+    "country": "Bělorusko",
+    "gps_coordinates": {
+     "latitude": 53.9006011,
+     "longitude": 27.558972
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wZGx4ag"
+   },
+   {
+    "destination_id": "/m/01dnlr",
+    "name": "Oulu",
+    "country": "Finsko",
+    "gps_coordinates": {
+     "latitude": 65.0120888,
+     "longitude": 25.4650773
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWRubHI"
+   },
+   {
+    "destination_id": "/m/031_r6",
+    "name": "Terceira",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 38.7216415,
+     "longitude": -27.2205771
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMzFfcjY"
+   },
+   {
+    "destination_id": "/m/0zv2v",
+    "name": "Kiruna",
+    "country": "Švédsko",
+    "gps_coordinates": {
+     "latitude": 67.8482231,
+     "longitude": 20.2975445
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wenYydg"
+   },
+   {
+    "destination_id": "/m/01cr28",
+    "name": "Kazaň",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 55.7878944,
+     "longitude": 49.1233293
+    },
+    "start_date": "2027-03-15",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTE1agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMWNyMjg"
+   },
+   {
+    "destination_id": "/m/01qz7h",
+    "name": "Pico",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 38.4580494,
+     "longitude": -28.3228165
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMXF6N2g"
+   },
+   {
+    "destination_id": "/m/0m465",
+    "name": "Soči",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 43.6028079,
+     "longitude": 39.7341543
+    },
+    "destination_airport": {
+     "code": "AER"
+    },
+    "start_date": "2027-03-15",
+    "flight_price": 5353,
+    "flight_duration": 1195,
+    "number_of_stops": 1,
+    "airline": "FLYONE Armenia",
+    "airline_code": "3F",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTE1agcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wbTQ2NQ"
+   },
+   {
+    "destination_id": "/m/01xp01",
+    "name": "Longyearbyen",
+    "country": "Špicberky a Jan Mayen",
+    "gps_coordinates": {
+     "latitude": 78.2253231,
+     "longitude": 15.6256365
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMXhwMDE"
+   },
+   {
+    "destination_id": "/m/0413lf",
+    "name": "Pantelleria",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 36.832037,
+     "longitude": 11.9439104
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wNDEzbGY"
+   },
+   {
+    "destination_id": "/m/08hg6c",
+    "name": "Ísafjörður",
+    "country": "Island",
+    "gps_coordinates": {
+     "latitude": 66.0749987,
+     "longitude": -23.1248223
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wOGhnNmM"
+   },
+   {
+    "destination_id": "/m/049rfl",
+    "name": "São Jorge",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 38.6409678,
+     "longitude": -28.0303189
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wNDlyZmw"
+   },
+   {
+    "destination_id": "/m/018d9w",
+    "name": "Kirkenes",
+    "country": "Norsko",
+    "gps_coordinates": {
+     "latitude": 69.7269192,
+     "longitude": 30.0450432
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMThkOXc"
+   },
+   {
+    "destination_id": "/m/0hclr",
+    "name": "Nižnij Novgorod",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 56.3268684,
+     "longitude": 44.0058793
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8waGNscg"
+   },
+   {
+    "destination_id": "/m/027cfd",
+    "name": "Flores",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 39.4474713,
+     "longitude": -31.193945
+    },
+    "destination_airport": {
+     "code": "FLW"
+    },
+    "start_date": "2027-03-01",
+    "flight_price": 7692,
+    "flight_duration": 980,
+    "number_of_stops": 2,
+    "airline": "Azores Airlines, Azores Airlines a Tap Air Portugal",
+    "airline_code": "multi",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMjdjZmQ"
+   },
+   {
+    "destination_id": "/m/03bzq7",
+    "name": "Kuusamo",
+    "country": "Finsko",
+    "gps_coordinates": {
+     "latitude": 65.9645876,
+     "longitude": 29.1886652
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wM2J6cTc"
+   },
+   {
+    "destination_id": "/m/092402",
+    "name": "Höfn",
+    "country": "Island",
+    "gps_coordinates": {
+     "latitude": 64.2551913,
+     "longitude": -15.2088449
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wOTI0MDI"
+   },
+   {
+    "destination_id": "/m/020l00",
+    "name": "Lampedusa",
+    "country": "Itálie",
+    "gps_coordinates": {
+     "latitude": 35.5086218,
+     "longitude": 12.59292
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMjBsMDA"
+   },
+   {
+    "destination_id": "/m/07_h1",
+    "name": "Volgograd",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 48.708048,
+     "longitude": 44.5133034
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wN19oMQ"
+   },
+   {
+    "destination_id": "/m/0jlsq",
+    "name": "Samara",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 53.203772,
+     "longitude": 50.1606382
+    },
+    "start_date": "2027-03-01",
+    "number_of_stops": 0,
+    "airline_code": "multi",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wamxzcQ"
+   },
+   {
+    "destination_id": "/m/02dw2t",
+    "name": "Krasnodar",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 45.036035,
+     "longitude": 38.9745706
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMmR3MnQ"
+   },
+   {
+    "destination_id": "/m/03drjd",
+    "name": "Egilsstaðir",
+    "country": "Island",
+    "gps_coordinates": {
+     "latitude": 65.2609232,
+     "longitude": -14.3994394
+    },
+    "start_date": "2027-03-01",
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoVEgoyMDI3LTAzLTAxagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wM2RyamQ"
+   },
+   {
+    "destination_id": "/m/04cklt",
+    "name": "Horta",
+    "country": "Portugalsko",
+    "gps_coordinates": {
+     "latitude": 38.5348447,
+     "longitude": -28.6299812
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wNGNrbHQ"
+   },
+   {
+    "destination_id": "/m/01vjg6",
+    "name": "Ufa",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 54.734791,
+     "longitude": 55.9578555
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMXZqZzY"
+   },
+   {
+    "destination_id": "/m/022j97",
+    "name": "Perm",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 58.0091683,
+     "longitude": 56.2269674
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ8qDQgDEgkvbS8wMjJqOTc"
+   },
+   {
+    "destination_id": "/m/0nk2k",
+    "name": "Iževsk",
+    "country": "Rusko",
+    "gps_coordinates": {
+     "latitude": 56.8618601,
+     "longitude": 53.2324285
+    },
+    "link": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoJagcIARIDQkNOQAFIAXABggELCP___________wGYAQGyAQ4qDAgDEggvbS8wbmsyaw"
+   }
+  ],
+  "search_metadata": {
+   "status": "Success",
+   "created_at": "2026-12-04 03:33:56 UTC",
+   "processed_at": "2026-12-04 03:33:56 UTC",
+   "total_time_taken": 9.53,
+   "google_travel_explore_url": "https://www.google.com/travel/explore?hl=cs&gl=cz&curr=CZK&tfs=CBwQAxoXagcIARIDQkNOcgwIBBIIL20vMDJqOXpAAUgBcAKCAQQIAhACmAEB"
+  }
+ }
+}

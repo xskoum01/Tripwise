@@ -96,6 +96,14 @@ const REGION_COST_DEFAULTS: Partial<Record<WorldRegion, Omit<DestinationCostProf
   oceania: { transferCostCzk: 900, nightlyAccommodationEstimateCzk: 2600, localPriceLevel: "high" },
 };
 
+/** Transfer and nightly accommodation estimate for one destination airport (region / generic defaults for unknown airports). */
+export function destinationCostProfile(code: string, country?: string): { transferCostCzk: number; nightlyAccommodationEstimateCzk: number; known: boolean } {
+  const profile = DESTINATION_COST_PROFILES[code];
+  const region = profile ? undefined : regionOfDestination(code, country);
+  const { transferCostCzk, nightlyAccommodationEstimateCzk } = profile ?? (region ? REGION_COST_DEFAULTS[region] : undefined) ?? DEFAULT_DESTINATION_PROFILE;
+  return { transferCostCzk, nightlyAccommodationEstimateCzk, known: profile !== undefined };
+}
+
 export function estimateTripTotalCost(option: ItineraryOption): TripCostEstimate {
   const notes: string[] = [];
 

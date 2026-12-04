@@ -215,3 +215,14 @@ export function GearIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** Several stops on one route (Eurotrip). */
+export function RouteIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="5.5" cy="18.5" r="2.5" />
+      <circle cx="18.5" cy="5.5" r="2.5" />
+      <path d="M8 18.5h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+    </svg>
+  );
+}
