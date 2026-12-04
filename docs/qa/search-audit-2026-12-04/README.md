@@ -24,7 +24,7 @@ layover when a trip without one costs ≤ 15 % / 500 Kč more (R3), known usable
 | Metric | Before | After |
 |---|---|---|
 | NL: correct / partial / incorrect | 27 / 14 / 6 (47 cases) | 53 / 0 / 0 (53 cases) |
-| NL: stated constraints applied or reported | 77.7 % | 100 % (5 reported as unsupported) |
+| NL: stated constraints applied or reported | 77.7 % | 100 % (7 fields reported as unsupported) |
 | NL: silently ignored / wrong fields | 21 / 12 | 0 / 0 |
 | Replay "Do Říma od 4. do 8. února" | 0 matches, 3 credits | 2 matches, 2 credits |
 | Replay "Řím 4.–8. února, max 1 přestup" | 0 matches, 3 credits | 2 matches, 2 credits |
