@@ -188,7 +188,8 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
     if (primaryResult.status !== "success" && primaryResult.results.length === 0 && request.purpose !== "discovery") {
       // Budget exhausted or API down: offer whatever the catalogue still has (even older offers).
       const now = new Date();
-      const relaxed = { ...request, skipCatalogue: true };
+      // ± RELAXED_NIGHTS so "Řím na 3 noci" can still offer the 4-night trip as a labelled relaxed result.
+      const relaxed = { ...request, skipCatalogue: true, ...relaxedLengthWindow(request) };
       const stored = activeOffers(await getCatalogueRepository().read(), now).filter((offer) => offerMatchesRequest({ ...offer, lastCheckedAt: now.toISOString() }, relaxed, now));
       if (stored.length > 0) {
         diag.notes.push(`Zobrazujeme i ${stored.length} uložených nabídek z katalogu.`);
@@ -418,9 +419,32 @@ function relaxedCandidate(trip: ItineraryOption, request: TravelSearchRequest) {
   if (!matchesDestinationMode(trip, request)) return false;
   if (request.minTemperatureC && (trip.expectedTemperatureC ?? 0) < request.minTemperatureC - 3) return false;
   if (!relaxedBudgetOk(trip, request)) return false;
-  if (request.minNights && trip.nights < Math.max(1, request.minNights - 1)) return false;
-  if (request.maxNights && trip.nights > request.maxNights + 1) return false;
+  const window = relaxedLengthWindow(request);
+  if (window.minNights !== undefined && trip.nights < window.minNights) return false;
+  if (window.maxNights !== undefined && trip.nights > window.maxNights) return false;
   return true;
+}
+
+/** Keeps the first (best-ranked) offer of each origin + destination + dates; later fare variants are dropped. */
+function firstPerTrip() {
+  const seen = new Set<string>();
+  return (trip: ItineraryOption) => {
+    const key = `${trip.origin}|${trip.destinationAirportCode}|${trip.dates.depart}|${trip.dates.return}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
+}
+
+/** Nights a relaxed result may differ from the requested length. */
+const RELAXED_NIGHTS = 1;
+
+/** The stay length a relaxed result may have (never below one night). */
+export function relaxedLengthWindow(request: Pick<TravelSearchRequest, "minNights" | "maxNights">): Pick<TravelSearchRequest, "minNights" | "maxNights"> {
+  return {
+    minNights: request.minNights ? Math.max(1, request.minNights - RELAXED_NIGHTS) : request.minNights,
+    maxNights: request.maxNights ? request.maxNights + RELAXED_NIGHTS : request.maxNights,
+  };
 }
 
 function buildRelaxationMessages(request: TravelSearchRequest, relaxedResults: ItineraryOption[]) {
@@ -797,6 +821,7 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
           }))
           .filter((trip) => (trip.relaxationReasons?.length ?? 0) > 0)
           .sort(byScore)
+          .filter(firstPerTrip())
           .slice(0, 5);
 
   // Off-topic results: match budget/dates/origin/length but NOT destination mode.

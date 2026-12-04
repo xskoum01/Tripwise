@@ -106,6 +106,22 @@ function limitResults(results: ItineraryOption[], maxTotal = 12, maxPerDest = 3)
   return limited;
 }
 
+/**
+ * Best trip of every destination city first (in rank order), then the remaining
+ * dates in rank order. Only reorders: the selection and the per-city cap stay.
+ */
+export function destinationsFirst(results: ItineraryOption[]): ItineraryOption[] {
+  const seen = new Set<string>();
+  const first: ItineraryOption[] = [];
+  const rest: ItineraryOption[] = [];
+  for (const trip of results) {
+    const city = `${trip.destination}|${trip.country ?? ""}`;
+    (seen.has(city) ? rest : first).push(trip);
+    seen.add(city);
+  }
+  return [...first, ...rest];
+}
+
 // ── Scoring-aware sort ────────────────────────────────────────────────────────
 
 /**
@@ -196,7 +212,9 @@ export function postProcessResults(
   const afterDominated = nonDominated.length;
 
   const sorted = sortResults(nonDominated, request);
-  const limited = limitResults(sorted, request.maxResults ?? 12);
+  const selected = limitResults(sorted, request.maxResults ?? 12);
+  // An open wish ("kamkoliv", "k moři") should open with different places, not Rome twice a day apart.
+  const limited = request.destinationCodes?.length ? selected : destinationsFirst(selected);
 
   return {
     results: limited,
