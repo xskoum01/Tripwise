@@ -383,7 +383,7 @@ describe("rule status", () => {
   });
 
   it("deleting a rule removes its events, unread count and badge falls back to active rules", () => {
-    let state = stateWith(flexible("opportunity", { targetPriceCzk: 1500 }), flexible("holiday", { holidayType: "sea" }));
+    let state = stateWith(flexible("opportunity", { targetPriceCzk: 1500 }), flexible("holiday", { holidayType: "sea", targetPriceCzk: 3000 }));
     state = runWatchCheck({ state, offers: [offer({ priceCzk: 900 })], now: NOW }).state;
     expect(badgeCount(state)).toEqual({ count: 2, kind: "unread" });
     const opportunity = state.rules.find((r) => r.kind === "opportunity") as WatchRule;
@@ -474,11 +474,12 @@ describe("rule from the effective search request", () => {
     const draft = draftFromSearchRequest(request);
     expect(draft.kind).toBe("holiday");
     expect(draft.criteria.origins).toEqual(["BRQ"]);
-    expect(draft.criteria.holidayType).toBe("sea");
+    expect(draft.criteria.travelTypes).toEqual(["sea"]);
     expect(draft.criteria.targetPriceCzk).toBe(3000);
     expect(draft.criteria.budgetKind).toBe("flight");
     expect([draft.criteria.minNights, draft.criteria.maxNights]).toEqual([5, 5]);
-    expect(draft.criteria.dates.mode).toBe("window");
+    // A whole calendar month of departures is the same as "V konkrétním měsíci".
+    expect(draft.criteria.dates).toEqual({ mode: "month", month: request.dateFrom!.slice(0, 7) });
     expect(draft.criteria.passengers).toBe(3);
   });
 
@@ -486,17 +487,20 @@ describe("rule from the effective search request", () => {
     const request = buildSearchRequest(input("do Barcelony v březnu do 2 500 Kč", { overrides: { directOnly: true, budgetType: "total" }, cleared: ["dates"] }));
     const draft = draftFromSearchRequest(request);
     expect(draft.kind).toBe("destination");
-    expect(draft.criteria.destination?.codes).toContain("BCN");
+    expect(draft.criteria.destinations?.[0].codes).toContain("BCN");
     expect(draft.criteria.dates).toEqual({ mode: "any" });
     expect(draft.criteria.directOnly).toBe(true);
-    expect(draft.criteria.budgetKind).toBe("total");
+    // "Celý výlet do 2 500 Kč" stays a whole-trip limit.
+    expect([draft.criteria.targetPriceCzk, draft.criteria.maxTripCzk]).toEqual([undefined, 2500]);
     expect(draft.criteria.origins).toEqual(["PRG"]);
   });
 
-  it("a world-region search watches offers outside Europe", () => {
+  it("a world-region search keeps its region (never wider)", () => {
     const request = buildSearchRequest(input("k moři v Asii v únoru"));
     expect(request.exploreScope).not.toBe("europe");
-    expect(draftFromSearchRequest({ ...request, exploreScope: "asia" }).criteria.scope).toBe("exotic");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "asia" }).criteria.scope).toBe("asia");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "caribbean" }).criteria.scope).toBe("caribbean");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "exotic" }).criteria.scope).toBe("long-haul");
     expect(draftFromSearchRequest({ ...request, exploreScope: "europe" }).criteria.scope).toBe("europe");
   });
 
@@ -504,7 +508,7 @@ describe("rule from the effective search request", () => {
     const request = buildSearchRequest(input("kamkoli", { cleared: ["budget"] }));
     const draft = draftFromSearchRequest(request, { totalMaxCzk: 12000 });
     expect(draft.kind).toBe("opportunity");
-    expect([draft.criteria.targetPriceCzk, draft.criteria.budgetKind]).toEqual([12000, "total"]);
+    expect([draft.criteria.targetPriceCzk, draft.criteria.maxTripCzk]).toEqual([undefined, 12000]);
   });
 
   it("a rule created from a search matches offers the search would accept", () => {
@@ -521,7 +525,7 @@ describe("saved search → rule", () => {
   it("parses the wish with preferences as defaults and keeps the saved search title", () => {
     const draft = draftFromSavedSearch({ id: "s1", wish: "k moři v lednu do 4 000 Kč", title: "Leden · moře" }, { ...DEFAULT_PREFERENCES, defaultOrigins: ["OSR"], preferDirect: true });
     expect(draft).toMatchObject({ kind: "holiday", title: "Leden · moře", source: { type: "saved-search", ref: "s1" } });
-    expect(draft.criteria).toMatchObject({ origins: ["OSR"], holidayType: "sea", targetPriceCzk: 4000, directOnly: true });
+    expect(draft.criteria).toMatchObject({ origins: ["OSR"], travelTypes: ["sea"], targetPriceCzk: 4000, directOnly: true });
   });
 });
 

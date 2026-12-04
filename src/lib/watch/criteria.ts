@@ -1,7 +1,10 @@
+import { toCzechCountry } from "@/lib/destinations/countries";
 import { isExpired } from "@/lib/discovery/catalogue";
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import type { BudgetKind, WatchCriteria } from "./model";
-import { scopeOfOffer } from "./scope";
+import { addMonths } from "@/lib/eurotrip/dates";
+import { spansWeekend } from "@/lib/search/durationPolicy";
+import { destinationsOf, todayOf, travelTypesOf, type BudgetKind, type TravelType, type WatchCriteria, type WatchDestination } from "./model";
+import { placeOfOffer, scopeIncludes } from "./scope";
 
 /**
  * Criterion checks of watch rules. Each check answers "ok", "fail" or
@@ -11,7 +14,8 @@ import { scopeOfOffer } from "./scope";
  */
 
 export type CheckOutcome = { outcome: "ok" } | { outcome: "fail"; reason: string } | { outcome: "unknown"; reason: string };
-export type CriterionCheck = (offer: CatalogueOffer, criteria: WatchCriteria) => CheckOutcome;
+/** `now` decides rolling windows ("next 3 months" is recomputed at each evaluation). */
+export type CriterionCheck = (offer: CatalogueOffer, criteria: WatchCriteria, now: Date) => CheckOutcome;
 
 export type Verdict = { result: "match" } | { result: "fail"; reasons: string[] } | { result: "uncertain"; reasons: string[] };
 
@@ -31,7 +35,9 @@ export function isWatchableOffer(offer: CatalogueOffer, now: Date): boolean {
   if (source.availabilityStatus === "mock") return false;
   if (source.sourceConfidence === "demo" || source.sourceConfidence === "search-only" || source.sourceConfidence === "official-test") return false;
   if (!Number.isFinite(offer.priceCzk) || offer.priceCzk <= 0) return false;
-  return Boolean(offer.departDate && offer.returnDate && offer.departDate <= offer.returnDate);
+  // A departure in the past is never an opportunity, whatever the offer's expiry says.
+  if (!offer.departDate || offer.departDate < todayOf(now)) return false;
+  return Boolean(offer.returnDate && offer.departDate <= offer.returnDate);
 }
 
 /** Per-person price compared with the target: flight fare or estimated whole trip. */
@@ -53,34 +59,49 @@ const normalize = (value: string | undefined) => (value ?? "").normalize("NFD").
 
 export const checkOrigin: CriterionCheck = (offer, c) => (c.origins.length === 0 || c.origins.includes(offer.origin) ? OK : fail("jiné letiště odletu"));
 
+/**
+ * The trip must come back to an airport the traveller can use: one of the
+ * rule's return airports, or — none given — one of its departure airports.
+ * Catalogue offers are round trips; the last inbound segment confirms where
+ * they land when the inbound leg is known.
+ */
 export const checkReturnAirport: CriterionCheck = (offer, c) => {
-  if (!c.returnAirports || c.returnAirports.length === 0) return OK;
-  // Catalogue offers are round trips back to the departure airport; the last inbound segment confirms it when known.
+  const allowed = c.returnAirports && c.returnAirports.length > 0 ? c.returnAirports : c.origins.length > 0 ? [...c.origins, offer.origin] : undefined;
+  if (!allowed) return OK;
   const inbound = offer.flight.inbound;
   const arrival = inbound.length > 0 ? inbound[inbound.length - 1].destination : offer.origin;
-  return c.returnAirports.includes(arrival) ? OK : fail("jiné letiště příletu");
+  return allowed.includes(arrival) ? OK : fail("jiné letiště příletu");
 };
 
-export const checkDestination: CriterionCheck = (offer, c) => {
-  const d = c.destination;
-  if (!d) return OK;
+/** One destination of a rule: free text (city, country or code), airport codes / city, or a whole country. */
+export function matchesDestination(offer: Pick<CatalogueOffer, "city" | "country" | "destinationCode">, d: WatchDestination): boolean {
+  const country = normalize(toCzechCountry(offer.country));
   if (d.place) {
     const place = normalize(d.place);
-    return place === normalize(offer.city) || place === normalize(offer.country) || place === normalize(offer.destinationCode) ? OK : fail("jiná destinace");
+    return place === normalize(offer.city) || place === normalize(offer.country) || place === country || place === normalize(offer.destinationCode);
   }
   if ((d.codes && d.codes.length > 0) || d.city) {
     const byCode = d.codes?.includes(offer.destinationCode) ?? false;
-    const byCity = d.city !== undefined && normalize(d.city) === normalize(offer.city) && (!d.country || normalize(d.country) === normalize(offer.country));
-    return byCode || byCity ? OK : fail("jiná destinace");
+    const byCity = d.city !== undefined && normalize(d.city) === normalize(offer.city) && (!d.country || normalize(toCzechCountry(d.country)) === country);
+    return byCode || byCity;
   }
-  if (d.country) return normalize(d.country) === normalize(offer.country) ? OK : fail("jiná země");
-  return OK;
+  if (d.country) return normalize(toCzechCountry(d.country)) === country;
+  // A destination without any usable value never matches (it would otherwise mean "anywhere").
+  return false;
+}
+
+export const checkDestination: CriterionCheck = (offer, c) => {
+  const destinations = destinationsOf(c);
+  if (destinations.length === 0) return OK;
+  return destinations.some((d) => matchesDestination(offer, d)) ? OK : fail("jiná destinace");
 };
 
 const WARM_C = 18;
+/** "Víkendy" = a short stay (1–3 nights) that includes a Friday or Saturday night (same rule as the search). */
+export const WEEKEND_MAX_NIGHTS = 3;
 
-export const checkHolidayType: CriterionCheck = (offer, c) => {
-  switch (c.holidayType) {
+function checkType(offer: CatalogueOffer, type: TravelType): CheckOutcome {
+  switch (type) {
     case "sea":
       return offer.categories.includes("sea") ? OK : fail("není u moře");
     case "city":
@@ -90,29 +111,58 @@ export const checkHolidayType: CriterionCheck = (offer, c) => {
       if (temp === undefined) return unknown("neznámé počasí");
       return temp >= WARM_C ? OK : fail("není teplo");
     }
-    default:
-      return OK;
+    case "weekend":
+      return offer.nights >= 1 && offer.nights <= WEEKEND_MAX_NIGHTS && spansWeekend(offer.departDate, offer.returnDate) ? OK : fail("není víkend");
   }
+}
+
+/** Travel types are alternatives (OR): one satisfied type is enough; unknown only when none is satisfied. */
+export const checkTravelTypes: CriterionCheck = (offer, c) => {
+  const types = travelTypesOf(c);
+  if (types.length === 0) return OK;
+  const outcomes = types.map((type) => checkType(offer, type));
+  if (outcomes.some((o) => o.outcome === "ok")) return OK;
+  const unknownOne = outcomes.find((o) => o.outcome === "unknown");
+  if (unknownOne) return unknownOne;
+  return fail(outcomes.map((o) => (o.outcome === "fail" ? o.reason : "")).filter(Boolean).join(" ani "));
 };
+
+/** A search-derived "weekend" condition (AND): the stay includes a Friday or Saturday night. */
+export const checkWeekendOnly: CriterionCheck = (offer, c) => (!c.weekendOnly || spansWeekend(offer.departDate, offer.returnDate) ? OK : fail("není přes víkend"));
+
+/** Kept for callers of the previous name. */
+export const checkHolidayType = checkTravelTypes;
 
 export const checkScope: CriterionCheck = (offer, c) => {
-  if (c.scope === "world") return OK;
-  const scope = scopeOfOffer(offer);
-  if (!scope) return unknown("neznámá oblast");
-  return scope === c.scope ? OK : fail(c.scope === "europe" ? "mimo Evropu" : "v Evropě");
+  const included = scopeIncludes(c.scope, placeOfOffer(offer));
+  if (included === undefined) return unknown("neznámá oblast");
+  return included ? OK : fail("mimo zvolenou oblast");
 };
 
-export const checkDates: CriterionCheck = (offer, c) => {
+export const checkDates: CriterionCheck = (offer, c, now) => {
   const d = c.dates;
   switch (d.mode) {
+    case "any":
+      return OK;
     case "exact":
       return offer.departDate === d.departDate && offer.returnDate === d.returnDate ? OK : fail("jiný termín");
     case "window":
       return offer.departDate >= d.from && offer.departDate <= d.to ? OK : fail("mimo termín");
+    case "range":
+      // The whole trip: earliest departure … latest return.
+      return offer.departDate >= d.from && offer.returnDate <= d.to ? OK : fail("mimo termín");
+    case "rolling": {
+      // Corrupt stored values never widen the rule.
+      if (!Number.isInteger(d.months) || d.months < 1) return unknown("neznámý termín");
+      const today = todayOf(now);
+      return offer.departDate >= today && offer.returnDate <= addMonths(today, d.months) ? OK : fail("mimo termín");
+    }
     case "month":
-      return offer.departDate.startsWith(d.month) ? OK : fail("jiný měsíc");
+      if (typeof d.month !== "string" || !/^\d{4}-\d{2}$/.test(d.month)) return unknown("neznámý termín");
+      return offer.departDate.startsWith(`${d.month}-`) ? OK : fail("jiný měsíc");
     default:
-      return OK;
+      // Unknown stored mode: never treated as "any date".
+      return unknown("neznámý termín");
   }
 };
 
@@ -140,14 +190,35 @@ export const checkPriceCeiling: CriterionCheck = (offer, c) => {
   if (c.targetPriceCzk === undefined) return OK;
   const price = comparablePrice(offer, c.budgetKind);
   if (price === undefined) return unknown("neznámý odhad ceny celého výletu");
-  return price <= c.targetPriceCzk ? OK : fail("nad cílovou cenou");
+  return price <= c.targetPriceCzk ? OK : fail(c.budgetKind === "total" ? "celý výlet nad limitem" : "letenka nad limitem");
+};
+
+export const checkTripBudget: CriterionCheck = (offer, c) => {
+  if (c.maxTripCzk === undefined) return OK;
+  const total = comparablePrice(offer, "total");
+  if (total === undefined) return unknown("neznámý odhad ceny celého výletu");
+  return total <= c.maxTripCzk ? OK : fail("celý výlet nad limitem");
 };
 
 /** Criteria every flexible rule applies (destination / holiday / opportunity). */
-export const FLEXIBLE_CHECKS: CriterionCheck[] = [checkOrigin, checkReturnAirport, checkDestination, checkHolidayType, checkScope, checkDates, checkNights, checkDirect, checkTemperature, checkPriceCeiling];
+export const FLEXIBLE_CHECKS: CriterionCheck[] = [
+  checkOrigin,
+  checkReturnAirport,
+  checkDestination,
+  checkTravelTypes,
+  checkWeekendOnly,
+  checkScope,
+  checkDates,
+  checkNights,
+  checkDirect,
+  checkTemperature,
+  checkPriceCeiling,
+  checkTripBudget,
+];
 
-export function evaluate(offer: CatalogueOffer, criteria: WatchCriteria, checks: CriterionCheck[] = FLEXIBLE_CHECKS): Verdict {
-  const outcomes = checks.map((check) => check(offer, criteria));
+/** Independent criteria are combined with AND; values inside one criterion (airports, destinations, types) with OR. */
+export function evaluate(offer: CatalogueOffer, criteria: WatchCriteria, now: Date = new Date(), checks: CriterionCheck[] = FLEXIBLE_CHECKS): Verdict {
+  const outcomes = checks.map((check) => check(offer, criteria, now));
   const failed = outcomes.flatMap((o) => (o.outcome === "fail" ? [o.reason] : []));
   if (failed.length > 0) return { result: "fail", reasons: failed };
   const unknowns = outcomes.flatMap((o) => (o.outcome === "unknown" ? [o.reason] : []));

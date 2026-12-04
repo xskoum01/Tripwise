@@ -1,14 +1,15 @@
-import { formatCzk, formatShortRange, monthLabel, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
-import type { HolidayType, WatchCriteria, WatchEvent, WatchKind, WatchRule, WatchStatus } from "./model";
+import { formatCzk, formatDateCz, formatRelative, formatShortRange, monthLabel, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
+import { destinationsOf, travelTypesOf, type HolidayType, type TravelType, type WatchCriteria, type WatchEvent, type WatchKind, type WatchRule, type WatchStatus } from "./model";
 import { SCOPE_LABEL } from "./scope";
 
 /** Czech, human-readable descriptions of rules and alerts. Pure. */
 
+/** Destination / holiday / opportunity rules come from the same form — one label for them. */
 export const KIND_LABEL: Record<WatchKind, string> = {
   "exact-flight": "Konkrétní let",
-  destination: "Destinace",
-  holiday: "Dovolená",
-  opportunity: "Příležitosti",
+  destination: "Cestovní příležitost",
+  holiday: "Cestovní příležitost",
+  opportunity: "Cestovní příležitost",
   eurotrip: "Eurotrip",
 };
 
@@ -23,14 +24,35 @@ export const KIND_HINT: Record<WatchKind, string> = {
 export const STATUS_LABEL: Record<WatchStatus, string> = { active: "Aktivní", paused: "Pozastavený", ended: "Ukončený" };
 
 export const HOLIDAY_LABEL: Record<HolidayType, string> = { any: "Jakákoli", sea: "K moři", city: "Město", warm: "Za teplem" };
+export const TRAVEL_TYPE_LABEL: Record<TravelType, string> = { sea: "K moři", city: "Města", warm: "Za teplem", weekend: "Víkendy" };
 
 export const EVENT_LABEL: Record<WatchEvent["kind"], string> = {
-  "new-match": "Nová shoda",
+  "new-match": "Nová nabídka v limitu",
   "target-reached": "Cílová cena dosažena",
-  "price-drop": "Zlevnění",
+  "price-drop": "Zlevnění stejného letu",
+  "new-low": "Nejnižší cena destinace",
   "better-dates": "Levnější termín",
   "better-connection": "Lepší spojení",
 };
+
+/** Why the alert was raised — one short Czech sentence. */
+export function eventReason(event: WatchEvent): string {
+  const prev = event.previousPriceCzk !== undefined ? formatCzk(event.previousPriceCzk) : undefined;
+  switch (event.kind) {
+    case "new-match":
+      return "Nová nabídka, která splňuje všechny podmínky včetně cenového limitu.";
+    case "target-reached":
+      return "Cena je na tvé cílové ceně nebo pod ní.";
+    case "price-drop":
+      return prev ? `Stejný let (stejné spoje a termín) zlevnil z ${prev}.` : "Stejný let zlevnil.";
+    case "new-low":
+      return `Nejnižší cena této destinace z ${event.evidence?.observations ?? "více"} dřívějších pozorování${prev ? ` (dosud nejníž ${prev})` : ""}.`;
+    case "better-dates":
+      return prev ? `Stejná destinace v jiném termínu, výrazně levněji než hlídaný let (${prev}).` : "Výrazně levnější termín stejné destinace.";
+    case "better-connection":
+      return prev ? `Méně přestupů nebo kratší cesta ve stejném termínu za podobnou cenu (dosud ${prev}).` : "Méně přestupů nebo kratší cesta za podobnou cenu.";
+  }
+}
 
 function datesText(c: WatchCriteria): string | undefined {
   const d = c.dates;
@@ -39,8 +61,14 @@ function datesText(c: WatchCriteria): string | undefined {
       return formatShortRange(d.departDate, d.returnDate);
     case "window":
       return d.label ? `${d.label} (${formatShortRange(d.from, d.to)})` : `odlet ${formatShortRange(d.from, d.to)}`;
+    case "range":
+      return `celá cesta ${formatDateCz(d.from)} – ${formatDateCz(d.to)}`;
+    case "rolling":
+      return `příští ${d.months} měsíce`;
     case "month":
       return monthLabel(d.month);
+    case "any":
+      return "dlouhodobě";
     default:
       return undefined;
   }
@@ -59,8 +87,11 @@ export function criteriaParts(rule: WatchRule): string[] {
   const parts: string[] = [];
   if (c.origins.length > 0) parts.push(`odlet ${c.origins.map(originName).join(", ")}`);
   if (c.returnAirports && c.returnAirports.length > 0) parts.push(`návrat do ${c.returnAirports.map(originGenitive).join(", ")}`);
-  if (c.destination) parts.push(c.destination.label);
-  if (c.holidayType !== "any") parts.push(HOLIDAY_LABEL[c.holidayType]);
+  const destinations = destinationsOf(c);
+  if (destinations.length > 0) parts.push(destinations.map((d) => d.label).join(" / "));
+  const types = travelTypesOf(c);
+  if (types.length > 0) parts.push(types.map((t) => TRAVEL_TYPE_LABEL[t]).join(" / "));
+  if (c.weekendOnly) parts.push("přes víkend");
   if (c.scope !== "world") parts.push(SCOPE_LABEL[c.scope]);
   const dates = datesText(c);
   if (dates) parts.push(dates);
@@ -70,6 +101,7 @@ export function criteriaParts(rule: WatchRule): string[] {
     const what = c.budgetKind === "total" ? "celý výlet" : "letenka";
     parts.push(rule.kind === "exact-flight" || rule.kind === "eurotrip" ? `cíl ${formatCzk(c.targetPriceCzk)} / os.` : `${what} do ${formatCzk(c.targetPriceCzk)} / os.`);
   }
+  if (c.maxTripCzk !== undefined) parts.push(`celý výlet do ${formatCzk(c.maxTripCzk)} / os.`);
   if (c.directOnly) parts.push("jen přímé lety");
   if (c.minTemperatureC !== undefined) parts.push(`od ${c.minTemperatureC} °C`);
   if (c.passengers > 1) parts.push(`${c.passengers} cestující`);
@@ -83,6 +115,8 @@ export function eventText(event: WatchEvent): string {
   switch (event.kind) {
     case "new-match":
       return `${where} za ${price} / os.`;
+    case "new-low":
+      return `${where} za ${price} / os.${event.previousPriceCzk !== undefined ? ` (dosud nejníž ${formatCzk(event.previousPriceCzk)})` : ""}`;
     case "target-reached":
       return `${where}: ${price} / os. — pod tvou cílovou cenou`;
     case "price-drop":
@@ -92,4 +126,17 @@ export function eventText(event: WatchEvent): string {
     case "better-connection":
       return `${where}: méně přestupů nebo kratší cesta za ${price} / os.`;
   }
+}
+
+/**
+ * How fresh a catalogue price is. Catalogue prices are indicative: the date
+ * says when a scan or a search last actually saw it — never a fresh check
+ * with the airline.
+ */
+export function priceFreshnessText(lastCheckedAt: string | undefined, now: Date): string {
+  if (!lastCheckedAt) return "Cena z katalogu (orientační), čas zjištění neznámý";
+  const hours = (now.getTime() - new Date(lastCheckedAt).getTime()) / 3_600_000;
+  const when = formatRelative(lastCheckedAt, now);
+  if (hours < 12) return `Cena zjištěna ${when} · orientační, z katalogu`;
+  return `Starší cena, zjištěna ${when} · orientační, z katalogu`;
 }

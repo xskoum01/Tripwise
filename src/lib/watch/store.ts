@@ -9,12 +9,15 @@ import { runWatchCheck, type EurotripSnapshot } from "./matching";
 import { migrateFavouriteWatches } from "./migration";
 import { EMPTY_WATCH_STATE, migrateWatchState, type WatchRule, type WatchRuleDraft, type WatchState, type WatchStatus } from "./model";
 import type { WatchRepository } from "./repository";
-import { addRule, badgeCount, editRule, equivalentRule, exactRuleFor, markEventsRead, removeRule, setRuleStatus } from "./state";
+import { addRule, badgeCount, editRule, equivalentRule, exactRuleFor, markEventsRead, removeRule, setRuleStatus, type RuleEdit } from "./state";
 
 /**
  * Browser storage of watch rules, alerts and price histories
  * (localStorage key `tripwise_watch`, version 1). Lives only in this browser:
  * checks run while Tripwise is open — there is no background monitoring.
+ * Extension points (not implemented): a server-side `WatchRepository`, a
+ * scheduled job running `runWatchCheck` over the stored catalogue, e-mail
+ * delivery of `newEvents`, and feeding Eurotrip snapshots (`eurotrips`).
  */
 export const WATCH_STORAGE_KEY = "tripwise_watch";
 
@@ -59,7 +62,7 @@ export function useWatch() {
       });
       return created as WatchRule;
     }, [repo]),
-    edit: useCallback((id: string, draft: Pick<WatchRuleDraft, "title" | "criteria">) => repo.update((s) => editRule(s, id, draft, new Date())), [repo]),
+    edit: useCallback((id: string, draft: RuleEdit) => repo.update((s) => editRule(s, id, draft, new Date())), [repo]),
     setStatus: useCallback((id: string, status: WatchStatus) => repo.update((s) => setRuleStatus(s, id, status, new Date())), [repo]),
     remove: useCallback((id: string) => repo.update((s) => removeRule(s, id)), [repo]),
     markRead: useCallback((keys: string[] | "all") => repo.update((s) => markEventsRead(s, keys, new Date())), [repo]),

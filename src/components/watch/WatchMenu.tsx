@@ -9,13 +9,13 @@ import { destinationDraft, exactFlightDraft, similarHolidayDraft } from "@/lib/w
 import type { WatchRuleDraft } from "@/lib/watch/model";
 import { useWatch } from "@/lib/watch/store";
 import { BellIcon } from "@/components/ui/icons";
-import { RuleEditor } from "./RuleEditor";
-import { WatchSheet } from "./WatchSheet";
+import { WatchDialog, type WatchDialogState } from "./WatchDialog";
 
 /**
  * Trip detail hero bell: a small menu with three ways to watch the trip —
- * this exact flight, the destination in other dates, or similar holidays.
- * Each opens a prefilled, editable rule before anything is saved.
+ * this exact flight (its own compact form), or the destination in other
+ * dates / similar trips (the one travel-opportunity form, prefilled).
+ * Nothing is saved before the user confirms the form.
  */
 export function WatchMenu({ offer }: { offer: CatalogueOffer }) {
   const { preferences } = usePreferences();
@@ -23,7 +23,7 @@ export function WatchMenu({ offer }: { offer: CatalogueOffer }) {
   const existing = watch.exactRuleFor(offer.id);
   const watching = existing?.status === "active";
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<WatchRuleDraft | null>(null);
+  const [dialog, setDialog] = useState<WatchDialogState>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -50,7 +50,7 @@ export function WatchMenu({ offer }: { offer: CatalogueOffer }) {
   function choose(next: WatchRuleDraft) {
     setOpen(false);
     setSaved(null);
-    setDraft(next);
+    setDialog({ mode: "create", draft: next });
   }
 
   const itemCls = "flex w-full flex-col items-start gap-0.5 rounded-xl border-0 bg-transparent px-3 py-2.5 text-left text-[15px] font-semibold text-ink hover:bg-paper focus-visible:bg-paper";
@@ -87,17 +87,17 @@ export function WatchMenu({ offer }: { offer: CatalogueOffer }) {
             </div>
           ) : (
             <button type="button" role="menuitem" onClick={() => choose(exactFlightDraft(offer, preferences))} className={itemCls}>
-              Hlídat tento let
-              <span className="text-[13px] font-normal text-muted">Zlevnění, levnější termín nebo lepší spojení</span>
+              Tento konkrétní let
+              <span className="text-[13px] font-normal text-muted">Stejné spoje a termín: zlevnění, cílová cena, levnější termín, lepší spojení</span>
             </button>
           )}
           <button type="button" role="menuitem" onClick={() => choose(destinationDraft(offer, preferences))} className={itemCls}>
-            Hlídat tuto destinaci i v jiných termínech
-            <span className="text-[13px] font-normal text-muted">{offer.city} za podobnou cenu kdykoli</span>
+            Tuto destinaci i v jiných termínech
+            <span className="text-[13px] font-normal text-muted">{offer.city} za podobnou cenu kdykoli — upravíš ve formuláři</span>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(similarHolidayDraft(offer, preferences))} className={itemCls}>
-            Hlídat podobné dovolené
-            <span className="text-[13px] font-normal text-muted">Stejný typ výletu ve stejném měsíci</span>
+            Podobné výlety
+            <span className="text-[13px] font-normal text-muted">Stejný typ výletu ve stejném měsíci a oblasti — upravíš ve formuláři</span>
           </button>
           <Link href={ROUTES.watchlist} role="menuitem" className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-forest no-underline hover:bg-paper">
             Otevřít Hlídač letenek
@@ -109,22 +109,17 @@ export function WatchMenu({ offer }: { offer: CatalogueOffer }) {
           {saved}
         </span>
       )}
-      <WatchSheet open={draft !== null} title="Nový hlídač" onClose={() => setDraft(null)}>
-        {draft && (
-          <RuleEditor
-            key={`${draft.kind}-${draft.title}`}
-            mode="create"
-            initial={draft}
-            onCancel={() => setDraft(null)}
-            onSave={(next) => {
-              watch.add(next);
-              setDraft(null);
-              setSaved("Hlídač uložen");
-              setTimeout(() => setSaved(null), 2400);
-            }}
-          />
-        )}
-      </WatchSheet>
+      <WatchDialog
+        state={dialog}
+        onClose={() => setDialog(null)}
+        onSave={(next) => {
+          const duplicate = watch.equivalentRule(next);
+          watch.add(next);
+          setDialog(null);
+          setSaved(duplicate ? "Tento hlídač už máš" : "Hlídač uložen");
+          setTimeout(() => setSaved(null), 2400);
+        }}
+      />
     </div>
   );
 }
