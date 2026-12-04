@@ -210,10 +210,13 @@ const EVENT_PRIORITY: Record<WatchEventKind, number> = { "target-reached": 0, "p
  *   before, at a comparable price (≤ +5 %).
  * Unchanged offers and mere reloads (same lastCheckedAt) raise nothing.
  */
-function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "flexible" }>, seen: Set<string>, prior: Record<string, OfferObservation>, nowIso: string): RuleOutcome {
+function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "flexible" }>, seen: Set<string>, stored: Record<string, OfferObservation>, nowIso: string): RuleOutcome {
   const threshold = rule.criteria.priceDrop;
   const withLimit = hasPriceLimit(rule);
+  const basis = rule.criteria.budgetKind ?? "flight";
   const price = (offer: CatalogueOffer) => comparablePrice(offer, rule.criteria.budgetKind) as number;
+  // Like-for-like only: observations of another price basis (an edited rule) are dropped, never compared.
+  const prior = Object.fromEntries(Object.entries(stored).filter(([, o]) => (o.basis ?? "flight") === basis));
   const observations: Record<string, OfferObservation> = { ...prior };
   const priorList = Object.values(prior);
   const candidates: Draft[] = [];
@@ -226,7 +229,8 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
     const previous = prior[offer.id];
     if (previous) {
       const newEvidence = offer.lastCheckedAt > previous.checkedAt;
-      const sameItinerary = !previous.signature || !signature || previous.signature === signature;
+      // Both unknown = the same catalogue offer id is all we have; one unknown = cannot be compared.
+      const sameItinerary = previous.signature === signature;
       let ref = sameItinerary ? previous.refPriceCzk : p;
       if (newEvidence && sameItinerary && isMeaningfulDrop(ref, p, threshold)) {
         candidates.push(offerEvent(rule, "price-drop", offer, p, bucket(p), ref));
@@ -242,6 +246,7 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
         signature: signature ?? previous.signature,
         stops: stops ?? previous.stops,
         durationMinutes: durationMinutes ?? previous.durationMinutes,
+        basis,
       };
       continue;
     }
@@ -277,6 +282,7 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
       signature,
       stops,
       durationMinutes,
+      basis,
     };
   }
 
@@ -293,8 +299,10 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
   // New offers within the limit that were not alerted now stay quiet later too (visible on the rule card).
   const quietKeys = freshMatches.filter((offer) => !alertedOffers.has(offer.id)).map((offer) => eventKey(rule.id, offer.id, "new-match"));
 
+  // Over the cap: keep what this check saw, cheapest first (all of it shares lastAt), so a new
+  // cheap offer is never the one dropped; expensive ones fall off and cannot raise a new low.
   const kept = Object.entries(observations)
-    .sort(([, a], [, b]) => b.lastAt.localeCompare(a.lastAt))
+    .sort(([, a], [, b]) => b.lastAt.localeCompare(a.lastAt) || a.priceCzk - b.priceCzk)
     .slice(0, WATCH_LIMITS.observationsPerRule);
   const best = match.best;
   return {

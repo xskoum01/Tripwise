@@ -373,7 +373,7 @@ export function autoName(c: WatchCriteria): string {
     if (type === "weekend") return capitalize(join(c.scope === "europe" ? "Levné eurovíkendy" : "Víkendové výlety", period, price));
   }
   if (types.length > 1) return capitalize(join(types.map((t) => TYPE_WORD[t]).join(" nebo "), period, price));
-  if (c.scope === "exotic") return join("Exotika", period, price);
+  if (c.scope === "exotic" || c.scope === "long-haul") return join("Exotika", period, price);
   if (c.scope !== "world") return join(SCOPE_LABEL[c.scope], period, price);
   if (c.origins.length === 1) return join(`Levné lety z ${originGenitive(c.origins[0])}`, period, price);
   if (period) return join("Výhodné letenky", period, price);

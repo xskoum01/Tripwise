@@ -500,7 +500,7 @@ describe("rule from the effective search request", () => {
     expect(request.exploreScope).not.toBe("europe");
     expect(draftFromSearchRequest({ ...request, exploreScope: "asia" }).criteria.scope).toBe("asia");
     expect(draftFromSearchRequest({ ...request, exploreScope: "caribbean" }).criteria.scope).toBe("caribbean");
-    expect(draftFromSearchRequest({ ...request, exploreScope: "exotic" }).criteria.scope).toBe("exotic");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "exotic" }).criteria.scope).toBe("long-haul");
     expect(draftFromSearchRequest({ ...request, exploreScope: "europe" }).criteria.scope).toBe("europe");
   });
 

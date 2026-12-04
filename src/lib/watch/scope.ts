@@ -54,6 +54,8 @@ export function scopeIncludes(scope: GeoScope, place: Place): boolean | undefine
       return region === "europe";
     case "exotic":
       return region !== "europe";
+    case "long-haul":
+      return REGION_SCOPES.exotic.regions.includes(region);
     case "asia":
     case "africa":
     case "north-america":
@@ -130,6 +132,7 @@ export const SCOPE_LABEL: Record<GeoScope, string> = {
   "indian-ocean": REGION_SCOPES["indian-ocean"].label,
   "middle-east": REGION_SCOPES["middle-east"].label,
   caribbean: REGION_SCOPES.caribbean.label,
+  "long-haul": "Exotika (dálkové lety)",
 };
 
 /** Phrase for the summary sentence ("Hlídáme letenky … do Asie"). */
@@ -146,19 +149,26 @@ export const SCOPE_PHRASE: Record<GeoScope, string> = {
   "indian-ocean": "k Indickému oceánu",
   "middle-east": "na Blízký východ",
   caribbean: "do Karibiku",
+  "long-haul": "do exotiky (dálkové lety)",
 };
 
 /** Options of the "Oblast" select; search-only regions are added when a rule already uses one. */
 export const SCOPE_OPTIONS: GeoScope[] = ["world", "europe", "exotic", "asia", "africa", "north-america", "south-america", "oceania"];
 
-/** Maps the explore scope of an intelligent search to a watch scope (same meaning, never wider). */
+/**
+ * Maps the explore scope of an intelligent search to a watch scope — never
+ * wider than the search: "Exotika" → "long-haul" (same regions); continents
+ * may be narrower (see `GeoScope`); an unknown scope → "exotic" (the search
+ * itself would not restrict it at all).
+ */
 export function scopeFromExplore(scope: string | undefined): GeoScope {
   switch (scope) {
     case undefined:
     case "world":
       return "world";
-    case "europe":
     case "exotic":
+      return "long-haul";
+    case "europe":
     case "asia":
     case "africa":
     case "north-america":

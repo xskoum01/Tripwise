@@ -152,11 +152,14 @@ export const checkDates: CriterionCheck = (offer, c, now) => {
       // The whole trip: earliest departure … latest return.
       return offer.departDate >= d.from && offer.returnDate <= d.to ? OK : fail("mimo termín");
     case "rolling": {
+      // Corrupt stored values never widen the rule.
+      if (!Number.isInteger(d.months) || d.months < 1) return unknown("neznámý termín");
       const today = todayOf(now);
       return offer.departDate >= today && offer.returnDate <= addMonths(today, d.months) ? OK : fail("mimo termín");
     }
     case "month":
-      return offer.departDate.startsWith(d.month) ? OK : fail("jiný měsíc");
+      if (typeof d.month !== "string" || !/^\d{4}-\d{2}$/.test(d.month)) return unknown("neznámý termín");
+      return offer.departDate.startsWith(`${d.month}-`) ? OK : fail("jiný měsíc");
     default:
       // Unknown stored mode: never treated as "any date".
       return unknown("neznámý termín");

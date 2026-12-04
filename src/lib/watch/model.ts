@@ -27,8 +27,12 @@ export type HolidayType = "any" | "sea" | "city" | "warm";
 export type TravelType = "sea" | "city" | "warm" | "weekend";
 /**
  * Where the destination lies. "world" = no restriction; "exotic" = outside
- * Europe; continents; and the narrower world regions an intelligent search can
- * produce (kept exactly when a rule is created from such a search).
+ * Europe; continents; and world regions an intelligent search can produce.
+ * "long-haul" is the search's "Exotika" (long-haul regions only — without
+ * North Africa and the Middle East), so a rule from such a search is never
+ * wider than the search. Rules from an "Asie" / "Afrika" search use the
+ * continent, which can be narrower than the search (the search counts every
+ * Indian Ocean island to both).
  */
 export type GeoScope =
   | "world"
@@ -42,7 +46,8 @@ export type GeoScope =
   | "southeast-asia"
   | "indian-ocean"
   | "middle-east"
-  | "caribbean";
+  | "caribbean"
+  | "long-haul";
 /** What the target price is compared with: the flight fare or the estimated whole trip (both per person). */
 export type BudgetKind = "flight" | "total";
 
@@ -219,6 +224,8 @@ export type OfferObservation = {
   signature?: string;
   stops?: number;
   durationMinutes?: number;
+  /** What the prices are (flight fare or whole-trip estimate); missing = flight. Other bases are never compared. */
+  basis?: BudgetKind;
 };
 export type WatchState = {
   version: 1;

@@ -173,7 +173,11 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   limit; "nejnižší cena destinace" only with ≥ 3 earlier like-for-like observations (same origin +
   destination); better connection (fewer stops, ≤ 5 % dearer); better dates for exact flights. Stable event
   keys, one event per destination and check, max 5 per check. Per-watch observations
-  (`ruleObservations`, ≤ 150 per watch) are the like-for-like history.
+  (`ruleObservations`, ≤ 150 per watch, cheapest kept when over the cap) are the like-for-like history; each
+  records its price basis (fare / whole trip), and an edit that changes the basis never compares across it. An
+  itinerary without flight details is not compared with one that has them.
+- A watch from an intelligent search keeps the search's region, never wider: "Exotika" becomes the internal
+  `long-haul` scope (no North Africa / Middle East); "Asie" / "Afrika" use the continent (can be narrower).
 - Migration: storage stays `tripwise_watch` version 1 (additive optional fields only, so an older tab never
   resets the data); legacy rules are read as-is and never broadened (unknown date mode = unknown, invalid
   destination list falls back to the legacy destination). Favourites marked "Hlídat cenu" are still migrated

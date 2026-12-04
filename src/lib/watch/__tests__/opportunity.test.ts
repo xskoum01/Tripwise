@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import type { FlightSegment } from "@/lib/search/types";
 import { resolveDestinationText, searchDestinations } from "../destinations";
-import { blankDraft, exactFlightDraft } from "../drafts";
+import { evaluate } from "../criteria";
+import { blankDraft, draftFromSearchRequest, exactFlightDraft } from "../drafts";
 import { MIN_HISTORY_OBSERVATIONS, matchRule, runWatchCheck } from "../matching";
 import { createRule, defaultCriteria, destinationsOf, EMPTY_WATCH_STATE, isPast, migrateWatchState, type WatchCriteria, type WatchRuleDraft, type WatchState } from "../model";
 import { autoName, draftFromForm, evaluateForm, formFromDraft, kindOf, monthOptions, summaryText, type OpportunityForm } from "../opportunity";
@@ -685,5 +686,62 @@ describe("no paid requests", () => {
       expect([file, calls.every((call) => call.includes('"/api/discovery"'))]).toEqual([file, true]);
       expect([file, /\/api\/(search|discovery\/scan|eurotrip)|serpapi/i.test(source)]).toEqual([file, false]);
     }
+  });
+});
+
+// ── Review regressions ───────────────────────────────────────────────────────
+
+describe("review regressions", () => {
+  it("an edit that changes the price basis never compares trip totals with fares", () => {
+    const rule = createRule({ kind: "holiday", title: "Celý výlet", criteria: defaultCriteria({ origins: ["PRG"], budgetKind: "total", targetPriceCzk: 15000 }) }, NOW);
+    const o = offer({ expiresAt: "2027-01-20T08:00:00Z" });
+    let state: WatchState = runWatchCheck({ state: { ...EMPTY_WATCH_STATE, rules: [rule] }, offers: [o], now: NOW }).state;
+    const result = draftFromForm(formFromDraft(rule, NOW), NOW, rule);
+    expect(result.draft?.criteria.budgetKind).toBe("flight");
+    const d = result.draft!;
+    state = editRule(state, rule.id, { title: d.title, titleAuto: d.titleAuto, criteria: d.criteria, kind: d.kind }, NOW);
+    const after = runWatchCheck({ state, offers: [{ ...o, lastCheckedAt: "2026-12-05T08:00:00Z" }], now: NEXT_DAY });
+    expect(after.newEvents.filter((e) => e.kind === "price-drop")).toEqual([]);
+    expect(Object.values(after.state.ruleObservations[rule.id]).every((obs) => obs.basis === "flight" && obs.refPriceCzk === 2000)).toBe(true);
+  });
+
+  it("over the observation cap a new cheap offer is kept and later reported as a drop, not a second new low", () => {
+    const rule = createRule({ kind: "opportunity", title: "Cokoliv", criteria: defaultCriteria({ origins: ["PRG"] }) }, NOW);
+    const many = Array.from({ length: 160 }, (_, i) => offer({ priceCzk: 3000 + i, expiresAt: "2027-01-20T08:00:00Z" }));
+    const first = runWatchCheck({ state: { ...EMPTY_WATCH_STATE, rules: [rule] }, offers: many, now: NOW }).state;
+    const fresh = offer({ priceCzk: 2000, lastCheckedAt: "2026-12-04T12:00:00Z", expiresAt: "2027-01-20T08:00:00Z" });
+    const r1 = runWatchCheck({ state: first, offers: [...many, fresh], now: LATER });
+    expect(r1.newEvents.map((e) => e.kind)).toEqual(["new-low"]);
+    expect(fresh.id in r1.state.ruleObservations[rule.id]).toBe(true);
+    expect(Object.keys(r1.state.ruleObservations[rule.id])).toHaveLength(150);
+    const r2 = runWatchCheck({ state: r1.state, offers: [...many, { ...fresh, priceCzk: 1500, lastCheckedAt: "2026-12-05T08:00:00Z" }], now: NEXT_DAY });
+    expect(r2.newEvents.map((e) => [e.kind, e.previousPriceCzk])).toEqual([["price-drop", 2000]]);
+  });
+
+  it("a watch from an 'Exotika' search is never wider than the search", () => {
+    const d = draftFromSearchRequest({ wish: "", origins: ["PRG"], destinationMode: "any", exploreScope: "exotic", adults: 1 } as unknown as Parameters<typeof draftFromSearchRequest>[0]);
+    expect(d.criteria.scope).toBe("long-haul");
+    const egypt = offer({ destinationCode: "HRG", city: "Hurghada", country: "Egypt" });
+    const thailand = offer({ destinationCode: "BKK", city: "Bangkok", country: "Thajsko" });
+    expect(evaluate(egypt, d.criteria, NOW).result).toBe("fail");
+    expect(evaluate(thailand, d.criteria, NOW).result).not.toBe("fail");
+    expect(summaryText(d.criteria)).toContain("dálkové lety");
+  });
+
+  it("corrupt stored period values are unknown, never 'any date'", () => {
+    const o = offer();
+    const rolling = { ...defaultCriteria({ origins: ["PRG"] }), dates: { mode: "rolling", months: undefined } } as unknown as WatchCriteria;
+    const month = { ...defaultCriteria({ origins: ["PRG"] }), dates: { mode: "month", month: "" } } as unknown as WatchCriteria;
+    expect(evaluate(o, rolling, NOW).result).toBe("uncertain");
+    expect(evaluate(o, month, NOW).result).toBe("uncertain");
+  });
+
+  it("a price drop needs a comparable itinerary: a copy without flight details is not compared", () => {
+    const rule = createRule({ kind: "opportunity", title: "Barcelona", criteria: defaultCriteria({ origins: ["PRG"] }) }, NOW);
+    const o = offer({ expiresAt: "2027-01-20T08:00:00Z" });
+    const state = runWatchCheck({ state: { ...EMPTY_WATCH_STATE, rules: [rule] }, offers: [o], now: NOW }).state;
+    const bare = { ...o, priceCzk: 1200, lastCheckedAt: "2026-12-05T08:00:00Z", flight: { ...o.flight, outbound: [], inbound: [] } };
+    const after = runWatchCheck({ state, offers: [bare], now: NEXT_DAY });
+    expect(after.newEvents.filter((e) => e.kind === "price-drop")).toEqual([]);
   });
 });
