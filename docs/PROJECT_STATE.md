@@ -171,6 +171,9 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   Indian Ocean and Caribbean are narrowed from a parent area. "Jižní Amerika" has no scope yet (routes to
   North America). With 15 paid European steps per scan, long-haul steps run only when European ones are
   cached or skipped.
+- Alternative return airports (open-jaw, `docs/OPEN_JAW.md`) are implemented but **off**
+  (`OPEN_JAW_ENABLED=false`): the only live Google Flights one-way check (STN → several airports) returned
+  no results. The same one-way Flights call backs Eurotrip's per-leg "Aktualizovat cenu" (not verified live).
 
 ## Safety Rules
 
