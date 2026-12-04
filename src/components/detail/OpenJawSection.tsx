@@ -53,7 +53,7 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
       const body = await res.json();
       if (!res.ok) {
         console.warn("[open-jaw]", body.code, body.error);
-        setState({ kind: "error", message: body.code === "bad_request" && body.error ? body.error : "Porovnání se teď nepodařilo načíst." });
+        setState({ kind: "error", message: errorMessage(body) });
         return;
       }
       setState({ kind: "done", lookup: body as OpenJawLookup });
@@ -122,7 +122,7 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
       {comparison && (
         <div className="mt-6" aria-live="polite">
           <p className="m-0 text-[15px]">
-            Zpáteční letenka {originGenitive(offer.origin)}: <strong>{formatCzk(comparison.baselineTotalCzk)}</strong>
+            Zpáteční letenka z {originGenitive(offer.origin)}: <strong>{formatCzk(comparison.baselineTotalCzk)}</strong>
             {adults > 1 ? ` za ${adults} osoby` : ""}.{" "}
             {comparison.recommended
               ? `Vyplatí se návrat do ${originGenitive(comparison.recommended.returnAirport)}.`
@@ -142,6 +142,14 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
       )}
     </section>
   );
+}
+
+/** Explains blocked budgets and limits (our own Czech messages); anything else stays generic. */
+function errorMessage(body: { code?: string; error?: string; detail?: string }): string {
+  if (!body.error) return "Porovnání se teď nepodařilo načíst.";
+  if (body.code === "budget_blocked") return [body.error, body.detail].filter(Boolean).join(" ");
+  if (body.code === "bad_request" || body.code === "quota_exhausted" || body.code === "rate_limited") return body.error;
+  return "Porovnání se teď nepodařilo načíst.";
 }
 
 function LegLine({ label, leg, adults }: { label: string; leg: EurotripLeg; adults: number }) {

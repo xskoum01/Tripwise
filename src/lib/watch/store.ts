@@ -9,7 +9,7 @@ import { runWatchCheck, type EurotripSnapshot } from "./matching";
 import { migrateFavouriteWatches } from "./migration";
 import { EMPTY_WATCH_STATE, migrateWatchState, type WatchRule, type WatchRuleDraft, type WatchState, type WatchStatus } from "./model";
 import type { WatchRepository } from "./repository";
-import { addRule, badgeCount, editRule, exactRuleFor, markEventsRead, removeRule, setRuleStatus } from "./state";
+import { addRule, badgeCount, editRule, equivalentRule, exactRuleFor, markEventsRead, removeRule, setRuleStatus } from "./state";
 
 /**
  * Browser storage of watch rules, alerts and price histories
@@ -64,6 +64,7 @@ export function useWatch() {
     remove: useCallback((id: string) => repo.update((s) => removeRule(s, id)), [repo]),
     markRead: useCallback((keys: string[] | "all") => repo.update((s) => markEventsRead(s, keys, new Date())), [repo]),
     exactRuleFor: useCallback((offerId: string) => exactRuleFor(state, offerId), [state]),
+    equivalentRule: useCallback((draft: WatchRuleDraft) => equivalentRule(state, draft), [state]),
   };
 }
 

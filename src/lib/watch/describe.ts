@@ -1,4 +1,4 @@
-import { formatCzk, formatShortRange, monthLabel, nightsLabel, originName } from "@/lib/format/czech";
+import { formatCzk, formatShortRange, monthLabel, nightsLabel, originGenitive, originName } from "@/lib/format/czech";
 import type { HolidayType, WatchCriteria, WatchEvent, WatchKind, WatchRule, WatchStatus } from "./model";
 import { SCOPE_LABEL } from "./scope";
 
@@ -58,7 +58,7 @@ export function criteriaParts(rule: WatchRule): string[] {
   const c = rule.criteria;
   const parts: string[] = [];
   if (c.origins.length > 0) parts.push(`odlet ${c.origins.map(originName).join(", ")}`);
-  if (c.returnAirports && c.returnAirports.length > 0) parts.push(`návrat do ${c.returnAirports.map(originName).join(", ")}`);
+  if (c.returnAirports && c.returnAirports.length > 0) parts.push(`návrat do ${c.returnAirports.map(originGenitive).join(", ")}`);
   if (c.destination) parts.push(c.destination.label);
   if (c.holidayType !== "any") parts.push(HOLIDAY_LABEL[c.holidayType]);
   if (c.scope !== "world") parts.push(SCOPE_LABEL[c.scope]);

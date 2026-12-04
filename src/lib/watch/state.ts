@@ -5,9 +5,38 @@ import { createRule, withCurrentStatus, type WatchRule, type WatchRuleDraft, typ
  * rules, read events). Storage implementations only persist the results.
  */
 
-export function addRule(state: WatchState, draft: WatchRuleDraft, now: Date): { state: WatchState; rule: WatchRule } {
+/** Stable JSON (sorted keys and origin lists) so equal criteria compare equal. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).sort().join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function targetOf(rule: WatchRuleDraft): string {
+  if (rule.kind === "exact-flight") return rule.exact.offerId;
+  if (rule.kind === "eurotrip") return rule.eurotrip.eurotripId;
+  return "";
+}
+
+/** A rule (not ended) that already watches exactly the same thing — the title does not matter. */
+export function equivalentRule(state: WatchState, draft: WatchRuleDraft): WatchRule | undefined {
+  const target = targetOf(draft);
+  const criteria = canonical(draft.criteria);
+  return state.rules.find((rule) => rule.status !== "ended" && rule.kind === draft.kind && targetOf(rule) === target && canonical(rule.criteria) === criteria);
+}
+
+/** Adds a rule unless an equivalent one exists — then the state is unchanged and that rule is returned. */
+export function addRule(state: WatchState, draft: WatchRuleDraft, now: Date): { state: WatchState; rule: WatchRule; duplicate: boolean } {
+  const existing = equivalentRule(state, draft);
+  if (existing) return { state, rule: existing, duplicate: true };
   const rule = withCurrentStatus(createRule(draft, now), now);
-  return { state: { ...state, rules: [rule, ...state.rules] }, rule };
+  return { state: { ...state, rules: [rule, ...state.rules] }, rule, duplicate: false };
 }
 
 /** Replaces title and criteria of a rule (kind and target stay). Edited dates can revive an ended rule. */

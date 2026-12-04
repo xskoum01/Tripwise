@@ -394,6 +394,33 @@ describe("rule status", () => {
   });
 });
 
+describe("duplicate rule prevention", () => {
+  it("adding an equivalent rule keeps one rule, whatever the title or origin order", () => {
+    const first = addRule(EMPTY_WATCH_STATE, { kind: "destination", title: "Kypr", criteria: defaultCriteria({ origins: ["PRG", "VIE"], targetPriceCzk: 2000, destination: { label: "Kypr", place: "Kypr" } }) }, NOW);
+    const again = addRule(first.state, { kind: "destination", title: "Výhodné výlety", criteria: defaultCriteria({ origins: ["VIE", "PRG"], targetPriceCzk: 2000, destination: { label: "Kypr", place: "Kypr" } }) }, LATER);
+    expect(again.duplicate).toBe(true);
+    expect(again.state).toBe(first.state);
+    expect(again.rule.id).toBe(first.rule.id);
+  });
+
+  it("different criteria, kind or target are separate rules", () => {
+    const base = addRule(EMPTY_WATCH_STATE, flexible("opportunity", { targetPriceCzk: 1000 }), NOW).state;
+    expect(addRule(base, flexible("opportunity", { targetPriceCzk: 1200 }), NOW).duplicate).toBe(false);
+    expect(addRule(base, flexible("holiday", { targetPriceCzk: 1000 }), NOW).duplicate).toBe(false);
+    const a = exactFlightDraft(offer({ id: "a" }), prefs);
+    const withA = addRule(EMPTY_WATCH_STATE, a, NOW).state;
+    expect(addRule(withA, exactFlightDraft(offer({ id: "b" }), prefs), NOW).duplicate).toBe(false);
+    expect(addRule(withA, a, NOW).duplicate).toBe(true);
+  });
+
+  it("an ended rule does not block a new one", () => {
+    const draft = flexible("opportunity", { targetPriceCzk: 1000 });
+    const first = addRule(EMPTY_WATCH_STATE, draft, NOW);
+    const ended = setRuleStatus(first.state, first.rule.id, "ended", NOW);
+    expect(addRule(ended, draft, NOW).duplicate).toBe(false);
+  });
+});
+
 describe("migration from favourites", () => {
   const watchedOffer = offer({ priceCzk: 1800 });
   const plainOffer = offer({ priceCzk: 1200 });
