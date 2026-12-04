@@ -25,6 +25,7 @@ export function DestinationCard({
   onFavouriteChange,
   otherDates,
   insight,
+  notes,
 }: {
   offer: CatalogueOffer;
   photo?: DestinationPhoto;
@@ -39,6 +40,8 @@ export function DestinationCard({
   otherDates?: CatalogueOffer[];
   /** Evidence-backed price label for this offer, when there is one. */
   insight?: PriceInsight;
+  /** Search-specific notes (unverified flight times, why this is only an alternative). */
+  notes?: string[];
 }) {
   const [expanded, setExpanded] = useState(false);
   const { isFavourite, toggle } = useFavourites();
@@ -110,6 +113,13 @@ export function DestinationCard({
             {formatShortRange(offer.departDate, offer.returnDate)} · {nightsLabel(offer.nights)}
           </span>
         </div>
+        {notes && notes.length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-snug text-sun-fg">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        )}
         {insight && <PriceInsightBadge insight={insight} />}
         <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-line-soft pt-3">
           <span className="text-[13px] text-muted">Odhad celého výletu</span>

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import { isRealPricedItinerary } from "@/lib/discovery/eligibility";
 import { offerFromItinerary } from "@/lib/discovery/offerFactory";
+import { cardNotesById } from "@/lib/search/cardNotes";
 import { rememberOffers } from "@/lib/discovery/recentOffers";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { formatCzk } from "@/lib/format/czech";
@@ -342,7 +343,7 @@ export function SmartSearch() {
             <SerpApiNotice response={response} onLiveSearch={() => void search({ refresh: true })} />
             <ProviderNotice response={response} onRetry={() => lastInput && void run(lastInput)} retrying={retrying} />
             {view.main.length > 0 ? (
-              <ResultsGrid offers={view.main} photos={photos} now={searchedAt} />
+              <ResultsGrid offers={view.main} photos={photos} now={searchedAt} notes={view.cardNotes} />
             ) : (
               <EmptyResults response={response} alternative={view.cheapestAlternative} onFlip={showBudgetHint ? flipBudget : undefined} onSave={saveSearch} saved={savedState === "saved"} />
             )}
@@ -352,6 +353,7 @@ export function SmartSearch() {
               offers={view.relaxed}
               photos={photos}
               now={searchedAt}
+              notes={view.cardNotes}
             />
             <AlternativesSection title="Levné, ale jiný typ destinace" subtitle="Odpovídají termínu, rozpočtu a letišti, jen ne typu destinace." offers={view.offTopic} photos={photos} now={searchedAt} />
             <ManualAirlineLinks results={response.searchOnlyResults} />
@@ -447,5 +449,6 @@ function buildView(response: SearchResponse | null, advanced: AdvancedState, sor
   const offTopic = sorter(toOffers(response.offTopicResults, now).filter((o) => !mainIds.has(o.id)));
   const pool = [...relaxed, ...offTopic];
   const cheapestAlternative = pool.sort((a, b) => (response.parsedRequest.budgetType === "total" ? (a.totalTripEstimateCzk ?? Infinity) - (b.totalTripEstimateCzk ?? Infinity) : a.priceCzk - b.priceCzk))[0];
-  return { main, relaxed, offTopic, clientFilterNote: notes.length > 0 ? `filtr ve výsledcích: ${notes.join(", ")}` : "", cheapestAlternative };
+  const cardNotes = cardNotesById([...response.results, ...response.relaxedResults]);
+  return { main, relaxed, offTopic, cardNotes, clientFilterNote: notes.length > 0 ? `filtr ve výsledcích: ${notes.join(", ")}` : "", cheapestAlternative };
 }
