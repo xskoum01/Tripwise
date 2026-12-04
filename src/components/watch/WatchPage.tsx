@@ -19,16 +19,15 @@ import { unreadEvents } from "@/lib/watch/state";
 import { useWatch, useWatchCheck } from "@/lib/watch/store";
 import { BatchRunPanel } from "@/components/BatchRunPanel";
 import { DestinationCard } from "@/components/trips/DestinationCard";
-import { BellIcon, InfoIcon, PlusIcon, RefreshIcon } from "@/components/ui/icons";
+import { BellIcon, ChevronDownIcon, InfoIcon, PlusIcon, RefreshIcon } from "@/components/ui/icons";
 import { RuleCard } from "./RuleCard";
-import { RuleEditor } from "./RuleEditor";
+import { RuleOffersSheet } from "./RuleOffersSheet";
 import { Sparkline } from "./Sparkline";
+import { WatchDialog, type WatchDialogState } from "./WatchDialog";
 import { WatchEventsSection } from "./WatchEventsSection";
-import { WatchSheet } from "./WatchSheet";
 import { ROUTES, searchPath } from "@/lib/routes";
 
 type CatalogueResponse = { offers: CatalogueOffer[]; photos: PhotoMap; lastScan?: ScanSummary };
-type EditorState = { mode: "create"; draft: WatchRuleDraft } | { mode: "edit"; rule: WatchRule } | null;
 
 function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
@@ -80,10 +79,12 @@ export function WatchPage() {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const [editor, setEditor] = useState<EditorState>(null);
+  const [editor, setEditor] = useState<WatchDialogState>(null);
+  const [offersOf, setOffersOf] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Reads the stored catalogue snapshot only (free: no provider search, no credits).
+  // Reads the stored catalogue snapshot only (free: no provider search, no credits). Every
+  // "Zkontrolovat" button uses this — a catalogue comparison, never a fresh airline price check.
   const loadCatalogue = useCallback(async () => {
     setLoading(true);
     setFailed(false);
@@ -111,12 +112,12 @@ export function WatchPage() {
     return usableOffers([...ruleSnapshots, ...favourites.map((f) => f.snapshot), ...(catalogue?.offers ?? [])], now);
   }, [state.rules, favourites, catalogue, now]);
   const matches = useMemo(() => (catalogue ? Object.fromEntries(state.rules.map((rule) => [rule.id, matchRule(rule, pool, now)])) : {}), [state.rules, pool, now, catalogue]);
+  const poolById = useMemo(() => new Map(pool.map((offer) => [offer.id, offer] as const)), [pool]);
 
   const unread = unreadEvents(state);
   const unreadByRule = unread.reduce<Record<string, number>>((acc, e) => ({ ...acc, [e.ruleId]: (acc[e.ruleId] ?? 0) + 1 }), {});
   const active = state.rules.filter((rule) => rule.status === "active");
-  const paused = state.rules.filter((rule) => rule.status === "paused");
-  const ended = state.rules.filter((rule) => rule.status === "ended");
+  const inactive = state.rules.filter((rule) => rule.status !== "active").sort((a, b) => (a.status === b.status ? b.updatedAt.localeCompare(a.updatedAt) : a.status === "paused" ? -1 : 1));
   const lastCheck = state.rules.reduce<string | undefined>((latest, rule) => (rule.lastCheckedAt && (!latest || rule.lastCheckedAt > latest) ? rule.lastCheckedAt : latest), undefined);
 
   const newOffers = groupByDestination(
@@ -127,7 +128,7 @@ export function WatchPage() {
 
   function save(draft: WatchRuleDraft) {
     if (editor?.mode === "edit") {
-      watch.edit(editor.rule.id, draft);
+      watch.edit(editor.rule.id, { title: draft.title, titleAuto: draft.titleAuto, criteria: draft.criteria, kind: draft.kind });
       setNotice(`Hlídač „${draft.title}“ je upravený.`);
     } else {
       const existing = watch.equivalentRule(draft);
@@ -147,14 +148,20 @@ export function WatchPage() {
       history={rule.kind === "exact-flight" ? state.offerHistory[rule.exact.offerId] : state.ruleHistory[rule.id]}
       unread={unreadByRule[rule.id] ?? 0}
       now={now}
+      checking={loading}
+      onShowOffers={() => setOffersOf(rule.id)}
       onEdit={() => setEditor({ mode: "edit", rule })}
+      onCheck={() => void loadCatalogue()}
       onPause={() => watch.setStatus(rule.id, "paused")}
       onResume={() => {
         watch.setStatus(rule.id, "active");
         void loadCatalogue();
       }}
+      onEnd={() => {
+        if (window.confirm(`Ukončit hlídač „${rule.title}“? Přestaneme ho kontrolovat; historie a upozornění zůstanou.`)) watch.setStatus(rule.id, "ended");
+      }}
       onDelete={() => {
-        if (window.confirm(`Smazat hlídače „${rule.title}“? Jeho upozornění zmizí.`)) watch.remove(rule.id);
+        if (window.confirm(`Smazat hlídač „${rule.title}“ i s jeho upozorněními? Tohle nejde vrátit.`)) watch.remove(rule.id);
       }}
     />
   );
@@ -164,7 +171,7 @@ export function WatchPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 font-display text-[clamp(36px,4.4vw,56px)] font-bold leading-[1.02] tracking-[-0.03em]">Hlídač letenek</h1>
-          <p className="m-0 mt-2 text-[17px] text-muted">Hlídej konkrétní let, destinaci nebo typ dovolené. Ukážeme ti, až se objeví něco, co sedí.</p>
+          <p className="m-0 mt-2 text-[17px] text-muted">Hlídej konkrétní let nebo cestovní příležitost — destinaci, typ dovolené, cokoliv levného. Ukážeme ti, až se objeví něco, co sedí.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <button
@@ -174,7 +181,7 @@ export function WatchPage() {
             className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 font-semibold text-ink disabled:opacity-70"
           >
             <RefreshIcon />
-            {loading ? "Kontrolujeme…" : "Zkontrolovat teď"}
+            {loading ? "Kontrolujeme…" : "Zkontrolovat vše"}
           </button>
           <button type="button" onClick={() => setEditor({ mode: "create", draft: blankDraft(preferences) })} className="inline-flex min-h-12 items-center gap-2 rounded-[14px] border-0 bg-forest px-5 py-3 font-semibold text-white">
             <PlusIcon />
@@ -193,12 +200,12 @@ export function WatchPage() {
       <div className="mt-4 flex gap-3 rounded-[18px] border border-line bg-paper px-5 py-4 text-[15px] leading-relaxed text-body">
         <InfoIcon size={20} className="mt-0.5 flex-none text-forest" />
         <p className="m-0">
-          <b>Jak hlídání funguje:</b> hlídače kontrolujeme jen tehdy, když máš Tripwise otevřený v tomto prohlížeči — při otevření této stránky, na úvodní stránce a tlačítkem „Zkontrolovat teď“.
-          Porovnáváme je s nabídkami, které už jsou v{" "}
+          <b>Jak hlídání funguje:</b> hlídače porovnáváme s nabídkami, které už jsou v{" "}
           <Link href="/#katalog" className="text-forest">
             katalogu
-          </Link>
-          , takže kontrola nic nestojí. Na pozadí nic neběží a e-maily ani notifikace neposíláme. Hlídače jsou uložené jen v tomto prohlížeči.
+          </Link>{" "}
+          — při otevření této stránky, na úvodní stránce a tlačítky „Zkontrolovat“. Taková kontrola nic nestojí a nehledá nové ceny u aerolinek; ceny jsou orientační a u každé uvidíš, kdy byla zjištěna.
+          Aktivní hledání u poskytovatelů spouštíš jen ty, ve vyhledávači nebo u uloženého hledání. Hlídače jsou uložené jen v tomto prohlížeči a když je Tripwise zavřený, nic nehlídáme — žádné e-maily ani notifikace.
         </p>
       </div>
 
@@ -207,15 +214,15 @@ export function WatchPage() {
           {notice}
         </p>
       )}
-      {failed && <p className="m-0 mt-4 rounded-[18px] bg-danger-bg px-5 py-3.5 text-[15px] font-medium text-danger-fg">Katalog se nepodařilo načíst. Zkus „Zkontrolovat teď“ za chvíli.</p>}
+      {failed && <p className="m-0 mt-4 rounded-[18px] bg-danger-bg px-5 py-3.5 text-[15px] font-medium text-danger-fg">Katalog se nepodařilo načíst. Zkus „Zkontrolovat vše“ za chvíli.</p>}
 
-      <WatchEventsSection events={state.events} rules={state.rules} now={now} onRead={(keys) => watch.markRead(keys)} />
+      <WatchEventsSection events={state.events} rules={state.rules} offers={poolById} now={now} onRead={(keys) => watch.markRead(keys)} />
 
       {state.rules.length === 0 && (
         <section className="mt-14 rounded-3xl border border-dashed border-line-dashed bg-paper px-6 py-10 text-center text-muted">
           <p className="m-0 mb-1 font-display text-2xl font-bold text-ink">Zatím nic nehlídáš</p>
           <p className="mx-auto m-0 max-w-xl">
-            V detailu výletu klikni na <b className="text-ink">„Hlídat cenu“</b>, ve vyhledávači na <b className="text-ink">„Hlídat toto hledání“</b>, nebo si vytvoř vlastního hlídače.
+            V detailu výletu klikni na <b className="text-ink">„Hlídat cenu“</b>, ve vyhledávači na <b className="text-ink">„Hlídat toto hledání“</b>, nebo si vytvoř vlastní hlídač tlačítkem <b className="text-ink">„Nový hlídač“</b>.
           </p>
         </section>
       )}
@@ -223,19 +230,26 @@ export function WatchPage() {
       <RuleSection id="wa-h" title="Aktivní hlídači" rules={active}>
         {card}
       </RuleSection>
-      <RuleSection id="wp-h" title="Pozastavení hlídači" hint="Pozastavené hlídače nekontrolujeme" rules={paused}>
-        {card}
-      </RuleSection>
-      <RuleSection id="we-h" title="Ukončení hlídači" hint="Termín už minul" rules={ended}>
-        {card}
-      </RuleSection>
+      {inactive.length > 0 && (
+        <details className="group mt-10 rounded-[22px] border border-line bg-paper">
+          <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-5 py-3">
+            <span className="font-display text-[22px] font-bold">
+              Pozastavené a ukončené <span className="text-muted">({inactive.length})</span>
+            </span>
+            <ChevronDownIcon size={18} className="flex-none transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid items-start gap-4 border-t border-line p-4" style={GRID}>
+            {inactive.map(card)}
+          </div>
+        </details>
+      )}
 
       <section aria-labelledby="ss-h" className="mt-14">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="ss-h" className="m-0 font-display text-[30px] font-bold tracking-[-0.02em]">
             Uložená hledání
           </h2>
-          <span className="text-sm text-muted">Spouštíš je ručně · z každého můžeš udělat hlídače</span>
+          <span className="text-sm text-muted">Nejsou to hlídače: spouštíš je ručně (aktivní hledání u poskytovatelů) · z každého můžeš udělat hlídač</span>
         </div>
         {searches.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-line-dashed bg-paper px-6 py-10 text-center text-muted">
@@ -331,9 +345,18 @@ export function WatchPage() {
         </section>
       )}
 
-      <WatchSheet open={editor !== null} title={editor?.mode === "edit" ? "Upravit hlídače" : "Nový hlídač"} onClose={() => setEditor(null)}>
-        {editor && <RuleEditor key={editor.mode === "edit" ? editor.rule.id : "new"} mode={editor.mode} initial={editor.mode === "edit" ? editor.rule : editor.draft} onSave={save} onCancel={() => setEditor(null)} />}
-      </WatchSheet>
+      <WatchDialog state={editor} onSave={(draft) => save(draft)} onClose={() => setEditor(null)} />
+      <RuleOffersSheet
+        rule={offersOf ? (state.rules.find((rule) => rule.id === offersOf) ?? null) : null}
+        match={offersOf ? matches[offersOf] : undefined}
+        history={(() => {
+          const rule = offersOf ? state.rules.find((r) => r.id === offersOf) : undefined;
+          return rule?.kind === "exact-flight" ? state.offerHistory[rule.exact.offerId] : rule ? state.ruleHistory[rule.id] : undefined;
+        })()}
+        observations={offersOf ? state.ruleObservations[offersOf] : undefined}
+        now={now}
+        onClose={() => setOffersOf(null)}
+      />
     </main>
   );
 }

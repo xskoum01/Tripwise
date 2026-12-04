@@ -39,14 +39,24 @@ export function addRule(state: WatchState, draft: WatchRuleDraft, now: Date): { 
   return { state: { ...state, rules: [rule, ...state.rules] }, rule, duplicate: false };
 }
 
-/** Replaces title and criteria of a rule (kind and target stay). Edited dates can revive an ended rule. */
-export function editRule(state: WatchState, id: string, draft: Pick<WatchRuleDraft, "title" | "criteria">, now: Date): WatchState {
+export type RuleEdit = Pick<WatchRuleDraft, "title" | "criteria"> & { titleAuto?: boolean; kind?: WatchRuleDraft["kind"] };
+
+const FLEXIBLE = new Set(["destination", "holiday", "opportunity"]);
+
+/**
+ * Replaces title and criteria of a rule. The id, history, observations and
+ * events stay; the target of an exact flight / Eurotrip never changes. A
+ * flexible rule may change between its internal kinds (they share one form).
+ * Edited dates can revive a rule that ended because its dates passed.
+ */
+export function editRule(state: WatchState, id: string, draft: RuleEdit, now: Date): WatchState {
   return {
     ...state,
     rules: state.rules.map((rule) => {
       if (rule.id !== id) return rule;
       const revived = rule.status === "ended" && rule.endedReason === "past" ? { status: "active" as const, endedReason: undefined } : {};
-      return withCurrentStatus({ ...rule, ...revived, title: draft.title, criteria: draft.criteria, updatedAt: now.toISOString() }, now);
+      const kind = draft.kind && FLEXIBLE.has(rule.kind) && FLEXIBLE.has(draft.kind) ? draft.kind : rule.kind;
+      return withCurrentStatus({ ...rule, ...revived, kind, title: draft.title, titleAuto: draft.titleAuto ?? false, criteria: draft.criteria, updatedAt: now.toISOString() } as WatchRule, now);
     }),
   };
 }
@@ -60,11 +70,17 @@ export function setRuleStatus(state: WatchState, id: string, status: WatchStatus
   };
 }
 
-/** Deletes a rule, its events and its best-price history. Seen event keys stay (no repeated alerts). */
+/**
+ * Deletes a rule (explicit user action only), its events, best-price history
+ * and observations. Seen event keys stay (no repeated alerts); the exact
+ * itinerary price history (per offer) stays too.
+ */
 export function removeRule(state: WatchState, id: string): WatchState {
   const ruleHistory = { ...state.ruleHistory };
   delete ruleHistory[id];
-  return { ...state, rules: state.rules.filter((rule) => rule.id !== id), events: state.events.filter((event) => event.ruleId !== id), ruleHistory };
+  const ruleObservations = { ...state.ruleObservations };
+  delete ruleObservations[id];
+  return { ...state, rules: state.rules.filter((rule) => rule.id !== id), events: state.events.filter((event) => event.ruleId !== id), ruleHistory, ruleObservations };
 }
 
 export function markEventsRead(state: WatchState, keys: string[] | "all", now: Date): WatchState {

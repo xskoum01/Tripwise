@@ -9,6 +9,7 @@ import {
   type EurotripRule,
   type ExactFlightRule,
   type FlexibleRule,
+  type OfferObservation,
   type PriceDropThreshold,
   type PricePoint,
   type WatchEvent,
@@ -20,7 +21,7 @@ import {
 
 /**
  * Watch Matching Engine — pure functions over data that is already loaded
- * (catalogue snapshot from /api/discovery, stored snapshots). It never
+ * (the stored catalogue snapshot the page already read, stored snapshots). It never
  * fetches anything: no provider, no API, no network. The same functions can
  * run in a future server-side job with another storage implementation.
  */
@@ -63,11 +64,12 @@ export function usableOffers(sources: CatalogueOffer[], now: Date): CatalogueOff
   return [...byId.values()].filter((offer) => isWatchableOffer(offer, now));
 }
 
-function matchFlexible(rule: FlexibleRule, offers: CatalogueOffer[]): RuleMatch {
+function matchFlexible(rule: FlexibleRule, offers: CatalogueOffer[], now: Date): RuleMatch {
   const matches: CatalogueOffer[] = [];
   const uncertain: UncertainOffer[] = [];
-  for (const offer of offers) {
-    const verdict = evaluate(offer, rule.criteria);
+  // Ineligible data (expired, past, mock, sandbox, search-only) never matches, whoever calls this.
+  for (const offer of offers.filter((o) => isWatchableOffer(o, now))) {
+    const verdict = evaluate(offer, rule.criteria, now);
     if (verdict.result === "match") matches.push(offer);
     else if (verdict.result === "uncertain") uncertain.push({ offer, reasons: verdict.reasons });
   }
@@ -104,7 +106,7 @@ function matchExact(rule: ExactFlightRule, offers: CatalogueOffer[], now: Date):
   const minNights = rule.criteria.minNights ?? Math.max(1, watched.nights - BETTER_DATES_NIGHTS_SLACK);
   const maxNights = rule.criteria.maxNights ?? watched.nights + BETTER_DATES_NIGHTS_SLACK;
 
-  const others = offers.filter((offer) => offer.id !== rule.exact.offerId && sameDestination(offer, watched) && checkDirect(offer, rule.criteria).outcome === "ok");
+  const others = offers.filter((offer) => offer.id !== rule.exact.offerId && sameDestination(offer, watched) && checkDirect(offer, rule.criteria, now).outcome === "ok");
   const betterDates = others
     .filter((offer) => (offer.departDate !== watched.departDate || offer.returnDate !== watched.returnDate) && offer.departDate >= today)
     .filter((offer) => offer.nights >= minNights && offer.nights <= maxNights)
@@ -125,7 +127,7 @@ export function matchRule(rule: WatchRule, offers: CatalogueOffer[], now: Date, 
     case "eurotrip":
       return { kind: "eurotrip", snapshot: eurotrips.find((trip) => trip.eurotripId === rule.eurotrip.eurotripId) };
     default:
-      return matchFlexible(rule, offers);
+      return matchFlexible(rule, offers, now);
   }
 }
 
@@ -144,6 +146,8 @@ export function summarizeOffer(offer: CatalogueOffer): WatchOfferSummary {
     priceCzk: offer.priceCzk,
     totalTripEstimateCzk: offer.totalTripEstimateCzk,
     direct: offer.flight.direct,
+    lastCheckedAt: offer.lastCheckedAt,
+    priceStatus: offer.source?.priceStatus,
   };
 }
 
@@ -166,31 +170,141 @@ function offerEvent(rule: WatchRule, kind: WatchEventKind, offer: CatalogueOffer
   return { key: eventKey(rule.id, offer.id, kind, discriminator), ruleId: rule.id, kind, priceCzk: price, previousPriceCzk, offer: summarizeOffer(offer) };
 }
 
-type RuleOutcome = { rule: WatchRule; events: Draft[]; quietKeys: string[]; offerPoints: Array<[string, PricePoint]>; rulePoint?: PricePoint };
+type RuleOutcome = {
+  rule: WatchRule;
+  events: Draft[];
+  quietKeys: string[];
+  offerPoints: Array<[string, PricePoint]>;
+  rulePoint?: PricePoint;
+  observations?: Record<string, OfferObservation>;
+};
 
-function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "flexible" }>, seen: Set<string>, nowIso: string): RuleOutcome {
+/** Earlier observations of a destination needed before a price may be called "the lowest so far". */
+export const MIN_HISTORY_OBSERVATIONS = 3;
+
+const destinationKey = (offer: CatalogueOffer) => `${offer.city}|${offer.country}`;
+const routeKey = (offer: CatalogueOffer) => `${offer.origin}|${offer.destinationCode}|${offer.departDate}|${offer.returnDate}`;
+
+function stopsOf(offer: CatalogueOffer): { stops?: number; durationMinutes?: number } {
+  if (!isComplete(offer)) return {};
+  const m = variantMetrics({ priceCzk: offer.priceCzk, outbound: offer.flight.outbound, inbound: offer.flight.inbound });
+  return { stops: m.stops, durationMinutes: m.durationMinutes };
+}
+
+/** A rule has an explicit price limit: every new offer within it is worth an alert. */
+export function hasPriceLimit(rule: WatchRule): boolean {
+  return rule.criteria.targetPriceCzk !== undefined || rule.criteria.maxTripCzk !== undefined;
+}
+
+const EVENT_PRIORITY: Record<WatchEventKind, number> = { "target-reached": 0, "price-drop": 1, "new-low": 2, "better-connection": 3, "new-match": 4, "better-dates": 5 };
+
+/**
+ * Events of a flexible rule, from what it actually observed:
+ * - price-drop: the same itinerary (same offer id and flights), re-observed by
+ *   a newer scan/search, is meaningfully cheaper than when it was first seen
+ *   or last alerted — never a different itinerary;
+ * - new-match: only with an explicit price limit (target / trip budget);
+ * - new-low: without a limit, a new offer meaningfully below every earlier
+ *   observation of the same destination, once there is enough history;
+ * - better-connection: a new offer with fewer stops on a route and dates seen
+ *   before, at a comparable price (≤ +5 %).
+ * Unchanged offers and mere reloads (same lastCheckedAt) raise nothing.
+ */
+function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "flexible" }>, seen: Set<string>, prior: Record<string, OfferObservation>, nowIso: string): RuleOutcome {
+  const threshold = rule.criteria.priceDrop;
+  const withLimit = hasPriceLimit(rule);
   const price = (offer: CatalogueOffer) => comparablePrice(offer, rule.criteria.budgetKind) as number;
-  const fresh = match.matches.filter((offer) => !seen.has(eventKey(rule.id, offer.id, "new-match")));
-  // One alert per destination (its cheapest new offer), a few per check; the rest stay visible on the rule card.
-  const perDestination = new Map<string, CatalogueOffer>();
-  for (const offer of fresh) if (!perDestination.has(`${offer.city}|${offer.country}`)) perDestination.set(`${offer.city}|${offer.country}`, offer);
-  const alerted = [...perDestination.values()].slice(0, WATCH_LIMITS.eventsPerRuleCheck);
-  const events: Draft[] = alerted.map((offer) => offerEvent(rule, "new-match", offer, price(offer), "-"));
-  const quietKeys = fresh.filter((offer) => !alerted.includes(offer)).map((offer) => eventKey(rule.id, offer.id, "new-match"));
+  const observations: Record<string, OfferObservation> = { ...prior };
+  const priorList = Object.values(prior);
+  const candidates: Draft[] = [];
+  const freshMatches: CatalogueOffer[] = [];
 
-  const best = match.best;
-  let baseline = rule.baselinePriceCzk;
-  if (best) {
-    const bestPrice = price(best);
-    const alertedBest = alerted.includes(best);
-    if (!alertedBest && baseline !== undefined && isMeaningfulDrop(baseline, bestPrice, rule.criteria.priceDrop)) {
-      const drop = offerEvent(rule, "price-drop", best, bestPrice, bucket(bestPrice), baseline);
-      if (!seen.has(drop.key)) events.push(drop);
-      baseline = bestPrice;
+  for (const offer of match.matches) {
+    const p = price(offer);
+    const signature = signatureOf(offer);
+    const { stops, durationMinutes } = stopsOf(offer);
+    const previous = prior[offer.id];
+    if (previous) {
+      const newEvidence = offer.lastCheckedAt > previous.checkedAt;
+      const sameItinerary = !previous.signature || !signature || previous.signature === signature;
+      let ref = sameItinerary ? previous.refPriceCzk : p;
+      if (newEvidence && sameItinerary && isMeaningfulDrop(ref, p, threshold)) {
+        candidates.push(offerEvent(rule, "price-drop", offer, p, bucket(p), ref));
+        ref = p;
+      }
+      observations[offer.id] = {
+        ...previous,
+        lastAt: nowIso,
+        checkedAt: newEvidence ? offer.lastCheckedAt : previous.checkedAt,
+        priceCzk: p,
+        refPriceCzk: ref,
+        minPriceCzk: Math.min(previous.minPriceCzk, p),
+        signature: signature ?? previous.signature,
+        stops: stops ?? previous.stops,
+        durationMinutes: durationMinutes ?? previous.durationMinutes,
+      };
+      continue;
     }
-    if (alertedBest || baseline === undefined) baseline = bestPrice;
+
+    if (withLimit) {
+      if (!seen.has(eventKey(rule.id, offer.id, "new-match"))) {
+        freshMatches.push(offer);
+        candidates.push(offerEvent(rule, "new-match", offer, p, "-"));
+      }
+    } else {
+      // Like-for-like: the same destination from the same departure airport.
+      const history = priorList.filter((o) => o.destination === destinationKey(offer) && o.route.startsWith(`${offer.origin}|`));
+      if (history.length >= MIN_HISTORY_OBSERVATIONS) {
+        const low = Math.min(...history.map((o) => o.minPriceCzk));
+        if (isMeaningfulDrop(low, p, threshold)) candidates.push({ ...offerEvent(rule, "new-low", offer, p, bucket(p), low), evidence: { observations: history.length } });
+      }
+      if (stops !== undefined) {
+        const worse = history
+          .filter((o) => o.route === routeKey(offer) && o.stops !== undefined && o.stops > stops && p <= o.priceCzk * BETTER_CONNECTION_PRICE_RATIO)
+          .sort((a, b) => a.priceCzk - b.priceCzk)[0];
+        if (worse) candidates.push(offerEvent(rule, "better-connection", offer, p, bucket(p), worse.priceCzk));
+      }
+    }
+    observations[offer.id] = {
+      firstAt: nowIso,
+      lastAt: nowIso,
+      checkedAt: offer.lastCheckedAt,
+      priceCzk: p,
+      refPriceCzk: p,
+      minPriceCzk: p,
+      destination: destinationKey(offer),
+      route: routeKey(offer),
+      signature,
+      stops,
+      durationMinutes,
+    };
   }
-  return { rule: { ...rule, baselinePriceCzk: baseline }, events, quietKeys, offerPoints: [], rulePoint: best ? { at: nowIso, priceCzk: price(best), offerId: best.id } : undefined };
+
+  // One alert per destination (its most important, then cheapest event), a few per check.
+  const perDestination = new Map<string, Draft>();
+  for (const draft of candidates
+    .filter((d) => !seen.has(d.key))
+    .sort((a, b) => EVENT_PRIORITY[a.kind] - EVENT_PRIORITY[b.kind] || a.priceCzk - b.priceCzk)) {
+    const key = draft.offer ? `${draft.offer.city}|${draft.offer.country}` : draft.key;
+    if (!perDestination.has(key)) perDestination.set(key, draft);
+  }
+  const events = [...perDestination.values()].slice(0, WATCH_LIMITS.eventsPerRuleCheck);
+  const alertedOffers = new Set(events.map((e) => e.offer?.offerId));
+  // New offers within the limit that were not alerted now stay quiet later too (visible on the rule card).
+  const quietKeys = freshMatches.filter((offer) => !alertedOffers.has(offer.id)).map((offer) => eventKey(rule.id, offer.id, "new-match"));
+
+  const kept = Object.entries(observations)
+    .sort(([, a], [, b]) => b.lastAt.localeCompare(a.lastAt))
+    .slice(0, WATCH_LIMITS.observationsPerRule);
+  const best = match.best;
+  return {
+    rule,
+    events,
+    quietKeys,
+    offerPoints: [],
+    rulePoint: best ? { at: nowIso, priceCzk: price(best), offerId: best.id } : undefined,
+    observations: Object.fromEntries(kept),
+  };
 }
 
 function exactOutcome(rule: ExactFlightRule, match: Extract<RuleMatch, { kind: "exact" }>, seen: Set<string>, nowIso: string): RuleOutcome {
@@ -237,10 +351,10 @@ function eurotripOutcome(rule: EurotripRule, match: Extract<RuleMatch, { kind: "
   return { rule: { ...rule, baselinePriceCzk: baseline }, events: events.filter((event) => !seen.has(event.key)), quietKeys: [], offerPoints: [], rulePoint: { at: snapshot.at, priceCzk: snapshot.priceCzk } };
 }
 
-function outcomeFor(rule: WatchRule, match: RuleMatch, seen: Set<string>, nowIso: string): RuleOutcome {
+function outcomeFor(rule: WatchRule, match: RuleMatch, seen: Set<string>, observations: Record<string, OfferObservation>, nowIso: string): RuleOutcome {
   if (rule.kind === "exact-flight" && match.kind === "exact") return exactOutcome(rule, match, seen, nowIso);
   if (rule.kind === "eurotrip" && match.kind === "eurotrip") return eurotripOutcome(rule, match, seen);
-  if (match.kind === "flexible" && rule.kind !== "exact-flight" && rule.kind !== "eurotrip") return flexibleOutcome(rule, match, seen, nowIso);
+  if (match.kind === "flexible" && rule.kind !== "exact-flight" && rule.kind !== "eurotrip") return flexibleOutcome(rule, match, seen, observations, nowIso);
   return { rule, events: [], quietKeys: [], offerPoints: [] };
 }
 
@@ -256,7 +370,7 @@ export function appendPoint(points: PricePoint[] | undefined, point: PricePoint)
 
 export type WatchCheckInput = {
   state: WatchState;
-  /** Catalogue offers already loaded in the page (e.g. /api/discovery snapshot). */
+  /** Catalogue offers already loaded in the page (the stored discovery snapshot). */
   offers: CatalogueOffer[];
   /** Other stored snapshots (e.g. favourites). Rule snapshots are always included. */
   snapshots?: CatalogueOffer[];
@@ -281,13 +395,14 @@ export function runWatchCheck({ state, offers, snapshots = [], eurotrips = [], n
   const newEvents: WatchEvent[] = [];
   const offerHistory = { ...state.offerHistory };
   const ruleHistory = { ...state.ruleHistory };
+  const ruleObservations = { ...(state.ruleObservations ?? {}) };
   const matches: Record<string, RuleMatch> = {};
 
   const nextRules = rules.map((rule) => {
     if (rule.status !== "active") return rule;
     const match = matchRule(rule, pool, now, eurotrips);
     matches[rule.id] = match;
-    const outcome = outcomeFor(rule, match, seen, nowIso);
+    const outcome = outcomeFor(rule, match, seen, ruleObservations[rule.id] ?? {}, nowIso);
     for (const draft of outcome.events) {
       seen.add(draft.key);
       newEvents.push({ ...draft, createdAt: nowIso });
@@ -295,6 +410,7 @@ export function runWatchCheck({ state, offers, snapshots = [], eurotrips = [], n
     outcome.quietKeys.forEach((key) => seen.add(key));
     for (const [offerId, point] of outcome.offerPoints) offerHistory[offerId] = appendPoint(offerHistory[offerId], point);
     if (outcome.rulePoint) ruleHistory[rule.id] = appendPoint(ruleHistory[rule.id], outcome.rulePoint);
+    if (outcome.observations) ruleObservations[rule.id] = outcome.observations;
     return { ...outcome.rule, lastCheckedAt: nowIso };
   });
 
@@ -306,6 +422,7 @@ export function runWatchCheck({ state, offers, snapshots = [], eurotrips = [], n
       seenEventKeys: [...seen].slice(-WATCH_LIMITS.seenKeys),
       offerHistory,
       ruleHistory,
+      ruleObservations,
     },
     newEvents,
     matches,

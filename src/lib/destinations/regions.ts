@@ -66,6 +66,11 @@ const COUNTRY_REGION = new Map<string, WorldRegion>(
   (Object.entries(REGION_COUNTRIES) as Array<[WorldRegion, string[]]>).flatMap(([region, countries]) => countries.map((country) => [country.toLowerCase(), region] as [string, WorldRegion])),
 );
 
+/** Every country with a known region (Czech names), e.g. for destination pickers. */
+export function knownCountries(): string[] {
+  return Object.values(REGION_COUNTRIES).flat();
+}
+
 /** Region of a Czech country name (as produced by `toCzechCountry`), if known. */
 export function regionOfCountry(country: string | undefined): WorldRegion | undefined {
   if (!country) return undefined;
