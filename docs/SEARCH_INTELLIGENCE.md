@@ -183,7 +183,7 @@ The gate fails on any wrong field or on satisfaction below 100 %.
 | | Before (main 102fb75, 47 cases) | After (53 cases) |
 |---|---|---|
 | Correct / partial / incorrect | 27 / 14 / 6 | 53 / 0 / 0 |
-| Stated constraints applied or reported | 77.7 % | 100 % (5 reported as unsupported) |
+| Stated constraints applied or reported | 77.7 % | 100 % (7 fields reported as unsupported) |
 | Silently ignored / wrong | 21 / 12 | 0 / 0 |
 
 Fixed (`lib/search/wishConstraints.ts`):
