@@ -2,7 +2,9 @@
  * Czech trip-length semantics (pure, client-safe).
  *
  *  - "N nocí"        → N nights
- *  - "N dní / dnů"   → N − 1 nights (a 3-day trip has 2 nights)
+ *  - "N dní / dnů"   → N − 1 nights (a 3-day trip has 2 nights); from 7 days N − 1 to N
+ *                      ("na 14 dní" is used for 13 and 14 nights)
+ *  - "za 14 dní", "během dvou týdnů" are departure times, not lengths (relativeDates.ts)
  *  - word numerals   → "na dvě noci", "na pět dní"
  *  - "týden"         → about 7 nights (6–8); "dva týdny" → 13–15
  *  - "víkend"        → a weekend (handled by the duration policy: 2–3 nights,
@@ -69,8 +71,11 @@ export function parseTripLength(text: string): ParsedTripLength | undefined {
   if (days) {
     const n = toNumber(days[1]);
     if (n !== undefined) {
-      const nightsCount = clampNights(n - 1);
-      return { kind: "explicit", minNights: nightsCount, maxNights: nightsCount, label: nightsLabel(nightsCount, nightsCount) };
+      // "Na 3 dny" = 2 nights. A holiday "na 14 dní" is said of both 13 and 14 nights
+      // (tour operators: "14 dní / 13 nocí"; colloquially two weeks): both count.
+      const min = clampNights(n - 1);
+      const max = n >= 7 ? clampNights(n) : min;
+      return { kind: "explicit", minNights: min, maxNights: max, label: nightsLabel(min, max) };
     }
   }
 

@@ -14,6 +14,7 @@ import { TravelpayoutsAdapter } from "./adapters/travelpayoutsAdapter";
 import { SerpApiExploreAdapter } from "./adapters/serpapiExploreAdapter";
 import { SerpApiFlightsAdapter } from "./adapters/serpapiFlightsAdapter";
 import { activeOffers } from "@/lib/discovery/catalogue";
+import { checkSchedule, hasSchedule, latestDepartureFor, scheduleRank, tripTimesFrom } from "./schedule";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { itineraryFromOffer, offerMatchesRequest } from "@/lib/discovery/reuse";
 import { CreditBudget } from "@/lib/serpapi/budget";
@@ -230,6 +231,20 @@ async function optimizeDates(request: TravelSearchRequest, routed: RoutedRun, ca
   }
 }
 
+/**
+ * Weekday / time constraints on the shown results: verified fits first, then
+ * trips whose flight times are unknown, then soft misses ("po práci") — each
+ * with a short note. Stable within each group (the score order stays).
+ */
+function withScheduleNotes(results: ItineraryOption[], request: TravelSearchRequest): ItineraryOption[] {
+  const ranked = results.map((trip, index) => {
+    const verdict = scheduleVerdictOf(trip, request);
+    const notes = [...verdict.checks.filter((c) => !c.soft && c.status === "unknown"), ...verdict.softMisses].map((c) => c.note);
+    return { trip: notes.length > 0 ? { ...trip, scheduleNotes: notes } : trip, rank: scheduleRank(verdict), index };
+  });
+  return ranked.sort((a, b) => a.rank - b.rank || a.index - b.index).map((r) => r.trip);
+}
+
 /** The warning that explains why the provider was skipped (budget, quota), not the first informational note. */
 export function blockedReasonOf(result: Pick<ProviderSearchResult, "warnings" | "errorMessage">): string | undefined {
   const budget = result.warnings.find((w) => /limit|rozpočet|kvót|vyčerpan|rezerv/i.test(w));
@@ -314,6 +329,7 @@ function withinBudget(trip: ItineraryOption, request: TravelSearchRequest): bool
 // Checks all hard constraints except destination mode — used to identify off-topic cheap results.
 function matchesExceptDestinationMode(trip: ItineraryOption, request: TravelSearchRequest) {
   if (!request.origins.includes(trip.origin)) return false;
+  if (!fitsSchedule(trip, request)) return false;
   if (!isInDateRange(trip, request)) return false;
   if (!withinBudget(trip, request)) return false;
   if (request.minNights && trip.nights < request.minNights) return false;
@@ -346,8 +362,18 @@ function matchesDestination(trip: ItineraryOption, request: TravelSearchRequest)
   return true;
 }
 
+/** Weekday / time / return-deadline constraints: only a strict violation fails; unknown times keep the trip (labelled). */
+function fitsSchedule(trip: ItineraryOption, request: TravelSearchRequest): boolean {
+  return !hasSchedule(request) || scheduleVerdictOf(trip, request).status !== "violated";
+}
+
+export function scheduleVerdictOf(trip: ItineraryOption, request: TravelSearchRequest) {
+  return checkSchedule(tripTimesFrom({ departDate: trip.dates.depart, returnDate: trip.dates.return, outbound: trip.outboundSegments, inbound: trip.inboundSegments }), request);
+}
+
 function matchesHardConstraints(trip: ItineraryOption, request: TravelSearchRequest) {
   if (!request.origins.includes(trip.origin)) return false;
+  if (!fitsSchedule(trip, request)) return false;
   if (!matchesDestination(trip, request)) return false;
   if (!isInDateRange(trip, request)) return false;
   if (!withinBudget(trip, request)) return false;
@@ -534,6 +560,7 @@ const CLEARED_LABELS: Record<ClearableConstraint, string> = {
   stops: "Počet přestupů jsme na tvé přání neomezili.",
   early: "Brzké ranní odlety jsme na tvé přání nepenalizovali.",
   travellers: "Hledáme pro jednoho cestujícího (ceny jsou vždy na osobu).",
+  schedule: "Dny a časy odletu a návratu jsme na tvé přání neomezili.",
 };
 
 function clearConstraint(request: TravelSearchRequest, constraint: ClearableConstraint): TravelSearchRequest {
@@ -541,7 +568,9 @@ function clearConstraint(request: TravelSearchRequest, constraint: ClearableCons
     case "budget":
       return { ...request, maxBudget: undefined, budgetType: undefined, budgetPartyTotal: undefined };
     case "dates":
-      return { ...request, dateFrom: undefined, dateTo: undefined, targetMonth: undefined, datePrecision: undefined, dateLabel: undefined };
+      return { ...request, dateFrom: undefined, dateTo: undefined, targetMonth: undefined, datePrecision: undefined, dateLabel: undefined, latestReturn: undefined };
+    case "schedule":
+      return { ...request, departWeekdays: undefined, returnWeekdays: undefined, returnWeekdayLatest: undefined, departAfter: undefined, returnBy: undefined, noNightArrival: undefined, softConstraints: undefined };
     case "length":
       return { ...request, minNights: 2, maxNights: 14 };
     case "destination":
@@ -589,10 +618,23 @@ export function buildSearchRequest(input: SearchTripsInput): TravelSearchRequest
   // (which overrides may have changed, e.g. destination type) decides.
   const length = tripLengthFromWish(input.wish);
   if (explicitOverride || (request.durationSource === "explicit" && !cleared?.includes("length"))) {
-    return withDurationPolicy(request, { length, explicit: true });
+    return boundByReturnDeadline(withDurationPolicy(request, { length, explicit: true }));
   }
-  if (cleared?.includes("length")) return withDurationPolicy(request, { cleared: true });
-  return withDurationPolicy(request, { length });
+  if (cleared?.includes("length")) return boundByReturnDeadline(withDurationPolicy(request, { cleared: true }));
+  return boundByReturnDeadline(withDurationPolicy(request, { length }));
+}
+
+/**
+ * "Nejpozději zpět" bounds the whole trip: providers and the catalogue are asked
+ * only for departures that can still be home in time (latest return − shortest
+ * stay); the arrival itself is checked on every result (overnight arrivals count).
+ */
+function boundByReturnDeadline(request: TravelSearchRequest): TravelSearchRequest {
+  if (!request.latestReturn) return request;
+  const minNights = request.minNights ?? request.durationPolicy?.acceptable[0];
+  const lastDeparture = latestDepartureFor(request.latestReturn, minNights);
+  const dateTo = request.dateTo && request.dateTo < lastDeparture ? request.dateTo : lastDeparture;
+  return { ...request, dateTo };
 }
 
 /**
@@ -741,6 +783,8 @@ export async function searchTrips(input: SearchTripsInput): Promise<SearchRespon
     primaryResults = primaryCandidates.slice(0, 12);
     diagnostics = undefined;
   }
+
+  if (hasSchedule(parsedRequest)) primaryResults = withScheduleNotes(primaryResults, parsedRequest);
 
   const relaxedResults =
     primaryResults.length > 0

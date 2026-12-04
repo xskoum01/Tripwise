@@ -1,3 +1,4 @@
+import { providerPrice } from "@/lib/pricing/providerPrice";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { czechAirlineNames } from "@/lib/format/czech";
 import type { FlightSegment, ItineraryOption, OriginAirport } from "@/lib/search/types";
@@ -139,7 +140,7 @@ export function exploreDestinationToItinerary(dest: ExploreDestination, origin: 
     nights,
     totalPrice: Math.round(dest.flight_price),
     currency: ctx.currency,
-    originalPrice: { amount: dest.flight_price, currency: ctx.currency },
+    originalPrice: providerPrice(dest.flight_price, ctx.currency, 1),
     airline: dest.airline ? czechAirlineNames(dest.airline) : "Letecká společnost",
     sourceUrl: link ?? "https://www.google.com/travel/flights",
     deepLink: link,
@@ -270,7 +271,7 @@ export function flightOptionToItinerary(outbound: FlightOptionRaw, ctx: FlightsC
     nights: nightsBetween(ctx.outboundDate, ctx.returnDate),
     totalPrice: perPerson,
     currency: ctx.currency,
-    originalPrice: { amount: price, currency: ctx.currency },
+    originalPrice: providerPrice(price, ctx.currency, ctx.adults),
     passengers: ctx.adults,
     airline: airlineOf(complete ? [...out, ...back] : out),
     sourceUrl: googleFlights ?? "https://www.google.com/travel/flights",

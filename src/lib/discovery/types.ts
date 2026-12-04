@@ -1,3 +1,4 @@
+import type { ProviderPrice } from "@/lib/pricing/providerPrice";
 import type { DestinationCategory } from "@/lib/destinations/profiles";
 import type {
   AvailabilityStatus,
@@ -93,7 +94,8 @@ export type CatalogueOffer = {
   returnDate: string; // YYYY-MM-DD
   nights: number;
   priceCzk: number;
-  originalPrice?: { amount: number; currency: string };
+  /** Provider amount before the per-person split (`passengers` says how many it covers). */
+  originalPrice?: ProviderPrice;
   totalTripEstimateCzk?: number;
   costEstimate?: TripCostEstimate;
   weather?: OfferWeather;

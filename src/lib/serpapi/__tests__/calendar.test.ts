@@ -47,7 +47,7 @@ describe("Google Flights Calendar — normalisation", () => {
       { origin: "PRG", destination: "BCN", currency: "CZK", adults: 2 },
     );
     expect(trips).toHaveLength(1);
-    expect(trips[0]).toMatchObject({ totalPrice: 1500, originalPrice: { amount: 3000 }, passengers: 2, nights: 2 });
+    expect(trips[0]).toMatchObject({ totalPrice: 1500, originalPrice: { amount: 3000, passengers: 2 }, passengers: 2, nights: 2 });
   });
 
   it("shares the per-action credit budget and the response cache", async () => {

@@ -1,3 +1,4 @@
+import { checkSchedule, hasSchedule, tripTimesFrom } from "@/lib/search/schedule";
 import { spansWeekend, type DurationPolicy } from "@/lib/search/durationPolicy";
 import type { DateOptimizerDiagnostics, ItineraryOption, TravelSearchRequest } from "@/lib/search/types";
 import type { CalendarQuery } from "@/lib/serpapi/calendar";
@@ -36,6 +37,8 @@ export function eligibleCalendarOffers(offers: ItineraryOption[], job: Optimizer
     if (offer.nights < policy.acceptable[0] || offer.nights > policy.acceptable[1]) continue;
     if (offer.dates.depart < job.from || offer.dates.depart > job.to) continue;
     if (policy.source === "weekend" && !spansWeekend(offer.dates.depart, offer.dates.return)) continue;
+    // Weekdays and the return deadline are known from the calendar dates (times are not: unknown passes).
+    if (hasSchedule(request) && checkSchedule(tripTimesFrom({ departDate: offer.dates.depart, returnDate: offer.dates.return }), request).status === "violated") continue;
     if (budget !== undefined && (offer.totalPrice ?? Infinity) > budget) continue;
     const key = routeKey(offer);
     if (existing.has(key)) continue; // same dates already known from another source

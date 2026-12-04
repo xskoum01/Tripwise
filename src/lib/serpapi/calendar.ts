@@ -1,3 +1,4 @@
+import { providerPrice } from "@/lib/pricing/providerPrice";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import type { ItineraryOption, OriginAirport } from "@/lib/search/types";
 import type { SerpApiClient, SerpApiParams, SerpApiSearchOptions } from "./client";
@@ -117,7 +118,7 @@ export function calendarToItineraries(body: CalendarResponse, ctx: { origin: str
       nights,
       totalPrice: perPerson,
       currency: ctx.currency,
-      originalPrice: { amount: entry.price, currency: ctx.currency },
+      originalPrice: providerPrice(entry.price, ctx.currency, adults),
       passengers: adults,
       airline: "Letecká společnost",
       sourceUrl: link ?? "https://www.google.com/travel/flights",

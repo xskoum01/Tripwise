@@ -72,13 +72,15 @@ export function exploreMonthFor(request: Pick<TravelSearchRequest, "targetMonth"
  * window ("nejdřív 1. 6., nejpozději 30. 6." for a 7-night stay) is not a
  * 29-night trip: it goes to the date finder instead.
  */
-export function exactDatesOf(request: Pick<TravelSearchRequest, "dateFrom" | "dateTo" | "datePrecision" | "minNights" | "maxNights">): { outbound: string; inbound: string } | undefined {
-  if (!request.dateFrom || !request.dateTo) return undefined;
+export function exactDatesOf(request: Pick<TravelSearchRequest, "dateFrom" | "dateTo" | "datePrecision" | "minNights" | "maxNights" | "latestReturn">): { outbound: string; inbound: string } | undefined {
+  // With "Nejpozději zpět" the window ends at the return deadline (dateTo is then the last possible departure).
+  const end = request.latestReturn ?? request.dateTo;
+  if (!request.dateFrom || !end) return undefined;
   if (request.datePrecision && request.datePrecision !== "exact") return undefined;
-  const nights = Math.round((new Date(`${request.dateTo}T00:00:00Z`).getTime() - new Date(`${request.dateFrom}T00:00:00Z`).getTime()) / 86400000);
+  const nights = Math.round((new Date(`${end}T00:00:00Z`).getTime() - new Date(`${request.dateFrom}T00:00:00Z`).getTime()) / 86400000);
   if (nights < 1 || nights > 30) return undefined;
   if (request.datePrecision !== "exact" && ((request.minNights !== undefined && nights < request.minNights) || (request.maxNights !== undefined && nights > request.maxNights))) return undefined;
-  return { outbound: request.dateFrom, inbound: request.dateTo };
+  return { outbound: request.dateFrom, inbound: end };
 }
 
 /** SerpApi `stops`: 1 = nonstop, 2 = max one connection, 3 = max two; undefined = any. */

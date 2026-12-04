@@ -1,6 +1,7 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { formatCzk, formatShortRange, originName } from "@/lib/format/czech";
 import { isRegionScope, REGION_SCOPES } from "./regionScopes";
+import { describeConstraint, type ScheduleKey } from "./schedule";
 import type { ClearableConstraint, TravelSearchRequest } from "./types";
 
 /**
@@ -16,6 +17,12 @@ export function chipsForRequest(request: TravelSearchRequest): RequestChip[] {
   if (request.dateLabel) chips.push({ key: "dates", kind: "Termín", label: request.dateLabel });
   else if (request.dateFrom && request.dateTo) chips.push({ key: "dates", kind: "Termín", label: formatShortRange(request.dateFrom, request.dateTo) });
 
+  if (request.latestReturn) chips.push({ key: "dates", kind: "Návrat", label: describeConstraint("latestReturn", request) });
+  const schedule = (["departWeekdays", "returnWeekdays", "departAfter", "returnBy", "noNightArrival"] as ScheduleKey[]).filter((key) => (key.endsWith("Weekdays") ? Boolean((request[key] as number[] | undefined)?.length) : Boolean(request[key])));
+  if (schedule.length > 0) {
+    const soft = new Set(request.softConstraints ?? []);
+    chips.push({ key: "schedule", kind: "Dny a časy", label: schedule.map((key) => `${describeConstraint(key, request)}${soft.has(key) ? " (přání)" : ""}`).join(", ") });
+  }
   if (request.minNights !== undefined && request.maxNights !== undefined) {
     const label = request.minNights === request.maxNights ? `${request.minNights} nocí` : `${request.minNights}–${request.maxNights} nocí`;
     chips.push({ key: "length", kind: "Délka", label: label.replace(/^1 nocí$/, "1 noc") });

@@ -1,9 +1,11 @@
+import type { ProviderPrice } from "@/lib/pricing/providerPrice";
 import type { CreditBudgetLike } from "@/lib/serpapi/client";
+import type { ScheduleConstraints } from "./schedule";
 import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { DurationPolicy, DurationSource } from "@/lib/search/durationPolicy";
 import type { ExploreScope } from "@/lib/search/regionScopes";
 
-export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week" | "season" | "exact";
+export type DatePrecision = "month" | "early-month" | "mid-month" | "late-month" | "month-transition" | "week" | "season" | "exact" | "relative";
 
 // Confidence level for the data source behind a result.
 //   official        — live data from an official airline or GDS API
@@ -94,7 +96,8 @@ export type ProviderRunStatus = {
 
 export type BudgetType = "flight" | "total" | "unknown";
 
-export type TravelSearchRequest = {
+/** Search request; the weekday / time / return-deadline fields come from ScheduleConstraints (lib/search/schedule.ts). */
+export type TravelSearchRequest = ScheduleConstraints & {
   wish: string;
   origins: OriginAirport[];
   targetMonth?: number;
@@ -161,7 +164,7 @@ export type TravelSearchRequest = {
 export type TripSearchRequest = TravelSearchRequest;
 
 /** Constraints the user can explicitly remove from a parsed wish (UI chips). */
-export type ClearableConstraint = "budget" | "dates" | "length" | "destination" | "origins" | "weather" | "direct" | "stops" | "early" | "travellers";
+export type ClearableConstraint = "budget" | "dates" | "length" | "destination" | "origins" | "weather" | "direct" | "stops" | "early" | "travellers" | "schedule";
 
 /**
  * Input accepted by the search service.
@@ -271,6 +274,8 @@ export type ItineraryOption = {
   explanation?: string;
   warnings?: string[];
   relaxationReasons?: string[];
+  /** Weekday / time / return-deadline checks that are unverified (times unknown) or soft misses — shown on the card. */
+  scheduleNotes?: string[];
   /** Set when the Calendar date optimiser added this date (why it was searched). */
   optimizedReason?: string;
   /** 0–1 fit of the stay length to the request's duration policy (ranking only). */
@@ -282,8 +287,8 @@ export type ItineraryOption = {
   sourceDataAt?: string;
   /** When Tripwise last confirmed this price (set for offers reused from the catalogue). */
   checkedAt?: string;
-  /** Original price as returned by the provider before CZK normalisation. */
-  originalPrice?: { amount: number; currency: string };
+  /** Price as returned by the provider before CZK normalisation and the per-person split. */
+  originalPrice?: ProviderPrice;
   /** Public (non-API) links, safe for the browser. */
   publicLinks?: { googleFlights?: string; googleExplore?: string };
   tripCostEstimate?: TripCostEstimate;

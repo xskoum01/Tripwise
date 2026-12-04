@@ -40,8 +40,11 @@ export function advancedToOverrides(state: AdvancedState): Partial<TravelSearchR
   const overrides: Partial<TravelSearchRequest> = {};
   if (state.origins && state.origins.length > 0) overrides.origins = state.origins;
   if (state.dateFrom && state.dateTo && state.dateFrom <= state.dateTo) {
+    // "Nejpozději zpět": the whole trip incl. the arrival home fits in the window
+    // (the engine narrows the departures to those that can be back in time).
     overrides.dateFrom = state.dateFrom;
     overrides.dateTo = state.dateTo;
+    overrides.latestReturn = state.dateTo;
   }
   if (state.length) {
     const [min, max] = state.length.split("-").map(Number);
@@ -166,7 +169,7 @@ export function AdvancedFilters({
               <input type="date" value={state.dateFrom} onChange={(event) => set("dateFrom", event.target.value)} className={field} />
             </label>
             <label className="flex min-w-0 flex-col gap-1 text-[13px] text-muted">
-              Nejpozději
+              Nejpozději zpět
               <input type="date" value={state.dateTo} min={state.dateFrom || undefined} onChange={(event) => set("dateTo", event.target.value)} className={field} />
             </label>
           </div>

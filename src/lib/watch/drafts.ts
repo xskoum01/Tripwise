@@ -1,3 +1,4 @@
+import { hasSchedule } from "@/lib/search/schedule";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { itinerarySignature } from "@/lib/flights/itinerarySignature";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
@@ -118,12 +119,21 @@ function destinationsOfRequest(request: TravelSearchRequest): WatchDestination[]
 
 /** A whole calendar month as a departure window = "V konkrétním měsíci" (same meaning). */
 function datesOfRequest(request: TravelSearchRequest): WatchCriteria["dates"] {
+  // "Nejpozději zpět": the whole trip (earliest departure … latest return) — the watch's range mode.
+  if (request.latestReturn) return { mode: "range", from: request.dateFrom ?? new Date().toISOString().slice(0, 10), to: request.latestReturn };
   if (!request.dateFrom || !request.dateTo) return { mode: "any" };
   const month = request.dateFrom.slice(0, 7);
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   if (request.dateFrom === `${month}-01` && request.dateTo === `${month}-${String(lastDay).padStart(2, "0")}`) return { mode: "month", month };
   // The search filters the departure date only: kept as such (never widened, never narrowed).
   return { mode: "window", from: request.dateFrom, to: request.dateTo, label: request.dateLabel };
+}
+
+/** Weekday and time constraints of the search, kept as the search meant them (strict / soft). */
+function scheduleOfRequest(request: TravelSearchRequest): WatchCriteria["schedule"] {
+  const { departWeekdays, returnWeekdays, returnWeekdayLatest, departAfter, returnBy, noNightArrival, softConstraints } = request;
+  const schedule = { departWeekdays, returnWeekdays, returnWeekdayLatest, departAfter, returnBy, noNightArrival, softConstraints };
+  return hasSchedule(schedule) ? (Object.fromEntries(Object.entries(schedule).filter(([, v]) => v !== undefined)) as WatchCriteria["schedule"]) : undefined;
 }
 
 /**
@@ -153,6 +163,7 @@ export function draftFromSearchRequest(request: TravelSearchRequest, options: { 
     directOnly: request.directOnly,
     minTemperatureC: request.minTemperatureC,
     passengers: request.adults ?? 1,
+    schedule: scheduleOfRequest(request),
   });
   const wishTitle = request.wish.trim() ? generateTitle(request.wish) : undefined;
   return {

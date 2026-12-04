@@ -1,3 +1,4 @@
+import { SCHEDULE_FIELDS } from "./schedule";
 import type { ClearableConstraint, TravelSearchRequest } from "./types";
 
 /**
@@ -8,7 +9,7 @@ import type { ClearableConstraint, TravelSearchRequest } from "./types";
  */
 export const CONSTRAINT_FIELDS: Record<ClearableConstraint, Array<keyof TravelSearchRequest>> = {
   budget: ["maxBudget", "budgetType", "budgetPartyTotal"],
-  dates: ["dateFrom", "dateTo", "targetMonth", "datePrecision", "dateLabel"],
+  dates: ["dateFrom", "dateTo", "targetMonth", "datePrecision", "dateLabel", "latestReturn"],
   length: ["minNights", "maxNights"],
   destination: ["destinationMode", "destinationCodes", "destinationAreaId", "destinationAreaLabel", "exploreScope"],
   origins: ["origins"],
@@ -17,6 +18,7 @@ export const CONSTRAINT_FIELDS: Record<ClearableConstraint, Array<keyof TravelSe
   stops: ["maxStops"],
   early: ["avoidEarlyFlights"],
   travellers: ["adults"],
+  schedule: [...SCHEDULE_FIELDS],
 };
 
 /** Overrides without the fields of cleared constraints (a removed chip stays removed). */

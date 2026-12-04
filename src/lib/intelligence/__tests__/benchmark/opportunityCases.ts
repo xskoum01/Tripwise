@@ -55,8 +55,8 @@ export const PRICE_CASES: PriceCase[] = [
   p({
     id: "P5",
     description: "Different passenger counts: per-person prices are compared — the target's 2-person total (3 600 Kč) would hide that it is the cheapest",
-    target: { ...offer({ origin: "PRG", dest: "LIS", depart: "2027-02-01", price: 1800 }), originalPrice: { amount: 3600, currency: "CZK" } },
-    pool: routeDates({ origin: "PRG", dest: "LIS", depart: "2027-02-01" }, [3400, 3500, 3600, 3700, 3800]).map((o) => ({ ...o, originalPrice: { amount: o.priceCzk, currency: "CZK" } })),
+    target: { ...offer({ origin: "PRG", dest: "LIS", depart: "2027-02-01", price: 1800 }), originalPrice: { amount: 3600, currency: "CZK", passengers: 2 } },
+    pool: routeDates({ origin: "PRG", dest: "LIS", depart: "2027-02-01" }, [3400, 3500, 3600, 3700, 3800]).map((o) => ({ ...o, originalPrice: { amount: o.priceCzk, currency: "CZK", passengers: 1 } })),
     expect: "route-low",
   }),
   p({

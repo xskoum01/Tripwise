@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isRealPricedItinerary } from "@/lib/discovery/eligibility";
+import { perPersonAmount } from "@/lib/pricing/providerPrice";
 import { normalizeCurrency } from "@/lib/search/postProcessResults";
 import { exploreToItineraries, flightOptions, flightOptionToItinerary, parseBookingOptions, serpLocalTime, type ExploreResponse, type FlightsResponse, type BookingResponse } from "../normalize";
 import booking from "./fixtures/booking-prg-fco.json";
@@ -72,7 +73,8 @@ describe("Google Flights normalisation", () => {
   it("keeps prices per person for several adults", () => {
     const trip = flightOptionToItinerary(options[0], { ...ctx, adults: 2 })!;
     expect(trip.totalPrice).toBe(Math.round((options[0].price ?? 0) / 2));
-    expect(trip.originalPrice?.amount).toBe(options[0].price);
+    expect(trip.originalPrice).toMatchObject({ amount: options[0].price, passengers: 2 });
+    expect(perPersonAmount(trip.originalPrice)).toBe((options[0].price ?? 0) / 2);
   });
 });
 
