@@ -54,5 +54,6 @@ open-jaw / Eurotrip / refresh-leg APIs → 400/404 without paid calls; client-su
 
 ## Screenshots
 
-`C-openjaw-fixture.jpg` (fixture data), `D-eurotrip-detail-desktop.jpg`, `M-home-375.jpg`,
+`home-desktop.jpg`, `B-exotika-empty-state.jpg`, `B-search-catalogue-results.jpg`, `C-openjaw-fixture.jpg` (fixture data),
+`D-eurotrip-form.jpg`, `D-eurotrip-detail-desktop.jpg`, `E-watchlist.jpg`, `F-settings.jpg`, `M-home-375.jpg`,
 `M-trip-variants-flight-375.jpg`, `M-watch-menu-375.jpg`, `M-rule-editor-375.jpg`.
