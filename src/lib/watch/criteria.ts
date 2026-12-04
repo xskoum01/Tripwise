@@ -1,7 +1,7 @@
 import { isExpired } from "@/lib/discovery/catalogue";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import type { BudgetKind, WatchCriteria } from "./model";
-import { scopeOfCountry } from "./scope";
+import { scopeOfOffer } from "./scope";
 
 /**
  * Criterion checks of watch rules. Each check answers "ok", "fail" or
@@ -97,8 +97,8 @@ export const checkHolidayType: CriterionCheck = (offer, c) => {
 
 export const checkScope: CriterionCheck = (offer, c) => {
   if (c.scope === "world") return OK;
-  const scope = scopeOfCountry(offer.country);
-  if (!scope) return unknown("neznámá země");
+  const scope = scopeOfOffer(offer);
+  if (!scope) return unknown("neznámá oblast");
   return scope === c.scope ? OK : fail(c.scope === "europe" ? "mimo Evropu" : "v Evropě");
 };
 

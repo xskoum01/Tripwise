@@ -117,6 +117,20 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   Featured tiles and "Právě nalezeno" only use highlight-worthy trips; the catalogue defaults to "Doporučené".
 - Catalogue, search results and the tracker show one card per destination; further dates expand inside the card.
 
+### Worldwide discovery & long-haul
+
+- Region scopes ("Asie", "Karibik", "exotika", "do Ameriky") search Google Travel Explore region areas;
+  named long-haul places ("Thajsko", "Bali", "Maledivy") go to Google Flights. Details: `docs/SERPAPI.md`.
+- Long-haul = > 3 500 km, or a long-haul region / > 6 h flight when the distance is unknown; European and
+  North African holidays never count (`lib/search/longHaul.ts`). Long-haul wishes use the duration intent
+  `longHaul` (ideal 10–21, acceptable 7–28 nights), drop the European default flight budget, and one
+  connection is not penalised like a regional one (isolated scoring relief, global weights unchanged).
+  Far trips under 7 nights (Gulf under 4) are never highlighted. Unknown destinations get per-region
+  accommodation estimates (labelled as estimates).
+- Catalogue filter "Kam: Celý svět / Evropa / Exotika" (region derived from the stored country, no new
+  field) and the homepage section "Za hranice Evropy" (only when real long-haul offers exist).
+- Long-haul discovery profiles are rotated after the European ones (max 2 steps per scan, same credit cap).
+
 ### Hlídač (watch rules)
 
 - `lib/watch/model.ts` typed rules + criteria; `matching.ts` pure engine over already-loaded catalogue offers
@@ -139,6 +153,10 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 - Trip cost estimate excludes food/entries; accommodation is a rough per-destination average.
 - Booking.com parameters were verified manually on 2026-12-02 and can change.
 - Wikimedia rate limits mean photos fill in gradually over several scans.
+- Only the Asia and North America Explore areas are live-verified; Africa/Oceania ids are unverified, the
+  Indian Ocean and Caribbean are narrowed from a parent area. "Jižní Amerika" has no scope yet (routes to
+  North America). With 15 paid European steps per scan, long-haul steps run only when European ones are
+  cached or skipped.
 
 ## Safety Rules
 

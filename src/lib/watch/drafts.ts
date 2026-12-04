@@ -7,7 +7,7 @@ import { generateTitle } from "@/lib/savedSearches/storage";
 import { parseTravelWish } from "@/lib/search/parseTravelWish";
 import type { OriginAirport, TravelSearchRequest } from "@/lib/search/types";
 import { defaultCriteria, type HolidayType, type WatchCriteria, type WatchRuleDraft } from "./model";
-import { scopeOfCountry } from "./scope";
+import { scopeOfOffer } from "./scope";
 
 /**
  * Prefilled rule drafts (the user can edit them before saving): from a trip
@@ -83,7 +83,7 @@ export function similarHolidayDraft(offer: CatalogueOffer, preferences: DraftPre
     criteria: defaultCriteria({
       origins: originsFor(offer, preferences),
       holidayType: type,
-      scope: scopeOfCountry(offer.country) ?? "world",
+      scope: scopeOfOffer(offer) ?? "world",
       dates: { mode: "month", month },
       minNights: Math.max(1, offer.nights - 2),
       maxNights: offer.nights + 2,
@@ -124,7 +124,8 @@ export function draftFromSearchRequest(request: TravelSearchRequest, options: { 
       origins: [...request.origins],
       destination,
       holidayType,
-      scope: request.exploreScope === "europe" ? "europe" : "world",
+      // A world region of the search ("Asie", "Karibik", "exotika") watches everything outside Europe.
+      scope: request.exploreScope === "europe" ? "europe" : !request.exploreScope || request.exploreScope === "world" ? "world" : "exotic",
       dates,
       minNights: request.minNights,
       maxNights: request.maxNights,

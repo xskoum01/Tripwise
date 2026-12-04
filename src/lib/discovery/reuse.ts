@@ -1,3 +1,4 @@
+import { matchesExploreScope } from "@/lib/search/regionScopes";
 import type { ItineraryOption, TravelSearchRequest } from "@/lib/search/types";
 import { freshnessOf } from "./catalogue";
 import type { CatalogueOffer } from "./types";
@@ -18,6 +19,7 @@ export function offerMatchesRequest(offer: CatalogueOffer, request: TravelSearch
   if (request.maxNights !== undefined && offer.nights > request.maxNights) return false;
   if (request.destinationCodes?.length && !request.destinationCodes.includes(offer.destinationCode)) return false;
   if (request.destinationAreaLabel && offer.country !== request.destinationAreaLabel) return false;
+  if (!matchesExploreScope(request.exploreScope, { code: offer.destinationCode, country: offer.country })) return false;
   if (request.destinationMode === "sea" && !offer.categories.includes("sea")) return false;
   if (request.destinationMode === "cityBreak" && !offer.categories.includes("city")) return false;
   if (request.destinationMode === "warm" && (offer.weather?.maxTempC ?? -Infinity) < (request.minTemperatureC ?? 18)) return false;

@@ -259,10 +259,10 @@ describe("worldwide / exotic scope", () => {
     expect(europe.kind === "flexible" && europe.matches.map((m) => m.city)).toEqual(["Málaga"]);
   });
 
-  it("an unknown country is uncertain for a scoped rule", () => {
-    const unknownCountry = offer({ country: "" });
+  it("an unknown region is uncertain for a scoped rule", () => {
+    const unknownCountry = offer({ destinationCode: "XQZ", city: "Neznámo", country: "" });
     const match = matchRule(createRule(flexible("opportunity", { scope: "europe" }), NOW), [unknownCountry], NOW);
-    expect(match.kind === "flexible" && match.uncertain.map((u) => u.reasons)).toEqual([["neznámá země"]]);
+    expect(match.kind === "flexible" && match.uncertain.map((u) => u.reasons)).toEqual([["neznámá oblast"]]);
   });
 });
 
@@ -464,6 +464,13 @@ describe("rule from the effective search request", () => {
     expect(draft.criteria.directOnly).toBe(true);
     expect(draft.criteria.budgetKind).toBe("total");
     expect(draft.criteria.origins).toEqual(["PRG"]);
+  });
+
+  it("a world-region search watches offers outside Europe", () => {
+    const request = buildSearchRequest(input("k moři v Asii v únoru"));
+    expect(request.exploreScope).not.toBe("europe");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "asia" }).criteria.scope).toBe("exotic");
+    expect(draftFromSearchRequest({ ...request, exploreScope: "europe" }).criteria.scope).toBe("europe");
   });
 
   it("uses the client-side whole-trip limit when the budget was cleared", () => {

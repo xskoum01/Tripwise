@@ -1,26 +1,25 @@
 import { toCzechCountry } from "@/lib/destinations/countries";
+import { regionOfCountry } from "@/lib/destinations/regions";
+import { regionOfOffer } from "@/lib/discovery/geography";
+import type { CatalogueOffer } from "@/lib/discovery/types";
 import type { GeoScope } from "./model";
 
 /**
- * Geographic scope of a destination for watch rules: Europe or "exotic"
- * (anything outside Europe). Deliberately small and local to the watch module;
- * derived from the (Czech) country name of the offer.
+ * Geographic scope of watch rules: Europe or "exotic" (anything known to lie
+ * outside Europe). Reuses the discovery region helpers, so a rule's scope
+ * means the same as the catalogue filter "Evropa / Exotika". Unknown region =
+ * undefined (never treated as a match).
  */
 
-const EUROPE = new Set(
-  [
-    "Albánie", "Andorra", "Belgie", "Bělorusko", "Bosna a Hercegovina", "Bulharsko", "Černá Hora", "Česko", "Dánsko", "Estonsko", "Faerské ostrovy", "Finsko",
-    "Francie", "Gibraltar", "Chorvatsko", "Irsko", "Island", "Itálie", "Kosovo", "Kypr", "Lichtenštejnsko", "Litva", "Lotyšsko", "Lucembursko", "Maďarsko",
-    "Malta", "Moldavsko", "Monako", "Německo", "Nizozemsko", "Norsko", "Polsko", "Portugalsko", "Rakousko", "Rumunsko", "Řecko", "San Marino",
-    "Severní Makedonie", "Slovensko", "Slovinsko", "Srbsko", "Španělsko", "Švédsko", "Švýcarsko", "Turecko", "Ukrajina", "Velká Británie",
-  ].map((name) => name.toLowerCase()),
-);
+type KnownScope = Exclude<GeoScope, "world">;
+const toScope = (region: string | undefined): KnownScope | undefined => (region === undefined ? undefined : region === "europe" ? "europe" : "exotic");
 
-/** "europe" / "exotic", or undefined when the country is unknown. */
-export function scopeOfCountry(country: string | undefined): Exclude<GeoScope, "world"> | undefined {
-  const name = toCzechCountry(country).trim().toLowerCase();
-  if (!name) return undefined;
-  return EUROPE.has(name) ? "europe" : "exotic";
+export function scopeOfOffer(offer: Pick<CatalogueOffer, "destinationCode" | "country">): KnownScope | undefined {
+  return toScope(regionOfOffer({ destinationCode: offer.destinationCode, country: toCzechCountry(offer.country) }));
+}
+
+export function scopeOfCountry(country: string | undefined): KnownScope | undefined {
+  return toScope(regionOfCountry(toCzechCountry(country)));
 }
 
 export const SCOPE_LABEL: Record<GeoScope, string> = { world: "Kamkoli na světě", europe: "Evropa", exotic: "Exotika (mimo Evropu)" };

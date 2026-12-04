@@ -39,6 +39,8 @@ export type DiscoveryConfig = {
   dataDir: string;
   /** Origin–destination pairs (both directions) hidden from discovery presentation only. */
   excludedRoutes: RoutePair[];
+  /** Long-haul discovery steps per scan (rotated, after all European steps; 0 = none). */
+  longHaulStepsPerScan: number;
 };
 
 const VALID_ORIGINS: OriginAirport[] = ["PRG", "VIE", "BRQ", "PED", "BTS", "OSR", "KTW"];
@@ -97,5 +99,6 @@ export function getDiscoveryConfig(env: NodeJS.ProcessEnv = process.env): Discov
     allowScanInProduction: (env.ALLOW_DISCOVERY_SCAN_IN_PRODUCTION ?? "false").toLowerCase() === "true",
     dataDir: env.DISCOVERY_DATA_DIR ?? ".data",
     excludedRoutes: parseExcludedRoutes(env.DISCOVERY_EXCLUDED_ROUTES),
+    longHaulStepsPerScan: int(env.DISCOVERY_LONG_HAUL_STEPS_PER_SCAN, 2, 0, 10),
   };
 }

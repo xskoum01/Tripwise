@@ -33,6 +33,10 @@ export function replayResponse(params: URLSearchParams): Record<string, unknown>
   const dep = params.get("departure_id") ?? "";
   const arr = params.get("arrival_id") ?? "";
   if (engine === "google_travel_explore") {
+    // World regions (probes 2026-12-04): Asia from Prague, North America from Vienna.
+    const area = params.get("arrival_area_id");
+    if (area === "/m/0j0k") return dep === "PRG" ? loadRecorded("explore-asia-prg-2w.json") : { destinations: [] };
+    if (area === "/m/059g4") return dep === "VIE" ? loadRecorded("explore-namerica-vie-2w.json") : { destinations: [] };
     if (arr) return arr.includes("FCO") || arr.includes("CIA") ? loadRecorded("explore-route-prg-fco.json") : {};
     const duration = params.get("travel_duration");
     if (duration === "1") return dep === "PRG" ? loadRecorded("explore-weekend-prg.json") : dep === "VIE" ? loadRecorded("explore-weekend-vie.json") : { destinations: [] };

@@ -1,6 +1,7 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { czechAirlineNames } from "@/lib/format/czech";
 import type { FlightSegment, ItineraryOption, OriginAirport } from "@/lib/search/types";
+import { filterImplausibleExplore, type ExploreSanityOptions } from "./exploreSanity";
 
 /**
  * Pure normalisation of SerpApi responses into Tripwise's itinerary model.
@@ -146,6 +147,8 @@ export function exploreDestinationToItinerary(dest: ExploreDestination, origin: 
     departureTime: "",
     returnTime: "",
     direct: dest.number_of_stops === 0,
+    stops: typeof dest.number_of_stops === "number" ? dest.number_of_stops : undefined,
+    flightDurationMinutes: typeof dest.flight_duration === "number" && dest.flight_duration > 0 ? dest.flight_duration : undefined,
     weekendFit: nights <= 3 ? 85 : 60,
     destinationValue: 70,
     reliability: 70,
@@ -162,10 +165,17 @@ export function exploreDestinationToItinerary(dest: ExploreDestination, origin: 
 
 /**
  * Explore returns several "destinations" served by one airport (Naples and
- * Amalfi → NAP). Keep one entry per airport + dates, preferring the city itself.
+ * Amalfi → NAP, Miami and Fort Lauderdale → MIA). Keep one entry per airport +
+ * dates, preferring the city itself. Implausible items (departing too soon,
+ * absurd prices) are dropped first — see `exploreSanity.ts`.
  */
-export function exploreToItineraries(body: ExploreResponse, origin: OriginAirport, ctx: { currency: string; maxResults: number }): ItineraryOption[] {
-  const sorted = [...(body.destinations ?? [])].sort((a, b) => Number(Boolean(a.destination_airport?.location)) - Number(Boolean(b.destination_airport?.location)));
+export function exploreToItineraries(
+  body: ExploreResponse,
+  origin: OriginAirport,
+  ctx: { currency: string; maxResults: number; sanity?: ExploreSanityOptions },
+): ItineraryOption[] {
+  const plausible = filterImplausibleExplore(body.destinations ?? [], ctx.sanity).kept;
+  const sorted = [...plausible].sort((a, b) => Number(Boolean(a.destination_airport?.location)) - Number(Boolean(b.destination_airport?.location)));
   const seen = new Set<string>();
   const out: ItineraryOption[] = [];
   for (const dest of sorted) {

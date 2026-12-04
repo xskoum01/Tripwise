@@ -93,7 +93,7 @@ describe("search regression baseline (recorded responses, offline)", () => {
   beforeAll(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    if (process.env.BASELINE_OPTIMIZER === "true") process.env.DATE_OPTIMIZER_ENABLED = "true";
+    process.env.DATE_OPTIMIZER_ENABLED = process.env.BASELINE_OPTIMIZER === "true" ? "true" : "false";
   });
   afterAll(() => {
     vi.useRealTimers();
