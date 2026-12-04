@@ -1,3 +1,5 @@
+import { supportedMaxDestinations } from "./defaults";
+
 /**
  * Eurotrip configuration (server side). Every limit is an environment
  * variable; the credit cap per search is clamped to a hard maximum so a
@@ -13,7 +15,7 @@ export type EurotripConfig = {
   maxCreditsPerSearch: number;
   /** Frontier cities kept per planning stage. */
   beamWidth: number;
-  /** Departure airports queried for the first leg. */
+  /** Home airports whose first-leg overview may be a paid request per search (cached overviews are always used). */
   maxOrigins: number;
   /** Minimum great-circle distance between consecutive stops (km). */
   minHopKm: number;
@@ -44,6 +46,11 @@ export function getEurotripConfig(env: NodeJS.ProcessEnv = process.env): Eurotri
     minDaysAhead: int(env.SERPAPI_EXPLORE_MIN_LEAD_DAYS, 2, 0, 30),
     dataDir: env.DISCOVERY_DATA_DIR ?? ".data",
   };
+}
+
+/** Most destinations the planner supports within this configuration's credit cap. */
+export function eurotripMaxDestinations(env: NodeJS.ProcessEnv = process.env): number {
+  return supportedMaxDestinations(getEurotripConfig(env).maxCreditsPerSearch);
 }
 
 /** Live search needs the feature, a SerpApi key and SerpApi not switched off. */

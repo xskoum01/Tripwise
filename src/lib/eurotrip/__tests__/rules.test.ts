@@ -13,10 +13,10 @@ const request: EurotripSearchRequest = {
   origins: ["PRG", "VIE"],
   departureWindow: { from: "2027-03-01", to: "2027-03-31" },
   nights: { min: 7, max: 12 },
-  destinations: 2,
-  returnTo: "same",
+  destinations: { min: 2, max: 2 },
   minNightsPerStop: 2,
   preferDirect: false,
+  style: "any",
 };
 const lookup = coordinateLookup();
 const ctx: EligibilityContext = { request, lookup, minHopKm: 300, excludedRoutes: DEFAULT_EXCLUDED_ROUTES, minDate: "2026-12-06" };
@@ -44,7 +44,7 @@ describe("eligibility", () => {
     expect(rejectStopLeg("PRG", [leg("PRG", "FCO", "2027-03-05", 900)], leg("FCO", "CIA", "2027-03-08", 300), ctx)).toBe("duplicate");
     expect(rejectStopLeg("PRG", [leg("PRG", "MXP", "2027-03-05", 900)], leg("MXP", "BGY", "2027-03-08", 300), ctx)).toBe("duplicate");
     const legs = [leg("PRG", "BCN", "2027-03-03", 1000), leg("BCN", "MXP", "2027-03-06", 400), leg("MXP", "BCN", "2027-03-09", 400), leg("BCN", "PRG", "2027-03-12", 700)];
-    expect(validateJourney(legs, { ...ctx, request: { ...request, destinations: 3 } })).toContain("duplicate");
+    expect(validateJourney(legs, { ...ctx, request: { ...request, destinations: { min: 3, max: 3 } } })).toContain("duplicate");
   });
 
   it("rejects regional hops, home airports and too-short hops", () => {
@@ -56,11 +56,20 @@ describe("eligibility", () => {
     expect(rejectStopLeg("PRG", [leg("PRG", "FCO", "2027-03-05", 900)], leg("FCO", "NAP", "2027-03-08", 300), ctx)).toBe("regional-hop");
   });
 
-  it("rejects the wrong airport home when the car waits at the departure airport", () => {
+  it("accepts any selected home airport for the flight home, never an unselected one", () => {
     const legs = good();
     legs[2] = leg("MXP", "VIE", "2027-03-15", 500);
+    expect(validateJourney(legs, ctx)).toEqual([]);
+    expect(validateJourney(legs, { ...ctx, request: { ...request, origins: ["PRG"] } })).toContain("wrong-return");
+    legs[2] = leg("MXP", "BRQ", "2027-03-15", 500);
     expect(validateJourney(legs, ctx)).toContain("wrong-return");
-    expect(validateJourney(legs, { ...ctx, request: { ...request, returnTo: "any" } })).toEqual([]);
+  });
+
+  it("checks the number of visited destinations against the requested range", () => {
+    expect(validateJourney(good(), { ...ctx, request: { ...request, destinations: { min: 3, max: 4 } } })).toEqual(["too-few-stops"]);
+    const four = [leg("PRG", "BCN", "2027-03-03", 1000), leg("BCN", "MXP", "2027-03-06", 400), leg("MXP", "ATH", "2027-03-09", 900), leg("ATH", "PRG", "2027-03-12", 700)];
+    expect(validateJourney(four, ctx)).toEqual(["too-many-stops"]);
+    expect(validateJourney(four, { ...ctx, request: { ...request, destinations: { min: 2, max: 3 } } })).toEqual([]);
   });
 
   it("rejects trips longer than the requested length and the missing required destination", () => {

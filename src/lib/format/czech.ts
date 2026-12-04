@@ -68,6 +68,12 @@ export function formatDayShort(date: string): string {
   return `${weekdayShort(date)} ${d}. ${m}.`;
 }
 
+/** "22. 1. 2027" */
+export function formatDateCz(date: string): string {
+  const { y, m, d } = parts(date);
+  return `${d}. ${m}. ${y}`;
+}
+
 /** "čt 22. 1. 2027" */
 export function formatDayWithYear(date: string): string {
   const { y, m, d } = parts(date);

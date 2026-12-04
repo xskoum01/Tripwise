@@ -40,6 +40,8 @@ export type Rejection =
   | "too-long"
   | "budget"
   | "wrong-return"
+  | "too-many-stops"
+  | "too-few-stops"
   | "missing-required";
 
 export function placeKey(code: string, fallbackCity?: string): string {
@@ -69,10 +71,11 @@ export function rejectStopLeg(origin: string, legs: EurotripLeg[], leg: Eurotrip
     if (nights > maxStayNights(request)) return "long-stay";
   }
 
-  // The stops still to come after this one need their minimum stays inside the total length.
+  // This stop and the stops still needed to reach the minimum count need their minimum stays inside the total length.
   const start = legs[0]?.date ?? leg.date;
   const stopNumber = legs.length + 1;
-  const staysLeft = request.destinations - stopNumber + 1;
+  if (stopNumber > request.destinations.max) return "too-many-stops";
+  const staysLeft = Math.max(1, request.destinations.min - stopNumber + 1);
   if (daysBetween(start, checkInDate(leg)) + staysLeft * request.minNightsPerStop > request.nights.max) return "too-long";
   if (request.latestReturn && addDays(checkInDate(leg), staysLeft * request.minNightsPerStop) > request.latestReturn) return "too-long";
 
@@ -97,10 +100,12 @@ export function rejectStopLeg(origin: string, legs: EurotripLeg[], leg: Eurotrip
  */
 export function validateJourney(legs: EurotripLeg[], ctx: EligibilityContext): Rejection[] {
   const { request } = ctx;
-  if (legs.length !== request.destinations + 1) return ["not-connected"];
+  const stops = legs.length - 1;
+  if (stops < request.destinations.min) return ["too-few-stops"];
+  if (stops > request.destinations.max) return ["too-many-stops"];
   const origin = legs[0].from;
   const problems = new Set<Rejection>();
-  for (let i = 0; i < request.destinations; i++) {
+  for (let i = 0; i < stops; i++) {
     const reason = rejectStopLeg(origin, legs.slice(0, i), legs[i], ctx);
     if (reason) problems.add(reason);
   }

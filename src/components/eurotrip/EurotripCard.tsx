@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import { placeName, stopsTitle } from "@/lib/eurotrip/itinerary";
-import { eurotripHref, freshnessText, ROLE_HINTS, ROLE_LABELS } from "@/lib/eurotrip/presentation";
+import { eurotripHref, freshnessText, returnAirportNote, ROLE_HINTS, ROLE_LABELS } from "@/lib/eurotrip/presentation";
 import type { EurotripCard as Card, EurotripItinerary } from "@/lib/eurotrip/types";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
 import { DestinationImage } from "@/components/trips/DestinationImage";
@@ -69,6 +69,7 @@ export function EurotripCard({ card, photos, now, priority }: { card: Card; phot
             <span className="font-semibold">{placeName(it.returnAirport)}</span>
           </li>
         </ol>
+        {returnAirportNote(it) && <p className="m-0 rounded-[10px] bg-sun-bg px-3 py-2 text-[13px] font-medium text-sun-fg">{returnAirportNote(it)}</p>}
         <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5">
           <Stat label="Letenky / os." value={formatCzk(m.flightTotalCzk)} strong />
           <Stat label="Celý výlet / os." value={`≈ ${formatCzk(m.estimatedTotalCzk)}`} strong />

@@ -1,13 +1,15 @@
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { daysBetween } from "./dates";
 import { routeGeometry, type CoordinateLookup } from "./geo";
+import type { EurotripStyle } from "./defaults";
+import { styleScore } from "./style";
 import type { EurotripCard, EurotripItinerary, EurotripLeg, EurotripMetrics, EurotripRole, Stay } from "./types";
 
 /**
  * Route metrics, scores and the three result roles:
- *   Doporučený       — best balanced score (price, appeal, comfort, geography, stays)
+ *   Doporučený       — best balanced score (see `balancedScores`)
  *   Nejlevnější      — lowest sum of flight prices
- *   Nejlepší zážitek — highest appeal + diversity within +25 % of the cheapest
+ *   Nejlepší zážitek — highest appeal + diversity within +25 % of the cheapest price per destination
  * Every card is a different route (stop sequence); one card may carry several roles.
  */
 
@@ -45,27 +47,52 @@ function normalizeLowIsGood(value: number, min: number, max: number): number {
   return max === min ? 1 : 1 - (value - min) / (max - min);
 }
 
-/** Balanced score in 0..1 relative to the other candidates (price and travel time are relative). */
-export function balancedScores(items: EurotripItinerary[], options: { preferDirect: boolean }): Map<string, number> {
-  const prices = items.map((i) => i.metrics.flightTotalCzk);
-  const times = items.map((i) => i.metrics.travelMinutes ?? Number.NaN).filter(Number.isFinite);
-  const [pMin, pMax] = [Math.min(...prices), Math.max(...prices)];
-  const [tMin, tMax] = times.length ? [Math.min(...times), Math.max(...times)] : [0, 0];
-  const comfortWeight = options.preferDirect ? 0.2 : 0.1;
+export type RankingOptions = { preferDirect: boolean; style?: EurotripStyle };
+
+/** Nights at a stop below this feel rushed (only matters when the user allows shorter stays). */
+const COMFORTABLE_STAY_NIGHTS = 2;
+
+/**
+ * Balanced score relative to the other candidates. Routes of different
+ * lengths compete fairly: the ticket total, the price per destination and the
+ * whole-trip cost per night pull in different directions, and the number of
+ * destinations itself earns nothing.
+ *
+ *   0.18 ticket total            0.10 price per destination   0.10 trip cost per night
+ *   0.13 appeal                  0.07 country diversity       0.08 stay quality
+ *   0.06 travel time per flight  0.07–0.15 direct flights      0.10 geography
+ *   0.05 return airport          0.07 travel style (when chosen)
+ */
+export function balancedScores(items: EurotripItinerary[], options: RankingOptions): Map<string, number> {
+  const relative = (values: number[]) => {
+    const finite = values.filter(Number.isFinite);
+    const [min, max] = finite.length ? [Math.min(...finite), Math.max(...finite)] : [0, 0];
+    return (value: number) => (Number.isFinite(value) ? normalizeLowIsGood(value, min, max) : 0.5);
+  };
+  const total = relative(items.map((i) => i.metrics.flightTotalCzk));
+  const perStop = relative(items.map((i) => i.metrics.flightTotalCzk / Math.max(1, i.stays.length)));
+  const perNight = relative(items.map((i) => i.metrics.estimatedTotalCzk / Math.max(1, i.metrics.totalNights)));
+  const travel = relative(items.map((i) => (i.metrics.travelMinutes === undefined ? Number.NaN : i.metrics.travelMinutes / i.metrics.flights)));
+  const comfortWeight = options.preferDirect ? 0.15 : 0.07;
+  const style = options.style ?? "any";
   const scores = new Map<string, number>();
   for (const item of items) {
     const m = item.metrics;
     const diversity = m.countries / Math.max(1, item.stays.length);
-    const time = m.travelMinutes === undefined ? 0.5 : normalizeLowIsGood(m.travelMinutes, tMin, tMax);
+    const rushed = item.stays.filter((s) => s.nights < COMFORTABLE_STAY_NIGHTS).length / Math.max(1, item.stays.length);
+    const stayQuality = m.stayBalance * (1 - 0.5 * rushed);
     const score =
-      0.3 * normalizeLowIsGood(m.flightTotalCzk, pMin, pMax) +
-      0.15 * m.appeal +
-      0.1 * diversity +
-      0.1 * m.stayBalance +
-      0.08 * time +
+      0.18 * total(m.flightTotalCzk) +
+      0.1 * perStop(m.flightTotalCzk / Math.max(1, item.stays.length)) +
+      0.1 * perNight(m.estimatedTotalCzk / Math.max(1, m.totalNights)) +
+      0.13 * m.appeal +
+      0.07 * diversity +
+      0.08 * stayQuality +
+      0.06 * travel(m.travelMinutes === undefined ? Number.NaN : m.travelMinutes / m.flights) +
       comfortWeight * m.directShare +
-      0.12 * m.geoEfficiency +
-      0.05 * (m.returnToOrigin ? 1 : 0.5);
+      0.1 * m.geoEfficiency +
+      0.05 * (m.returnToOrigin ? 1 : 0.5) +
+      (style === "any" ? 0 : 0.07 * styleScore(item.stays.map((s) => s.code), style));
     scores.set(item.id, score);
   }
   return scores;
@@ -82,7 +109,7 @@ const routeOf = (item: EurotripItinerary) => item.stays.map((s) => s.code).join(
  * Picks up to three distinct routes and their roles. Deterministic: ties are
  * broken by price, then by id.
  */
-export function selectCards(all: EurotripItinerary[], options: { preferDirect: boolean }): EurotripCard[] {
+export function selectCards(all: EurotripItinerary[], options: RankingOptions): EurotripCard[] {
   if (all.length === 0) return [];
   // One itinerary per route (origin + stop sequence): its cheapest dates.
   const perRoute = new Map<string, EurotripItinerary>();
@@ -115,9 +142,12 @@ export function selectCards(all: EurotripItinerary[], options: { preferDirect: b
   // The cheapest is always the cheapest — merged into the recommended card when it is the same trip.
   add(cheapest, "cheapest");
 
-  const limit = cheapest.metrics.flightTotalCzk * (1 + EXPERIENCE_PRICE_TOLERANCE);
+  // Within +25 % of the cheapest price per destination — for routes of one length the same as +25 % of the cheapest
+  // total; with a range of lengths a longer route that is not dearer per city can be the experience pick.
+  const perStop = (item: EurotripItinerary) => item.metrics.flightTotalCzk / Math.max(1, item.stays.length);
+  const limit = Math.min(...items.map(perStop)) * (1 + EXPERIENCE_PRICE_TOLERANCE);
   const experience = [...items]
-    .filter((item) => item.metrics.flightTotalCzk <= limit && !usedRoutes.has(routeOf(item)))
+    .filter((item) => perStop(item) <= limit && !usedRoutes.has(routeOf(item)))
     .sort((a, b) => experienceScore(b) - experienceScore(a) || a.metrics.flightTotalCzk - b.metrics.flightTotalCzk || a.id.localeCompare(b.id))[0];
   if (experience) add(experience, "experience");
   else {

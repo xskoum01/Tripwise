@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PhotoMap } from "@/lib/destinations/photos";
-import { INDEPENDENT_TICKETS_NOTICE } from "@/lib/eurotrip/presentation";
-import type { EurotripCard as Card, EurotripDiagnostics, EurotripSearchStatus } from "@/lib/eurotrip/types";
+import { eurotripFormInput, initialEurotripForm, type EurotripFormState } from "@/lib/eurotrip/formState";
+import { coverageNote, INDEPENDENT_TICKETS_NOTICE } from "@/lib/eurotrip/presentation";
+import { describeEurotripSearch, parseEurotripRequest } from "@/lib/eurotrip/request";
+import type { EurotripCard as Card, EurotripCoverage, EurotripDiagnostics, EurotripSearchStatus } from "@/lib/eurotrip/types";
 import { usePreferences } from "@/lib/preferences/preferences";
 import { InfoIcon, RouteIcon } from "@/components/ui/icons";
 import { EurotripCard } from "./EurotripCard";
-import { EurotripForm, type EurotripFormState, type Option } from "./EurotripForm";
+import { EurotripForm, type Option } from "./EurotripForm";
 
-type SearchResponse = { status: EurotripSearchStatus; message?: string; cards: Card[]; searchedAt: string; photos?: PhotoMap; diagnostics?: EurotripDiagnostics };
+type SearchResponse = { status: EurotripSearchStatus; message?: string; cards: Card[]; searchedAt: string; photos?: PhotoMap; coverage?: EurotripCoverage; diagnostics?: EurotripDiagnostics };
 
 type ViewState = { kind: "idle" } | { kind: "loading" } | { kind: "done"; result: SearchResponse } | { kind: "error"; message: string };
 
@@ -17,39 +19,30 @@ const PROGRESS = ["Hledáme nejlevnější první lety…", "Zkoušíme, kam se 
 
 /**
  * The /eurotrip planner. Opening the page or changing the form never calls a
- * provider — only the CTA does (one request at a time; a double click is ignored).
+ * provider — only the CTA does (one request at a time; a double click is
+ * ignored). The form is validated with the same rules as the API before
+ * anything is sent.
  */
 export function EurotripPlanner({
   liveAvailable,
   unavailableMessage,
   months,
-  destinationOptions,
-  minDate,
-  maxDate,
+  rolling,
+  bounds,
+  maxDestinations,
+  destinationNames,
 }: {
   liveAvailable: boolean;
   unavailableMessage?: string;
   months: Option[];
-  destinationOptions: Option[];
-  minDate: string;
-  maxDate: string;
+  rolling: { from: string; to: string };
+  bounds: { from: string; to: string };
+  maxDestinations: number;
+  destinationNames: string[];
 }) {
   const { preferences } = usePreferences();
-  const [form, setForm] = useState<EurotripFormState>({
-    origins: null,
-    dateMode: "month",
-    month: months[Math.min(2, months.length - 1)]?.value ?? "",
-    dateFrom: "",
-    dateTo: "",
-    nightsMin: 7,
-    nightsMax: 10,
-    destinations: 2,
-    flightBudget: "",
-    returnTo: "same",
-    requiredDestination: "",
-    minNightsPerStop: 2,
-    preferDirect: null,
-  });
+  const [form, setForm] = useState<EurotripFormState>(() => initialEurotripForm(months.map((m) => m.value), maxDestinations));
+  const [attempted, setAttempted] = useState(false);
   const [view, setView] = useState<ViewState>({ kind: "idle" });
   const [step, setStep] = useState(0);
   const busy = useRef(false);
@@ -61,14 +54,14 @@ export function EurotripPlanner({
     return () => clearInterval(timer);
   }, [view.kind]);
 
-  const origins = form.origins ?? preferences.defaultOrigins;
+  const input = eurotripFormInput(form, preferences.defaultOrigins);
+  const validation = parseEurotripRequest(input, new Date(), { maxDestinations });
+  const summary = describeEurotripSearch({ nightsMin: form.nightsMin, nightsMax: form.nightsMax, destinationsMin: form.destinationsMin, destinationsMax: form.destinationsMax, origins: input.origins });
 
   async function submit() {
     if (busy.current || !liveAvailable) return;
-    if (origins.length === 0) {
-      setView({ kind: "error", message: "Vyber aspoň jedno letiště odletu." });
-      return;
-    }
+    setAttempted(true);
+    if (!validation.ok) return;
     busy.current = true;
     setStep(0);
     setView({ kind: "loading" });
@@ -76,7 +69,7 @@ export function EurotripPlanner({
       const res = await fetch("/api/eurotrip/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, origins, preferDirect: form.preferDirect ?? preferences.preferDirect, flightBudget: form.flightBudget ? Number(form.flightBudget) : undefined, requiredDestination: form.requiredDestination || undefined }),
+        body: JSON.stringify(input),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setView({ kind: "error", message: typeof body.error === "string" ? body.error : "Hledání se nepovedlo. Zkus to prosím znovu." });
@@ -99,19 +92,37 @@ export function EurotripPlanner({
           Zadání cesty
         </h2>
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
-          <EurotripForm state={form} onChange={setForm} defaultOrigins={preferences.defaultOrigins} defaultPreferDirect={preferences.preferDirect} months={months} destinationOptions={destinationOptions} minDate={minDate} maxDate={maxDate} />
+          <EurotripForm
+            state={form}
+            onChange={setForm}
+            defaultOrigins={preferences.defaultOrigins}
+            months={months}
+            rolling={rolling}
+            bounds={bounds}
+            maxDestinations={maxDestinations}
+            destinationNames={destinationNames}
+          />
           {!liveAvailable && unavailableMessage && (
             <p role="status" className="m-0 mt-5 flex items-start gap-2.5 rounded-[14px] bg-sun-bg px-4 py-3 text-[15px] font-medium text-sun-fg">
               <InfoIcon size={18} className="mt-0.5 flex-none" />
               {unavailableMessage}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="m-0 mt-6 text-[15px] font-semibold text-ink" aria-live="polite">
+            {summary}
+          </p>
+          {!validation.ok && (
+            <p role={attempted ? "alert" : undefined} className={`m-0 mt-3 rounded-[12px] px-4 py-2.5 text-[14px] font-medium ${attempted ? "bg-danger-bg text-danger-fg" : "bg-sun-bg text-sun-fg"}`}>
+              {validation.error}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="submit"
               disabled={loading || !liveAvailable}
@@ -119,7 +130,7 @@ export function EurotripPlanner({
               className="tw-btn inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] border-0 bg-forest px-6 py-4 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               <RouteIcon size={18} />
-              {loading ? "Hledáme trasu…" : "Navrhni mi evropské dobrodružství"}
+              {loading ? "Hledáme trasu…" : "Najdi mi Eurotrip"}
             </button>
             <span className="text-[13px] text-muted">Hledání trvá obvykle 20–60 sekund. Ceny jsou orientační.</span>
           </div>
@@ -151,6 +162,7 @@ function Results({ result, now }: { result: SearchResponse; now: Date }) {
         {result.cards.length > 0 ? "Navržené trasy" : "Trasu se nepodařilo složit"}
       </h2>
       {result.message && <p className={`m-0 mt-3 rounded-[14px] px-4 py-3 text-[15px] ${result.cards.length > 0 ? "bg-sun-bg text-sun-fg" : "bg-paper text-body"}`}>{result.message}</p>}
+      {result.coverage && coverageNote(result.coverage) && <p className="m-0 mt-3 rounded-[14px] bg-paper px-4 py-3 text-[15px] text-body">{coverageNote(result.coverage)}</p>}
       {result.cards.length > 0 && (
         <>
           <div className="mt-5 grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))" }}>

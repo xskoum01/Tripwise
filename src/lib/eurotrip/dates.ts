@@ -57,3 +57,13 @@ export function overlapDays(window: { from: string; to: string }, month: string)
   const to = minDate(window.to, monthEnd(month));
   return to < from ? 0 : daysBetween(from, to) + 1;
 }
+
+/** The same day `months` calendar months later (clamped to the end of a shorter month). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const index = y * 12 + (m - 1) + months;
+  const month = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  const end = monthEnd(month);
+  const day = `${month}-${String(d).padStart(2, "0")}`;
+  return day > end ? end : day;
+}
