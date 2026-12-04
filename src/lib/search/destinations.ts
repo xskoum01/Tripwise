@@ -1,3 +1,4 @@
+import { LONG_HAUL_DESTINATIONS } from "@/lib/destinations/longHaulDestinations";
 import { CANDIDATE_DESTINATIONS } from "./routeCandidates";
 import type { DestinationMode } from "./types";
 
@@ -170,6 +171,7 @@ export const DESTINATION_REGISTRY = new Map<string, DestinationRegistryEntry>(
   [
     ...CANDIDATE_DESTINATIONS.map(({ code, city, country, modes }) => [code, { city, country, modes }] as [string, DestinationRegistryEntry]),
     ...CITY_ONLY_DESTINATIONS.map(({ code, city, country, modes }) => [code, { city, country, modes }] as [string, DestinationRegistryEntry]),
+    ...LONG_HAUL_DESTINATIONS.map(({ code, city, country, modes }) => [code, { city, country, modes }] as [string, DestinationRegistryEntry]),
   ]
 );
 

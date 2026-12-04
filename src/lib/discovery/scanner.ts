@@ -4,6 +4,7 @@ import type { DiscoveryConfig } from "./config";
 import { realItinerariesFromResponse } from "./eligibility";
 import type { CatalogueRepository } from "./repository";
 import { buildScanProfiles } from "./scanProfiles";
+import { recordStepRuns, selectScanSteps, type StepHistory } from "./profileRotation";
 import { buildDiscoverySteps, type DiscoveryProfile } from "./serpapiProfiles";
 import type { CatalogueState, ScanProfile, ScanProfileResult, ScanSummary } from "./types";
 
@@ -20,18 +21,29 @@ export class ScanTooSoonError extends Error {
 }
 
 /** One search of a scan — legacy window profile or SerpApi discovery profile. */
-export type ScanStep = { id: string; label: string; input: SearchTripsInput };
+export type ScanStep = { id: string; label: string; input: SearchTripsInput; longHaul?: boolean };
+
+/** SerpApi discovery plan: profiles, the shared per-scan credit cap and the long-haul bound. */
+export type SerpApiScanPlan = {
+  profiles: DiscoveryProfile[];
+  creditBudget: SearchTripsInput["creditBudget"];
+  /** Max long-haul steps per scan (rotation); undefined = all requested ones (explicit profile refresh). */
+  maxLongHaulSteps?: number;
+};
 
 /**
  * Builds the scan plan. With SerpApi: discovery profiles (one Explore search
- * per profile × airport, sharing one credit cap). Without: the original
- * origin-group × date-window plan for the Ryanair/Travelpayouts providers.
+ * per profile × airport, sharing one credit cap); long-haul steps go last,
+ * bounded and rotated by `history`. Without: the original origin-group ×
+ * date-window plan for the Ryanair/Travelpayouts providers.
  */
-export function buildScanSteps(config: DiscoveryConfig, now: Date, serpapi?: { profiles: DiscoveryProfile[]; creditBudget: SearchTripsInput["creditBudget"] }): ScanStep[] {
+export function buildScanSteps(config: DiscoveryConfig, now: Date, serpapi?: SerpApiScanPlan, history?: StepHistory): ScanStep[] {
   if (serpapi) {
-    return buildDiscoverySteps(serpapi.profiles, now).map((step) => ({
+    const steps = selectScanSteps(buildDiscoverySteps(serpapi.profiles, now), { history, maxLongHaulSteps: serpapi.maxLongHaulSteps });
+    return steps.map((step) => ({
       id: step.id,
       label: step.label,
+      longHaul: step.longHaul,
       input: { ...step.input, overrides: { ...step.input.overrides, creditBudget: serpapi.creditBudget } },
     }));
   }
@@ -45,8 +57,8 @@ export type ScannerDependencies = {
   /** Optional post-processing for new destinations (e.g. photo resolution). */
   onDestinations?: (codes: string[]) => Promise<void>;
   config: DiscoveryConfig;
-  /** SerpApi discovery plan (profiles + shared credit cap); omit for the legacy plan. */
-  serpapi?: { profiles: DiscoveryProfile[]; creditBudget: SearchTripsInput["creditBudget"] };
+  /** SerpApi discovery plan (profiles + shared credit cap + long-haul bound); omit for the legacy plan. */
+  serpapi?: SerpApiScanPlan;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
 };
@@ -115,7 +127,9 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
   const startedAt = now();
 
   // Acquire the persistent lock (protects against parallel processes, e.g. two dev servers).
+  let history: StepHistory | undefined;
   await repository.update((state) => {
+    history = state.stepHistory;
     const lockAge = state.scanLock ? startedAt.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
     if (lockAge < config.staleLockMinutes * 60000) throw new ScanInProgressError();
     if (state.lastScan) {
@@ -126,7 +140,7 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
     return { ...state, scanLock: { startedAt: startedAt.toISOString() } };
   });
 
-  const profiles = buildScanSteps(config, startedAt, serpapi);
+  const profiles = buildScanSteps(config, startedAt, serpapi, history);
   const results: ScanProfileResult[] = [];
   let added = 0;
   let updated = 0;
@@ -157,7 +171,8 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
           const result = mergeItineraries(state, real, { now: now(), source: "scan", ttlHours: config.offerTtlHours });
           added += result.added;
           updated += result.updated;
-          return result.state;
+          // The rotation needs to know which SerpApi steps ran (skipped ones never reach this point).
+          return serpapi ? { ...result.state, stepHistory: recordStepRuns(result.state.stepHistory, [profile.id], now()) } : result.state;
         });
 
         results.push({

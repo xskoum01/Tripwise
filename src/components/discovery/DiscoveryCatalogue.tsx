@@ -13,6 +13,7 @@ import {
   type BrowseFilters,
   type SortOrder,
 } from "@/lib/discovery/browse";
+import { GEO_OPTIONS } from "@/lib/discovery/geography";
 import type { PhotoMap } from "@/lib/destinations/photos";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { monthLabel, originName, pluralCz } from "@/lib/format/czech";
@@ -108,6 +109,7 @@ export function DiscoveryCatalogue({ offers, photos, now }: { offers: CatalogueO
       </div>
 
       <div className="mb-7 mt-3.5 flex flex-wrap items-end gap-3 rounded-[20px] border border-line bg-paper p-4">
+        <Select label="Kam" value={filters.region} onChange={(v) => set("region", v as BrowseFilters["region"])} options={GEO_OPTIONS} />
         <Select label="Odlet z" value={filters.airport} onChange={(v) => set("airport", v)} options={[["all", "Všechna letiště"], ...facets.airports.map((code): [string, string] => [code, `${originName(code)} (${code})`])]} />
         <Select label="Termín" value={filters.period} onChange={(v) => set("period", v)} options={[["all", "Kdykoli"], ...facets.months.map((m): [string, string] => [m, monthLabel(m)])]} />
         <Select label="Rozpočet" value={filters.budget} onChange={(v) => set("budget", v as BrowseFilters["budget"])} options={BUDGET_OPTIONS} />

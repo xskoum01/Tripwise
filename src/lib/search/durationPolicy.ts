@@ -15,7 +15,7 @@ import type { ParsedTripLength } from "./tripLength";
  * on the sea) are *not* intent — only the wish or an explicit filter is.
  */
 
-export type TripIntent = "anywhere" | "cityBreak" | "sightseeing" | "beach" | "island" | "beachWeekend" | "weekend";
+export type TripIntent = "anywhere" | "cityBreak" | "sightseeing" | "beach" | "island" | "beachWeekend" | "weekend" | "longHaul";
 
 export type DurationSource = "explicit" | "weekend" | "intent" | "cleared";
 
@@ -44,6 +44,8 @@ export const DEFAULT_DURATION_RULES: Record<TripIntent, DurationRule> = {
   island: { label: "ostrov", ideal: [7, 10], acceptable: [5, 14], recommendedMin: 6, target: 7 },
   beachWeekend: { label: "víkend u moře", ideal: [3, 4], acceptable: [2, 4], recommendedMin: 3, target: 3 },
   weekend: { label: "víkend", ideal: [2, 3], acceptable: [1, 4], recommendedMin: 2, target: 2 },
+  // Long-haul (Asia, the Americas …): flying 10+ hours for a few nights is not a trip worth recommending.
+  longHaul: { label: "dálková cesta", ideal: [10, 21], acceptable: [7, 28], recommendedMin: 7, target: 14 },
 };
 
 const INTENT_ENV: Record<TripIntent, string> = {
@@ -54,6 +56,7 @@ const INTENT_ENV: Record<TripIntent, string> = {
   island: "DURATION_POLICY_ISLAND",
   beachWeekend: "DURATION_POLICY_BEACH_WEEKEND",
   weekend: "DURATION_POLICY_WEEKEND",
+  longHaul: "DURATION_POLICY_LONG_HAUL",
 };
 
 /**
@@ -88,6 +91,8 @@ export type DurationContext = {
   weekendOnly?: boolean;
   dateFrom?: string;
   dateTo?: string;
+  /** Long-haul region or destination (see longHaul.ts) — computed by the caller. */
+  longHaul?: boolean;
 };
 
 function normalize(text: string) {
@@ -99,6 +104,8 @@ export function detectTripIntent(ctx: DurationContext, length?: ParsedTripLength
   const text = normalize(ctx.wish ?? "");
   const weekend = length?.kind === "weekend" || Boolean(ctx.weekendOnly);
   const beach = ctx.destinationMode === "sea" || ctx.exploreInterest === "beaches";
+  // A weekend phrase stays a weekend; otherwise a long-haul trip needs long-haul lengths.
+  if (ctx.longHaul && !weekend) return "longHaul";
   if (/\bostrov\w*/.test(text)) return "island";
   if (beach) return weekend ? "beachWeekend" : "beach";
   if (weekend) return "weekend";
