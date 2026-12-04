@@ -111,3 +111,15 @@ describe("route policy configuration", () => {
     expect(withRelevantRoutes(CATALOGUE, parseExcludedRoutes("none"))).toHaveLength(CATALOGUE.length);
   });
 });
+
+describe("free discovery scan airports", () => {
+  it("covers every home-region airport by default, at most two per group", () => {
+    const groups = getDiscoveryConfig({} as NodeJS.ProcessEnv).originGroups;
+    expect(groups.flat().sort()).toEqual(["BRQ", "BTS", "KTW", "OSR", "PED", "PRG", "VIE"]);
+    expect(groups.every((group) => group.length <= 2)).toBe(true);
+  });
+
+  it("an explicit DISCOVERY_ORIGIN_GROUPS still wins", () => {
+    expect(getDiscoveryConfig({ DISCOVERY_ORIGIN_GROUPS: "PRG+VIE" } as unknown as NodeJS.ProcessEnv).originGroups).toEqual([["PRG", "VIE"]]);
+  });
+});

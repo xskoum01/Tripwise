@@ -52,7 +52,8 @@ function int(value: string | undefined, fallback: number, min: number, max: numb
 }
 
 function parseOriginGroups(value: string | undefined): OriginAirport[][] {
-  const fallback: OriginAirport[][] = [["PRG", "VIE"], ["BRQ", "KTW"]];
+  // Every home-region airport with Ryanair fares; free source (public fare finder), groups of max. 2 airports.
+  const fallback: OriginAirport[][] = [["PRG", "VIE"], ["BRQ", "KTW"], ["BTS", "PED"], ["OSR"]];
   if (!value) return fallback;
   const groups = value
     .split(",")

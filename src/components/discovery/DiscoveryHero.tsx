@@ -38,7 +38,7 @@ export function DiscoveryHero({ eyebrow }: { eyebrow: string }) {
             ne jen letenky.
           </h1>
           <p className="m-0 max-w-[560px] text-[19px] leading-normal text-[#F1EFEA]">
-            Hlídáme levné lety z Prahy, Brna, Pardubic, Vídně i Katovic a skládáme z nich hotové výlety — s počasím, rozpočtem a ubytováním.
+            Hlídáme levné lety z Prahy, Vídně, Bratislavy, Brna, Ostravy, Pardubic i Katovic a skládáme z nich hotové výlety — s počasím, rozpočtem a ubytováním.
           </p>
           <form
             role="search"
