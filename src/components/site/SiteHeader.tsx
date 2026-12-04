@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType } from "react";
 import { useFavourites } from "@/lib/favourites/favourites";
-import { BellIcon, CompassIcon, GearIcon, HeartIcon, LogoMark, SearchIcon } from "@/components/ui/icons";
+import { BellIcon, CompassIcon, GearIcon, HeartIcon, LogoMark, RouteIcon, SearchIcon } from "@/components/ui/icons";
 import { ROUTES } from "@/lib/routes";
 
 type NavLink = { href: string; label: string; short: string; icon: ComponentType<{ size?: number }>; match: (p: string) => boolean; badge?: "watch" };
@@ -12,6 +12,7 @@ type NavLink = { href: string; label: string; short: string; icon: ComponentType
 const LINKS: NavLink[] = [
   { href: ROUTES.home, label: "Objevuj", short: "Objevuj", icon: CompassIcon, match: (p) => p === ROUTES.home || p.startsWith(ROUTES.trips) },
   { href: ROUTES.search, label: "Vyhledávač", short: "Hledat", icon: SearchIcon, match: (p) => p.startsWith(ROUTES.search) },
+  { href: ROUTES.eurotrip, label: "Eurotrip", short: "Eurotrip", icon: RouteIcon, match: (p) => p.startsWith(ROUTES.eurotrip) },
   { href: ROUTES.watchlist, label: "Hlídač letenek", short: "Hlídač", icon: BellIcon, match: (p) => p.startsWith(ROUTES.watchlist), badge: "watch" },
   { href: ROUTES.favorites, label: "Oblíbené", short: "Oblíbené", icon: HeartIcon, match: (p) => p.startsWith(ROUTES.favorites) },
   { href: ROUTES.settings, label: "Nastavení", short: "Nastavení", icon: GearIcon, match: (p) => p.startsWith(ROUTES.settings) },
@@ -65,7 +66,7 @@ export function SiteHeader() {
       </header>
       {/* Mobile: all sections always visible in a bottom tab bar */}
       <nav aria-label="Hlavní navigace (mobil)" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-        <ul className="m-0 grid list-none grid-cols-5 p-0">
+        <ul className="m-0 grid list-none grid-cols-6 p-0">
           {LINKS.map((link) => {
             const active = link.match(pathname);
             const Icon = link.icon;

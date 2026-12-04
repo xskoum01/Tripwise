@@ -9,6 +9,7 @@ import { useFavourites, type FavouriteTrip } from "@/lib/favourites/favourites";
 import { useCatalogueOffers } from "@/lib/favourites/useCatalogueOffers";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
 import { useSavedSearches } from "@/lib/savedSearches/useSavedSearches";
+import { SavedEurotrips } from "@/components/eurotrip/SavedEurotrips";
 import { DestinationCard } from "@/components/trips/DestinationCard";
 import { ROUTES, tripPath } from "@/lib/routes";
 
@@ -100,6 +101,8 @@ export function FavouritesPage() {
           {picked.length >= 2 ? <CompareTable rows={picked} photos={photos} /> : <div className="rounded-3xl border border-dashed border-line-dashed bg-paper p-8 text-center text-muted">Zaškrtni aspoň dva výlety a ukážeme je vedle sebe.</div>}
         </section>
       )}
+
+      <SavedEurotrips />
 
       <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-forest-soft px-7 py-6">
         <div>
