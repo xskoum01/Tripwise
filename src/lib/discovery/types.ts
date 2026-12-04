@@ -12,6 +12,7 @@ import type {
 } from "@/lib/search/types";
 import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { StepHistory } from "./profileRotation";
+import type { StepYieldHistory } from "./stepYield";
 
 /** How an offer entered the catalogue. */
 export type DiscoverySource = "scan" | "search";
@@ -121,6 +122,11 @@ export type ScanProfileResult = {
   label: string;
   status: "ok" | "partial" | "failed" | "skipped";
   realOffers: number;
+  /** Credits this step charged against the per-scan cap (SerpApi plan only). */
+  charged?: number;
+  /** New / re-confirmed catalogue offers from this step. */
+  added?: number;
+  updated?: number;
   message?: string;
   providerStatuses: Array<{ provider: ProviderName; status: string; resultCount: number }>;
 };
@@ -146,6 +152,8 @@ export type CatalogueState = {
   scanLock?: { startedAt: string };
   /** When each discovery step last ran — drives the long-haul rotation. Missing in older files. */
   stepHistory?: StepHistory;
+  /** What each SerpApi discovery step returned (bounded) — drives deferral of persistently empty steps. Missing in older files. */
+  stepYield?: StepYieldHistory;
 };
 
 export type OfferFreshness = "fresh" | "aging" | "stale" | "expired";

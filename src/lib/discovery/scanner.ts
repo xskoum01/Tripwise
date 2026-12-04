@@ -6,6 +6,7 @@ import type { CatalogueRepository } from "./repository";
 import { buildScanProfiles } from "./scanProfiles";
 import { recordStepRuns, selectScanSteps, type StepHistory } from "./profileRotation";
 import { buildDiscoverySteps, type DiscoveryProfile } from "./serpapiProfiles";
+import { applyDeferrals, recordStepRun, type StepYieldHistory } from "./stepYield";
 import type { CatalogueState, ScanProfile, ScanProfileResult, ScanSummary } from "./types";
 
 export class ScanInProgressError extends Error {
@@ -29,6 +30,8 @@ export type SerpApiScanPlan = {
   creditBudget: SearchTripsInput["creditBudget"];
   /** Max long-haul steps per scan (rotation); undefined = all requested ones (explicit profile refresh). */
   maxLongHaulSteps?: number;
+  /** Full scans defer persistently empty steps (see stepYield.ts); an explicit profile refresh runs what was asked. */
+  deferUnproductive?: boolean;
 };
 
 /**
@@ -128,8 +131,10 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
 
   // Acquire the persistent lock (protects against parallel processes, e.g. two dev servers).
   let history: StepHistory | undefined;
+  let yieldHistory: StepYieldHistory | undefined;
   await repository.update((state) => {
     history = state.stepHistory;
+    yieldHistory = state.stepYield;
     const lockAge = state.scanLock ? startedAt.getTime() - new Date(state.scanLock.startedAt).getTime() : Infinity;
     if (lockAge < config.staleLockMinutes * 60000) throw new ScanInProgressError();
     if (state.lastScan) {
@@ -140,14 +145,17 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
     return { ...state, scanLock: { startedAt: startedAt.toISOString() } };
   });
 
-  const profiles = buildScanSteps(config, startedAt, serpapi, history);
-  const results: ScanProfileResult[] = [];
+  const planned = buildScanSteps(config, startedAt, serpapi, history);
+  const { run: profiles, deferred } = serpapi?.deferUnproductive ? applyDeferrals(planned, yieldHistory, startedAt) : { run: planned, deferred: [] };
+  const results: ScanProfileResult[] = deferred.map(({ step, deferral }) => ({ profileId: step.id, label: step.label, status: "skipped", realOffers: 0, message: deferral.reason, providerStatuses: [] }));
   let added = 0;
   let updated = 0;
   let consecutiveFailures = 0;
   let aborted: string | undefined;
   const destinationCodes = new Set<string>();
-  const previouslyActive = new Set(activeOffers(await repository.read(), startedAt).map((offer) => offer.id));
+  const activeBefore = activeOffers(await repository.read(), startedAt);
+  const previouslyActive = new Set(activeBefore.map((offer) => offer.id));
+  const knownDestinations = new Set(activeBefore.map((offer) => offer.destinationCode));
 
   try {
     for (const [index, profile] of profiles.entries()) {
@@ -162,17 +170,30 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
           results.push({ profileId: profile.id, label: profile.label, status: "skipped", realOffers: 0, message: "Limit kreditů na jedno objevování vyčerpán.", providerStatuses: [] });
           continue;
         }
+        const creditsBefore = serpapi?.creditBudget?.used ?? 0;
         const response = await search(profile.input);
+        const charged = (serpapi?.creditBudget?.used ?? 0) - creditsBefore;
         const real = realItinerariesFromResponse(response);
-        real.forEach((trip) => destinationCodes.add(trip.destinationAirportCode));
+        const newDestinations = new Set(real.map((trip) => trip.destinationAirportCode).filter((code) => !knownDestinations.has(code)));
+        real.forEach((trip) => {
+          destinationCodes.add(trip.destinationAirportCode);
+          knownDestinations.add(trip.destinationAirportCode);
+        });
         const status = profileStatus(response, real.length);
+        let stepAdded = 0;
+        let stepUpdated = 0;
 
         await repository.update((state) => {
           const result = mergeItineraries(state, real, { now: now(), source: "scan", ttlHours: config.offerTtlHours });
+          stepAdded = result.added;
+          stepUpdated = result.updated;
           added += result.added;
           updated += result.updated;
-          // The rotation needs to know which SerpApi steps ran (skipped ones never reach this point).
-          return serpapi ? { ...result.state, stepHistory: recordStepRuns(result.state.stepHistory, [profile.id], now()) } : result.state;
+          if (!serpapi) return result.state;
+          // The rotation needs to know which SerpApi steps ran (skipped ones never reach this point);
+          // the yield history what they returned for the credits they cost.
+          const run = { at: now().toISOString(), charged, cacheHits: response.serpapiDiagnostics?.cacheHits ?? 0, offers: real.length, added: result.added, updated: result.updated, newDestinations: newDestinations.size, status };
+          return { ...result.state, stepHistory: recordStepRuns(result.state.stepHistory, [profile.id], now()), stepYield: recordStepRun(result.state.stepYield, profile.id, run) };
         });
 
         results.push({
@@ -180,6 +201,7 @@ async function executeScan({ repository, search, onDestinations, config, serpapi
           label: profile.label,
           status,
           realOffers: real.length,
+          ...(serpapi ? { charged, added: stepAdded, updated: stepUpdated } : {}),
           providerStatuses: response.providerRunStatuses.map((run) => ({ provider: run.provider, status: run.status, resultCount: run.resultCount })),
           message: serpapiNote(response) ?? (status === "skipped" ? "Žádný cenový zdroj není zapnutý." : undefined),
         });

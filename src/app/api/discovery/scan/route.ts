@@ -55,7 +55,12 @@ export async function POST(request: Request) {
       config,
       // A full scan rotates a bounded number of long-haul steps; an explicit profile refresh runs what was asked.
       serpapi: useSerpApi
-        ? { profiles, creditBudget: new CreditBudget(serpapiConfig.maxCreditsPerScan), maxLongHaulSteps: requested.length > 0 ? undefined : config.longHaulStepsPerScan }
+        ? {
+            profiles,
+            creditBudget: new CreditBudget(serpapiConfig.maxCreditsPerScan),
+            maxLongHaulSteps: requested.length > 0 ? undefined : config.longHaulStepsPerScan,
+            deferUnproductive: requested.length === 0,
+          }
         : undefined,
       onDestinations: async (codes) => {
         await resolvePhotos(codes, config.photoLookupsPerScan);
