@@ -45,7 +45,7 @@ function stripHtml(value: string | undefined): string {
 function isUsablePhotoFile(name: string): boolean {
   const lower = name.toLowerCase();
   if (!/\.(jpe?g)$/.test(lower)) return false;
-  return !/(collage|montage|map|mapa|flag|vlajka|coat_of_arms|znak|logo|location)/.test(lower);
+  return !/(collage|montage|composite|map|mapa|flag|vlajka|coat_of_arms|znak|logo|location)/.test(lower);
 }
 
 function isUsablePhotoUrl(url: string): boolean {

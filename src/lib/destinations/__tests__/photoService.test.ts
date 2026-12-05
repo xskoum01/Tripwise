@@ -49,7 +49,7 @@ afterAll(() => {
 
 describe("destination photo lookup", () => {
   const PAGES: Record<string, Page> = {
-    Bangkok: { qid: "Q1861", lead: { file: "Bangkok_Montage_2024.jpg", width: 1500 }, wikidata: ["Bangkok map.jpg", "Wat Phra Kaew (cropped).jpg"] },
+    Bangkok: { qid: "Q1861", lead: { file: "Bangkok_Montage_2024.jpg", width: 1500 }, wikidata: ["Bangkok map.jpg", "KL_Composite2.jpg", "Wat Phra Kaew (cropped).jpg"] },
     Dillí: { qid: "Q1353", lead: { file: "Lotus_Temple_-_New_Delhi.jpg", width: 1079 } },
     Phuket: { qid: "Q182565", lead: { file: "Phuket_collage.jpg", width: 1200 }, wikidata: [] },
     Beijing: { qid: "Q956", lead: { file: "Skyline_of_Beijing.jpg", width: 6787 } },
@@ -63,7 +63,7 @@ describe("destination photo lookup", () => {
 
     const photos = await resolvePhotos(["BKK"], 5, { delayMs: 0 });
     expect(photos.BKK).toMatchObject({ src: COMMONS_THUMB, kind: "wikimedia", alt: "Bangkok, Thajsko", credit: { author: "Autor", license: "CC BY-SA 4.0" } });
-    expect(calls).toEqual(["summary:Bangkok", "wikidata:Q1861", "commons:File:Wat Phra Kaew (cropped).jpg"]); // collage and map never reach Commons
+    expect(calls).toEqual(["summary:Bangkok", "wikidata:Q1861", "commons:File:Wat Phra Kaew (cropped).jpg"]); // collage, map and composite never reach Commons
 
     calls.length = 0;
     expect((await resolvePhotos(["DEL"], 5, { delayMs: 0 })).DEL?.src).toBe(COMMONS_THUMB);
