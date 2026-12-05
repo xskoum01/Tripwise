@@ -1,0 +1,410 @@
+{
+ "search_metadata": {
+  "status": "Success",
+  "processed_at": "2026-12-05 04:03:05 UTC",
+  "total_time_taken": 1.17
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 10:05"
+     },
+     "arrival_airport": {
+      "name": "Vienna International Airport",
+      "id": "VIE",
+      "time": "2027-02-19 12:35"
+     },
+     "duration": 150,
+     "airplane": "Airbus A320",
+     "airline": "Ryanair",
+     "travel_class": "Economy",
+     "flight_number": "FR 7351",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 114 kg"
+     ],
+     "often_delayed_by_over_30_min": true,
+     "plane_and_crew_by": "Lauda Europe"
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 114000
+   },
+   "price": 1098,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pHVWpjek5URWFDZ2pLQ0JBQUdnTkRXa3M0SEhDSkpnPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJWSUUiLG51bGwsIkZSIiwiNzM1MSJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 20:10"
+     },
+     "arrival_airport": {
+      "name": "Vienna International Airport",
+      "id": "VIE",
+      "time": "2027-02-19 22:40"
+     },
+     "duration": 150,
+     "airplane": "Airbus A320",
+     "airline": "Ryanair",
+     "travel_class": "Economy",
+     "flight_number": "FR 12",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 114 kg"
+     ],
+     "often_delayed_by_over_30_min": true,
+     "plane_and_crew_by": "Lauda Europe"
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 114000
+   },
+   "price": 1454,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1JHVWpFeUdnb0lyZ3NRQUJvRFExcExPQnh3dFRJPSIsW1siQkNOIiwiMjAyNy0wMi0xOSIsIlZJRSIsbnVsbCwiRlIiLCIxMiJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 17:55"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-02-19 20:20"
+     },
+     "duration": 145,
+     "airplane": "Airbus A320",
+     "airline": "Vueling",
+     "travel_class": "Economy",
+     "flight_number": "VY 1198",
+     "ticket_also_sold_by": [
+      "Iberia"
+     ],
+     "legroom": "29 in",
+     "extensions": [
+      "Below average legroom (29 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "Stream media to your device",
+      "Carbon emissions estimate: 128 kg"
+     ]
+    }
+   ],
+   "total_duration": 145,
+   "carbon_emissions": {
+    "this_flight": 128000
+   },
+   "price": 1684,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pXV1RFeE9UZ2FDZ2lVRFJBQUdnTkRXa3M0SEhDeU9nPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJQUkciLG51bGwsIlZZIiwiMTE5OCJdXV0="
+  }
+ ],
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 08:10"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-02-19 10:40"
+     },
+     "duration": 150,
+     "airplane": "Boeing 737",
+     "airline": "Ryanair",
+     "travel_class": "Economy",
+     "flight_number": "FR 3072",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 113 kg"
+     ]
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 113000
+   },
+   "price": 1342,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pHVWpNd056SWFDZ2krQ2hBQUdnTkRXa3M0SEhERUxnPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJQUkciLG51bGwsIkZSIiwiMzA3MiJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 07:30"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-02-19 10:00"
+     },
+     "duration": 150,
+     "airplane": "Airbus A321",
+     "airline": "Vueling",
+     "travel_class": "Economy",
+     "flight_number": "VY 1194",
+     "ticket_also_sold_by": [
+      "Iberia"
+     ],
+     "legroom": "29 in",
+     "extensions": [
+      "Below average legroom (29 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "Stream media to your device",
+      "Carbon emissions estimate: 131 kg"
+     ]
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 132000
+   },
+   "price": 1806,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pXV1RFeE9UUWFDZ2lPRGhBQUdnTkRXa3M0SEhEUFBnPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJQUkciLG51bGwsIlZZIiwiMTE5NCJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 17:20"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-02-19 19:50"
+     },
+     "duration": 150,
+     "airplane": "Boeing 737",
+     "airline": "Ryanair",
+     "travel_class": "Economy",
+     "flight_number": "FR 3039",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 113 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 113000
+   },
+   "price": 1953,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pHVWpNd016a2FDZ2loRHhBQUdnTkRXa3M0SEhEYlF3PT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJQUkciLG51bGwsIkZSIiwiMzAzOSJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 14:55"
+     },
+     "arrival_airport": {
+      "name": "Letiště Václava Havla Praha",
+      "id": "PRG",
+      "time": "2027-02-19 17:25"
+     },
+     "duration": 150,
+     "airplane": "Boeing 737",
+     "airline": "Smartwings",
+     "travel_class": "Economy",
+     "flight_number": "QS 1059",
+     "ticket_also_sold_by": [
+      "Eurowings"
+     ],
+     "legroom": "29 in",
+     "extensions": [
+      "Below average legroom (29 in)",
+      "Stream media to your device",
+      "Carbon emissions estimate: 122 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "total_duration": 150,
+   "carbon_emissions": {
+    "this_flight": 122000
+   },
+   "price": 2236,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pSVXpFd05Ua2FDZ2k4RVJBQUdnTkRXa3M0SEhERFRRPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJQUkciLG51bGwsIlFTIiwiMTA1OSJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 10:50"
+     },
+     "arrival_airport": {
+      "name": "Vienna International Airport",
+      "id": "VIE",
+      "time": "2027-02-19 13:15"
+     },
+     "duration": 145,
+     "airplane": "Airbus A320",
+     "airline": "Vueling",
+     "travel_class": "Economy",
+     "flight_number": "VY 1218",
+     "ticket_also_sold_by": [
+      "Iberia"
+     ],
+     "legroom": "29 in",
+     "extensions": [
+      "Below average legroom (29 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "Stream media to your device",
+      "Carbon emissions estimate: 127 kg"
+     ]
+    }
+   ],
+   "total_duration": 145,
+   "carbon_emissions": {
+    "this_flight": 128000
+   },
+   "price": 2270,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1pXV1RFeU1UZ2FDZ2plRVJBQUdnTkRXa3M0SEhEYVRnPT0iLFtbIkJDTiIsIjIwMjctMDItMTkiLCJWSUUiLG51bGwsIlZZIiwiMTIxOCJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 09:55"
+     },
+     "arrival_airport": {
+      "name": "Vienna International Airport",
+      "id": "VIE",
+      "time": "2027-02-19 12:10"
+     },
+     "duration": 135,
+     "airplane": "Airbus A320",
+     "airline": "Austrian",
+     "travel_class": "Economy",
+     "flight_number": "OS 402",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "In-seat USB outlet",
+      "Carbon emissions estimate: 143 kg"
+     ]
+    }
+   ],
+   "total_duration": 135,
+   "carbon_emissions": {
+    "this_flight": 143000
+   },
+   "price": 2797,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1ZQVXpRd01ob0tDTzBWRUFBYUEwTmFTemdjY1AxZyIsW1siQkNOIiwiMjAyNy0wMi0xOSIsIlZJRSIsbnVsbCwiT1MiLCI0MDIiXV1d"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "id": "BCN",
+      "time": "2027-02-19 20:30"
+     },
+     "arrival_airport": {
+      "name": "Vienna International Airport",
+      "id": "VIE",
+      "time": "2027-02-19 22:50"
+     },
+     "duration": 140,
+     "airplane": "Airbus A320",
+     "airline": "Austrian",
+     "travel_class": "Economy",
+     "flight_number": "OS 406",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "In-seat USB outlet",
+      "Carbon emissions estimate: 143 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "total_duration": 140,
+   "carbon_emissions": {
+    "this_flight": 143000
+   },
+   "price": 2797,
+   "type": "One way",
+   "booking_token": "WyJDalJJVkVoSWRteEpiMEpNUjFWQlNWSXdYMUZDUnkwdExTMHRMUzB0TFc5cmVXRXhOa0ZCUVVGQlIzTlVhbEJ2U0hneE1GRkJFZ1ZQVXpRd05ob0tDTzBWRUFBYUEwTmFTemdjY1AxZyIsW1siQkNOIiwiMjAyNy0wMi0xOSIsIlZJRSIsbnVsbCwiT1MiLCI0MDYiXV1d"
+  }
+ ],
+ "airports": [
+  {
+   "departure": [
+    {
+     "airport": {
+      "id": "BCN",
+      "name": "Josep Tarradellas Barcelona-El Prat Airport"
+     },
+     "city": "Barcelona",
+     "country": "Spain",
+     "country_code": "ES",
+     "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQOk3xypjQxrqfZPlTUH5lubWcGBzOkdXv7IVkOL--w1FYohepC2Y1hN69JZMcmQsAOt2hIy7EWP0SfXA"
+    }
+   ],
+   "arrival": [
+    {
+     "airport": {
+      "id": "PRG",
+      "name": "Letiště Václava Havla Praha"
+     },
+     "city": "Prague",
+     "country": "Czechia",
+     "country_code": "CZ",
+     "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU618OYq-jH5rpL5UdivSJGQv1KGXsnOqaubCVhQLDyZ3cuoDoCfj5-h24kRhIQ2KNSn7u8hZha856sw"
+    },
+    {
+     "airport": {
+      "id": "VIE",
+      "name": "Vienna International Airport"
+     },
+     "city": "Vienna",
+     "country": "Austria",
+     "country_code": "AT",
+     "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUMJiI7ANvfPZb4tOkAuhFb3AzyA0uytRbhk1j85qdP3rZIlXpD3rWxYNwTjq-6R1sYE52h53-fxWmqA"
+    }
+   ]
+  }
+ ]
+}

@@ -11,16 +11,18 @@ import { groundTransportTable, nearbyReturnAirports } from "./groundTransport";
  * "Porovnat návrat na jiné letiště" (server only) — an explicit user action on
  * the trip detail. Two Google Flights one-way searches, never more:
  *   1. origin → destination on the departure date
- *   2. destination → origin + the chosen return airports on the return date
- *      (one request with several arrival airports; each flight keeps the
- *      airport it really lands at)
+ *   2. destination → origin + ONE chosen return airport on the return date
+ *      (one request with two arrival airports; each flight keeps the airport
+ *      it really lands at). Live 2026-12-05: BCN → PRG,VIE returned flights to
+ *      both airports; STN → PRG,PED,BRQ,OSR,VIE (five) came back empty.
  * The catalogue offer is only read: no new catalogue entry, no change of its
  * id, URL, price history, favourites or watch rules. The economics are
  * computed on the client (switching transport preference costs nothing).
  */
 
 export const OPEN_JAW_MAX_CREDITS = 2;
-export const OPEN_JAW_MAX_ALTERNATIVES = 4;
+/** Alternative return airports per comparison (plus the home airport = two arrival airports per request). */
+export const OPEN_JAW_MAX_ALTERNATIVES = 1;
 
 export type OpenJawLookup = {
   offerId: string;

@@ -89,7 +89,9 @@ describe("ground transport and return airports", () => {
     expect(nearbyReturnAirports("PRG").slice(0, 3)).toEqual(["PED", "BRQ", "OSR"]);
     expect(resolveReturnAirports("PRG", "BCN", undefined)).not.toContain("PRG");
     expect(resolveReturnAirports("VIE", "BTS", undefined)).not.toContain("BTS");
-    expect(resolveReturnAirports("PRG", "BCN", ["vie", "VIE", "PRG", "XXXX", "BRQ", "KTW", "OSR", "PED"])).toEqual(["VIE", "BRQ", "KTW", "OSR"]);
+    // One alternative per comparison: with the home airport that is two arrival airports, the live-verified shape.
+    expect(resolveReturnAirports("PRG", "BCN", ["vie", "VIE", "PRG", "XXXX", "BRQ", "KTW", "OSR", "PED"])).toEqual(["VIE"]);
+    expect(resolveReturnAirports("PRG", "BCN", undefined)).toHaveLength(1);
   });
 });
 
@@ -102,6 +104,16 @@ describe("open-jaw — recorded live answer and flag", () => {
     const c = compareOpenJaw({ origin: "PRG", destination: "STN", baselinePerPersonCzk: 1119, adults: 1, preference: "public", outbound: OUT.map((l) => ({ ...l, to: "STN" })), inbound: legs });
     expect(c.options).toHaveLength(0);
     expect(c.recommended).toBeUndefined();
+  });
+
+  it("two arrival airports in one request (live 2026-12-05, BCN → PRG,VIE): every flight keeps the airport it lands at", async () => {
+    const { flightsOneWayToLegs } = await import("@/lib/serpapi/oneWayNormalize");
+    const recorded = (await import("./flights-oneway-bcn-prg-vie.json")).default;
+    const legs = flightsOneWayToLegs(recorded as never, { from: "BCN", to: "PRG,VIE", date: "2027-02-19", adults: 1, currency: "CZK", now: new Date("2026-12-05T04:03:00Z") });
+    expect(new Set(legs.map((l) => l.to))).toEqual(new Set(["PRG", "VIE"]));
+    expect(legs.filter((l) => l.to === "VIE").length).toBeGreaterThan(0);
+    expect(Math.min(...legs.filter((l) => l.to === "PRG").map((l) => l.priceCzk))).toBe(1342);
+    expect(Math.min(...legs.filter((l) => l.to === "VIE").map((l) => l.priceCzk))).toBe(1098);
   });
 
   it("is off unless OPEN_JAW_ENABLED=true", async () => {
