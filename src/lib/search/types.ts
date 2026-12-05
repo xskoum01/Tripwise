@@ -58,6 +58,8 @@ export type ProviderName =
   | "serpapi-explore"
   | "serpapi-flights"
   | "serpapi-calendar"
+  | "ignav"
+  | "ignav-calendar"
   | "tripwise-catalogue"
   | "airline-search-link"
   | "open-meteo"

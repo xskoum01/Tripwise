@@ -1,0 +1,317 @@
+{
+ "origin": "PRG",
+ "destination": "FCO",
+ "dates": [
+  {
+   "departure_date": "2027-01-15",
+   "return_date": "2027-01-18",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-16",
+   "return_date": "2027-01-19",
+   "price": {
+    "amount": 1838.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-17",
+   "return_date": "2027-01-20",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-18",
+   "return_date": "2027-01-21",
+   "price": {
+    "amount": 1688.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-19",
+   "return_date": "2027-01-22",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-20",
+   "return_date": "2027-01-23",
+   "price": {
+    "amount": 1788.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-21",
+   "return_date": "2027-01-24",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-22",
+   "return_date": "2027-01-25",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-23",
+   "return_date": "2027-01-26",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-24",
+   "return_date": "2027-01-27",
+   "price": {
+    "amount": 2198.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-25",
+   "return_date": "2027-01-28",
+   "price": {
+    "amount": 1788.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-26",
+   "return_date": "2027-01-29",
+   "price": {
+    "amount": 1688.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-27",
+   "return_date": "2027-01-30",
+   "price": {
+    "amount": 1938.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-28",
+   "return_date": "2027-01-31",
+   "price": {
+    "amount": 1788.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-29",
+   "return_date": "2027-02-01",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-30",
+   "return_date": "2027-02-02",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-01-31",
+   "return_date": "2027-02-03",
+   "price": {
+    "amount": 1938.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-01",
+   "return_date": "2027-02-04",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-02",
+   "return_date": "2027-02-05",
+   "price": {
+    "amount": 1788.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-03",
+   "return_date": "2027-02-06",
+   "price": {
+    "amount": 1938.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-04",
+   "return_date": "2027-02-07",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-05",
+   "return_date": "2027-02-08",
+   "price": {
+    "amount": 1688.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-06",
+   "return_date": "2027-02-09",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-07",
+   "return_date": "2027-02-10",
+   "price": {
+    "amount": 2048.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-08",
+   "return_date": "2027-02-11",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-09",
+   "return_date": "2027-02-12",
+   "price": {
+    "amount": 1538.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-10",
+   "return_date": "2027-02-13",
+   "price": {
+    "amount": 1688.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-11",
+   "return_date": "2027-02-14",
+   "price": {
+    "amount": 2198.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-12",
+   "return_date": "2027-02-15",
+   "price": {
+    "amount": 2048.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-13",
+   "return_date": "2027-02-16",
+   "price": {
+    "amount": 2048.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  },
+  {
+   "departure_date": "2027-02-14",
+   "return_date": "2027-02-17",
+   "price": {
+    "amount": 2198.0,
+    "currency": "CZK",
+    "status": "unverified"
+   },
+   "status": "priced"
+  }
+ ],
+ "observed_at": "2026-12-05T13:29:07.136328Z"
+}
