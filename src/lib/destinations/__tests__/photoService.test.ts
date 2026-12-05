@@ -9,6 +9,9 @@ const COMMONS_THUMB = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab
 
 type Page = { qid: string; lead?: { file: string; width: number }; wikidata?: string[] };
 
+/** Commons files narrower than a usable photo. */
+const NARROW = new Set(["File:Kuala Lumpur with Petronas Towers.jpg"]);
+
 /** Stubbed Wikipedia summary, Wikidata P18 and Commons responses; records each request. */
 function wikimedia(pages: Record<string, Page>) {
   const calls: string[] = [];
@@ -30,8 +33,9 @@ function wikimedia(pages: Record<string, Page>) {
       const page = Object.values(pages).find((p) => p.qid === entity);
       return json({ claims: { P18: (page?.wikidata ?? []).map((value) => ({ mainsnak: { datavalue: { value } } })) } });
     }
-    calls.push(`commons:${url.searchParams.get("titles")}`);
-    return json({ query: { pages: { "1": { imageinfo: [{ thumburl: COMMONS_THUMB, descriptionurl: "https://commons.wikimedia.org/wiki/File:Photo.jpg", width: 4000, extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" }, Artist: { value: "<a href='#'>Autor</a>" } } }] } } } });
+    const file = url.searchParams.get("titles") ?? "";
+    calls.push(`commons:${file}`);
+    return json({ query: { pages: { "1": { imageinfo: [{ thumburl: COMMONS_THUMB, descriptionurl: "https://commons.wikimedia.org/wiki/File:Photo.jpg", width: NARROW.has(file) ? 564 : 4000, extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" }, Artist: { value: "<a href='#'>Autor</a>" } } }] } } } });
   });
   return { fetchStub, calls };
 }
@@ -54,6 +58,7 @@ describe("destination photo lookup", () => {
     Phuket: { qid: "Q182565", lead: { file: "Phuket_collage.jpg", width: 1200 }, wikidata: [] },
     Beijing: { qid: "Q956", lead: { file: "Skyline_of_Beijing.jpg", width: 6787 } },
     "en:Taipei City": { qid: "Q1867", wikidata: ["Taipei skyline.jpg"] },
+    "Kuala Lumpur": { qid: "Q1865", lead: { file: "KL_Composite2.jpg", width: 1500 }, wikidata: ["Kuala Lumpur with Petronas Towers.jpg", "Kl-skyline-at-night-2022.jpg"] },
   };
 
   it("uses the Wikidata image when the article leads with a collage, with licence and author from Commons", async () => {
@@ -83,6 +88,14 @@ describe("destination photo lookup", () => {
     expect(calls).toEqual(["summary:Beijing", "commons:File:Skyline_of_Beijing.jpg", "summary:Taipei City", "summary-en:Taipei City", "wikidata:Q1867", "commons:File:Taipei skyline.jpg"]);
   });
 
+  it("tries the next Wikidata image when the first is too narrow", async () => {
+    const { fetchStub, calls } = wikimedia(PAGES);
+    vi.stubGlobal("fetch", fetchStub);
+    const { resolvePhotos } = await import("../photoService");
+    expect((await resolvePhotos(["KUL"], 5, { delayMs: 0, hints: { KUL: { city: "Kuala Lumpur", country: "Malajsie" } } })).KUL?.src).toBe(COMMONS_THUMB);
+    expect(calls.slice(-2)).toEqual(["commons:File:Kuala Lumpur with Petronas Towers.jpg", "commons:File:Kl-skyline-at-night-2022.jpg"]);
+  });
+
   it("without a name an unknown airport is not looked up (and costs no request)", async () => {
     const { fetchStub, calls } = wikimedia(PAGES);
     vi.stubGlobal("fetch", fetchStub);
@@ -100,5 +113,12 @@ describe("destination photo lookup", () => {
     expect(await pendingPhotoLookups(["HKT"])).toEqual([]);
     await resolvePhotos(["HKT"], 5, { delayMs: 0 });
     expect(calls).toHaveLength(2);
+
+    // After the lookup improved, an explicit retry asks again — but only for results older than the cutoff.
+    const cutoff = new Date(Date.now() + 1000).toISOString();
+    expect(await pendingPhotoLookups(["HKT"], { retryNegativeBefore: cutoff })).toEqual(["HKT"]);
+    await resolvePhotos(["HKT"], 5, { delayMs: 0, retryNegativeBefore: cutoff });
+    expect(calls).toHaveLength(4);
+    expect(await pendingPhotoLookups(["HKT"], { retryNegativeBefore: new Date(0).toISOString() })).toEqual([]);
   });
 });

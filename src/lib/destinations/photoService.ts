@@ -94,19 +94,25 @@ function leadImageFile(summary: WikiSummary): string | undefined {
   return decodeURIComponent(original.source.split("?")[0].split("/").pop() ?? "").replace(/^\d+px-/, "") || undefined;
 }
 
+const MAX_WIKIDATA_CANDIDATES = 3;
+
 /**
- * The destination's representative image on Wikidata (P18). City articles often
- * lead with a collage (Bangkok, Dubai, Hanoi); P18 is a single photo.
+ * The destination's representative images on Wikidata (P18), usable photo files
+ * only. City articles often lead with a collage (Bangkok, Dubai, Hanoi); P18 is
+ * a single photo.
  */
-async function wikidataImageFile(entity: string | undefined): Promise<string | undefined> {
-  if (!entity || !/^Q\d+$/.test(entity)) return undefined;
+async function wikidataImageFiles(entity: string | undefined): Promise<string[]> {
+  if (!entity || !/^Q\d+$/.test(entity)) return [];
   const url = new URL("https://www.wikidata.org/w/api.php");
   url.searchParams.set("action", "wbgetclaims");
   url.searchParams.set("format", "json");
   url.searchParams.set("entity", entity);
   url.searchParams.set("property", "P18");
   const claims = await getJson<WikidataClaims>(url.toString());
-  return (claims.claims?.P18 ?? []).map((claim) => claim.mainsnak?.datavalue?.value).find((value): value is string => typeof value === "string" && isUsablePhotoFile(value));
+  return (claims.claims?.P18 ?? [])
+    .map((claim) => claim.mainsnak?.datavalue?.value)
+    .filter((value): value is string => typeof value === "string" && isUsablePhotoFile(value))
+    .slice(0, MAX_WIKIDATA_CANDIDATES);
 }
 
 /** The Commons file as a destination photo: licence known, wide enough, served from an allowed host. */
@@ -165,8 +171,13 @@ async function lookupWikimediaPhoto(code: string, hint?: DestinationHint): Promi
   const lead = leadImageFile(summary);
   const fromLead = lead ? await commonsPhoto(lead, alt) : null;
   if (fromLead) return fromLead;
-  const fromWikidata = await wikidataImageFile(summary.wikibase_item);
-  return fromWikidata && fromWikidata !== lead ? commonsPhoto(fromWikidata, alt) : null;
+  // The first candidate that passes the Commons checks (licence, width) wins.
+  for (const file of await wikidataImageFiles(summary.wikibase_item)) {
+    if (file === lead) continue;
+    const photo = await commonsPhoto(file, alt);
+    if (photo) return photo;
+  }
+  return null;
 }
 
 /** Hosts allowed in next.config.ts → images.remotePatterns. */
@@ -181,9 +192,10 @@ function isAllowedImageHost(url: string): boolean {
   }
 }
 
-function isFresh(entry: CachedPhoto | undefined): boolean {
+function isFresh(entry: CachedPhoto | undefined, retryNegativeBefore?: string): boolean {
   if (!entry) return false;
   if (entry.photo) return true;
+  if (retryNegativeBefore && entry.resolvedAt < retryNegativeBefore) return false;
   return Date.now() - new Date(entry.resolvedAt).getTime() < NEGATIVE_TTL_MS;
 }
 
@@ -200,16 +212,21 @@ export async function getCachedPhotos(codes: string[]): Promise<PhotoMap> {
   return map;
 }
 
+export type PendingOptions = {
+  /** Negative results resolved before this time (ISO) are looked up again, e.g. after the lookup improved. */
+  retryNegativeBefore?: string;
+};
+
 /** Codes that still need a lookup: no local photo and no fresh cache entry. */
-export async function pendingPhotoLookups(codes: string[]): Promise<string[]> {
+export async function pendingPhotoLookups(codes: string[], options: PendingOptions = {}): Promise<string[]> {
   const cache = await photoStore().read();
-  return [...new Set(codes)].filter((code) => !hasLocalPhoto(code) && !isFresh(cache.photos[code]));
+  return [...new Set(codes)].filter((code) => !hasLocalPhoto(code) && !isFresh(cache.photos[code], options.retryNegativeBefore));
 }
 
 /** What the catalogue knows about a destination, for airports missing from the registry. */
 export type DestinationHint = { city?: string; country?: string };
 
-export type ResolveOptions = {
+export type ResolveOptions = PendingOptions & {
   /** Pause between lookups; longer pauses keep a large backfill under Wikimedia's rate limit. */
   delayMs?: number;
   /** City/country per airport code, e.g. from catalogue offers. */
@@ -222,7 +239,7 @@ export type ResolveOptions = {
  */
 export async function resolvePhotos(codes: string[], limit: number, options: ResolveOptions = {}): Promise<PhotoMap> {
   const unique = [...new Set(codes)];
-  const missing = (await pendingPhotoLookups(unique)).slice(0, limit);
+  const missing = (await pendingPhotoLookups(unique, options)).slice(0, limit);
   const delayMs = options.delayMs ?? DELAY_BETWEEN_LOOKUPS_MS;
 
   if (missing.length > 0) {
