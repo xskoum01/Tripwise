@@ -56,7 +56,7 @@ export function EurotripDetail({ itinerary, photos, now, expired, liveRefresh }:
 
       {expired && (
         <div role="status" className="mb-4 rounded-[18px] bg-sun-bg px-5 py-4 text-[15px] font-medium text-sun-fg">
-          Tento Eurotrip už vypršel — ceny jsme dlouho neověřili nebo se blíží první odlet. Údaje níže jsou z poslední kontroly a nemusí platit.
+          Tento Eurotrip už vypršel — ceny jsou ze starší kontroly nebo se blíží první odlet. Údaje níže jsou z poslední kontroly a nemusí platit.
         </div>
       )}
 

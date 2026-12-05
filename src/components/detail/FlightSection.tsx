@@ -163,7 +163,7 @@ export function FlightSection({
             <div className="text-[13px] font-semibold text-muted">Zpáteční letenka / os.</div>
             <div className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.02em]">{formatCzk(offer.priceCzk)}</div>
             <div className={`mt-0.5 text-[13px] ${fresh.freshness === "stale" || fresh.freshness === "expired" ? "font-semibold text-sun-fg" : "text-muted"}`}>
-              {PRICE_KIND_SHORT[kind]} · {fresh.freshness === "stale" || fresh.freshness === "expired" ? fresh.label : `zjištěno ${fresh.label}`}
+              {PRICE_KIND_SHORT[kind]} · {fresh.label}
               {baggage ? ` · ${baggage}` : ""}
             </div>
           </div>
