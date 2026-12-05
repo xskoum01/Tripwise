@@ -3,11 +3,10 @@ import { DiscoveryCatalogue } from "@/components/discovery/DiscoveryCatalogue";
 import { DiscoveryHero } from "@/components/discovery/DiscoveryHero";
 import { FeaturedOffers } from "@/components/discovery/FeaturedOffers";
 import { EmptyCatalogue, HowItWorks, WatchCta } from "@/components/discovery/HomeSections";
-import { LongHaulSection } from "@/components/discovery/LongHaulSection";
 import { RecentStrip } from "@/components/discovery/RecentStrip";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
 import { WatchAutoCheck } from "@/components/watch/WatchAutoCheck";
-import { isHighlightWorthy, longHaulHighlights, pickFeatured } from "@/lib/discovery/browse";
+import { isHighlightWorthy, pickFeatured } from "@/lib/discovery/browse";
 import { getCatalogueSnapshot } from "@/lib/discovery/queries";
 import { formatRelative, fromWithNumber, pluralCz } from "@/lib/format/czech";
 
@@ -40,7 +39,6 @@ export default async function DiscoverPage() {
         <>
           <RecentStrip offers={highlightable.length >= 5 ? highlightable : offers} photos={photos} now={snapshot.generatedAt} updatedLabel={updatedLabel} />
           <FeaturedOffers picks={pickFeatured(offers, now, (code) => Boolean(photos[code]))} photos={photos} />
-          <LongHaulSection groups={longHaulHighlights(offers)} photos={photos} now={snapshot.generatedAt} priceInsights={snapshot.priceInsights} />
           <DiscoveryCatalogue offers={offers} photos={photos} now={snapshot.generatedAt} priceInsights={snapshot.priceInsights} />
           {/* Watch rules are checked against the offers already on this page (no extra request). */}
           <WatchAutoCheck offers={offers} />

@@ -7,9 +7,11 @@ import { getDestinationProfile } from "./profiles";
  * Server-side destination photo resolution.
  *
  * Order: local design photo → cached lookup → Wikimedia Commons lead image of
- * the Czech Wikipedia article (photos only, collages/maps/PNG/SVG rejected),
- * with author + licence from the Commons file metadata. Lookups happen during
- * discovery scans (bounded) or on explicit request — never on a plain page view.
+ * the Czech Wikipedia article → the destination's Wikidata image (P18) when the
+ * lead image is unusable (photos only, collages/maps/PNG/SVG rejected), with
+ * author + licence from the Commons file metadata. Lookups happen during
+ * discovery scans (bounded), on explicit request or in the photo backfill
+ * (`scripts/backfill-photos.ts`) — never on a plain page view.
  * A negative result is cached too, so we do not retry missing photos constantly.
  */
 
@@ -39,12 +41,18 @@ function stripHtml(value: string | undefined): string {
     .trim();
 }
 
-function isUsablePhotoUrl(url: string): boolean {
-  const lower = decodeURIComponent(url).toLowerCase();
-  if (!/\.(jpe?g)$/.test(lower.split("?")[0])) return false;
+/** A photo file (JPEG), not a collage, map, flag, coat of arms or logo. */
+function isUsablePhotoFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  if (!/\.(jpe?g)$/.test(lower)) return false;
   return !/(collage|montage|map|mapa|flag|vlajka|coat_of_arms|znak|logo|location)/.test(lower);
 }
 
+function isUsablePhotoUrl(url: string): boolean {
+  return isUsablePhotoFile(decodeURIComponent(url.split("?")[0]));
+}
+
+const MIN_PHOTO_WIDTH = 800;
 const DELAY_BETWEEN_LOOKUPS_MS = 1000;
 
 /** Wikimedia asked us to slow down — stop the current batch, do not cache a negative result. */
@@ -57,7 +65,7 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-type WikiSummary = { originalimage?: { source: string; width: number }; title?: string };
+type WikiSummary = { originalimage?: { source: string; width: number }; title?: string; wikibase_item?: string };
 type CommonsResponse = {
   query?: {
     pages?: Record<
@@ -66,32 +74,46 @@ type CommonsResponse = {
         imageinfo?: Array<{
           thumburl?: string;
           descriptionurl?: string;
+          width?: number;
           extmetadata?: Record<string, { value?: string }>;
         }>;
       }
     >;
   };
 };
+type WikidataClaims = { claims?: { P18?: Array<{ mainsnak?: { datavalue?: { value?: unknown } } }> } };
 
-async function lookupWikimediaPhoto(code: string): Promise<DestinationPhoto | null> {
-  const profile = getDestinationProfile(code);
-  const title = profile.wikiTitle ?? profile.city;
-  if (!title || title === code) return null;
-
-  const summary = await getJson<WikiSummary>(`https://cs.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+/** Commons file name of the article's lead image, when it is a usable photo. */
+function leadImageFile(summary: WikiSummary): string | undefined {
   const original = summary.originalimage;
-  if (!original || original.width < 800 || !isUsablePhotoUrl(original.source)) return null;
-
+  if (!original || original.width < MIN_PHOTO_WIDTH || !isUsablePhotoUrl(original.source)) return undefined;
   // Lead images are often served as thumbnails ("…/thumb/a/ab/Name.jpg/3840px-Name.jpg");
   // strip the size prefix to get the Commons file name.
-  const fileName = decodeURIComponent(original.source.split("?")[0].split("/").pop() ?? "").replace(/^\d+px-/, "");
-  if (!fileName) return null;
+  return decodeURIComponent(original.source.split("?")[0].split("/").pop() ?? "").replace(/^\d+px-/, "") || undefined;
+}
 
+/**
+ * The destination's representative image on Wikidata (P18). City articles often
+ * lead with a collage (Bangkok, Dubai, Hanoi); P18 is a single photo.
+ */
+async function wikidataImageFile(entity: string | undefined): Promise<string | undefined> {
+  if (!entity || !/^Q\d+$/.test(entity)) return undefined;
+  const url = new URL("https://www.wikidata.org/w/api.php");
+  url.searchParams.set("action", "wbgetclaims");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("entity", entity);
+  url.searchParams.set("property", "P18");
+  const claims = await getJson<WikidataClaims>(url.toString());
+  return (claims.claims?.P18 ?? []).map((claim) => claim.mainsnak?.datavalue?.value).find((value): value is string => typeof value === "string" && isUsablePhotoFile(value));
+}
+
+/** The Commons file as a destination photo: licence known, wide enough, served from an allowed host. */
+async function commonsPhoto(fileName: string, alt: string): Promise<DestinationPhoto | null> {
   const commonsUrl = new URL("https://commons.wikimedia.org/w/api.php");
   commonsUrl.searchParams.set("action", "query");
   commonsUrl.searchParams.set("format", "json");
   commonsUrl.searchParams.set("prop", "imageinfo");
-  commonsUrl.searchParams.set("iiprop", "url|extmetadata");
+  commonsUrl.searchParams.set("iiprop", "url|size|extmetadata");
   commonsUrl.searchParams.set("iiurlwidth", "1280");
   commonsUrl.searchParams.set("titles", `File:${fileName}`);
   const commons = await getJson<CommonsResponse>(commonsUrl.toString());
@@ -100,11 +122,12 @@ async function lookupWikimediaPhoto(code: string): Promise<DestinationPhoto | nu
   const license = stripHtml(meta.LicenseShortName?.value);
   const author = stripHtml(meta.Artist?.value) || "neznámý autor";
   if (!info?.thumburl || !license) return null; // no licence info → do not use
+  if (info.width !== undefined && info.width < MIN_PHOTO_WIDTH) return null;
   if (!isAllowedImageHost(info.thumburl)) return null; // must match next.config images.remotePatterns
 
   return {
     src: info.thumburl,
-    alt: `${profile.city}, ${profile.country}`,
+    alt,
     kind: "wikimedia",
     credit: {
       author: author.slice(0, 120),
@@ -113,6 +136,20 @@ async function lookupWikimediaPhoto(code: string): Promise<DestinationPhoto | nu
       sourceUrl: info.descriptionurl ?? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(fileName)}`,
     },
   };
+}
+
+async function lookupWikimediaPhoto(code: string): Promise<DestinationPhoto | null> {
+  const profile = getDestinationProfile(code);
+  const title = profile.wikiTitle ?? profile.city;
+  if (!title || title === code) return null;
+
+  const summary = await getJson<WikiSummary>(`https://cs.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+  const alt = `${profile.city}, ${profile.country}`;
+  const lead = leadImageFile(summary);
+  const fromLead = lead ? await commonsPhoto(lead, alt) : null;
+  if (fromLead) return fromLead;
+  const fromWikidata = await wikidataImageFile(summary.wikibase_item);
+  return fromWikidata && fromWikidata !== lead ? commonsPhoto(fromWikidata, alt) : null;
 }
 
 /** Hosts allowed in next.config.ts → images.remotePatterns. */
@@ -146,19 +183,30 @@ export async function getCachedPhotos(codes: string[]): Promise<PhotoMap> {
   return map;
 }
 
+/** Codes that still need a lookup: no local photo and no fresh cache entry. */
+export async function pendingPhotoLookups(codes: string[]): Promise<string[]> {
+  const cache = await photoStore().read();
+  return [...new Set(codes)].filter((code) => !hasLocalPhoto(code) && !isFresh(cache.photos[code]));
+}
+
+export type ResolveOptions = {
+  /** Pause between lookups; longer pauses keep a large backfill under Wikimedia's rate limit. */
+  delayMs?: number;
+};
+
 /**
  * Resolves photos for codes that are not cached yet, at most `limit` network
  * lookups per call, sequentially (polite to Wikimedia). Returns the full map.
  */
-export async function resolvePhotos(codes: string[], limit: number): Promise<PhotoMap> {
+export async function resolvePhotos(codes: string[], limit: number, options: ResolveOptions = {}): Promise<PhotoMap> {
   const unique = [...new Set(codes)];
-  const cache = await photoStore().read();
-  const missing = unique.filter((code) => !hasLocalPhoto(code) && !isFresh(cache.photos[code])).slice(0, limit);
+  const missing = (await pendingPhotoLookups(unique)).slice(0, limit);
+  const delayMs = options.delayMs ?? DELAY_BETWEEN_LOOKUPS_MS;
 
   if (missing.length > 0) {
     const resolved: Record<string, CachedPhoto> = {};
     for (const [index, code] of missing.entries()) {
-      if (index > 0) await new Promise((resolve) => setTimeout(resolve, DELAY_BETWEEN_LOOKUPS_MS));
+      if (index > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
       let photo: DestinationPhoto | null = null;
       try {
         photo = await lookupWikimediaPhoto(code);

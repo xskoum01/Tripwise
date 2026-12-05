@@ -2,7 +2,7 @@ import { distanceFromOriginKm, getDestinationProfile } from "@/lib/destinations/
 import { originGenitive } from "@/lib/format/czech";
 import { rankVariants, recommendedVariant, type RankedVariant, type VariantInput } from "@/lib/flights/variantPolicy";
 import { pickRepresentative, usableDestinationHours, type StayFacts } from "@/lib/search/durationPolicy";
-import { browsePolicyFor, isImpracticallyShort, isLongHaulOffer, matchesGeo, withinSoftBudget, type GeoFilter } from "./geography";
+import { browsePolicyFor, isExoticOffer, isImpracticallyShort, matchesGeo, type GeoFilter } from "./geography";
 import type { CatalogueOffer } from "./types";
 
 /**
@@ -10,7 +10,7 @@ import type { CatalogueOffer } from "./types";
  * Pure functions over already-loaded offers — no provider calls.
  */
 
-export type CategoryFilter = "all" | "beach" | "city" | "weekend" | "warm" | "u2000" | "last";
+export type CategoryFilter = "all" | "beach" | "city" | "weekend" | "warm" | "exotic" | "u2000" | "last";
 export type BudgetFilter = "all" | "f2000" | "f3000" | "t10000" | "t15000";
 export type DurationFilter = "all" | "wk" | "mid" | "long";
 export type SortOrder = "recommended" | "new" | "price" | "soon";
@@ -21,7 +21,7 @@ export type BrowseFilters = {
   period: string; // "all" or YYYY-MM
   budget: BudgetFilter;
   duration: DurationFilter;
-  /** Evropa / Exotika / Celý svět (default: everything, as before). */
+  /** Celý svět / Evropa / Asie (default: everything, as before). */
   region: GeoFilter;
   sort: SortOrder;
 };
@@ -34,6 +34,7 @@ export const CATEGORY_OPTIONS: Array<[CategoryFilter, string]> = [
   ["city", "Města"],
   ["weekend", "Na víkend"],
   ["warm", "Za teplem"],
+  ["exotic", "Exotika"],
   ["u2000", "Letenky do 2 000 Kč"],
   ["last", "Last minute"],
 ];
@@ -70,6 +71,8 @@ function matchesCategory(offer: CatalogueOffer, category: CategoryFilter, now: D
       return offer.nights <= 3;
     case "warm":
       return (offer.weather?.maxTempC ?? -Infinity) >= WARM_THRESHOLD_C;
+    case "exotic":
+      return isExoticOffer(offer);
     case "u2000":
       return offer.priceCzk < 2000;
     case "last":
@@ -196,19 +199,6 @@ export function pickFeatured(offers: CatalogueOffer[], now: Date, hasPhoto: (cod
   if (picks.length < 3) take(withPhotoFirst(byPrice(worthy)), () => "Nejlevnější letenka");
 
   return picks.length === 3 ? picks : [];
-}
-
-/**
- * "Za hranice Evropy": real long-haul offers worth highlighting, one card per
- * destination, so they are not drowned by cheap European flights. Offers within
- * the illustrative regional budget come first, then by interest. Empty when the
- * catalogue has no long-haul offers (the section is then not rendered).
- */
-export function longHaulHighlights(offers: CatalogueOffer[], limit = 4): DestinationGroup[] {
-  const candidates = offers.filter((offer) => isLongHaulOffer(offer) && isHighlightWorthy(offer));
-  return groupByDestination(candidates)
-    .sort((a, b) => Number(withinSoftBudget(b.primary)) - Number(withinSoftBudget(a.primary)) || interestScore(b.primary) - interestScore(a.primary))
-    .slice(0, limit);
 }
 
 // ── Flight variants ──────────────────────────────────────────────────────────
