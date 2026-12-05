@@ -8,7 +8,9 @@
 //
 // RULES:
 //   - Never set manual-ok unless you personally opened the URL and saw prefilled results.
-//   - If validationStatus is "manual-broken", the builder falls back to homepage.
+//   - Only "manual-ok" formats are ever shown to users (isVerifiedSearchFormat). Every
+//     other status falls back to the airline homepage: a guessed URL may 404
+//     (Condor's old flight-search.jsp did, reported on 2026-12-05).
 //   - Do not run automated crawlers, headless browsers, or CAPTCHA bypass to test.
 
 export type LinkValidationStatus =
@@ -32,15 +34,17 @@ export const AIRLINE_LINK_VALIDATION: Record<string, ValidationRecord> = {
   },
 
   wizz: {
-    validationStatus: "untested",
+    validationStatus: "manual-ok",
+    lastValidatedAt: "2026-12-05",
     validationNote:
-      "Path format /en-gb/booking/select-flight/{org}/{dst}/{dep}/{ret}/... observed on site. May require active session cookie or redirect to homepage. Test manually.",
+      "/en-gb/booking/select-flight/BUD/BCN/2027-05-03/2027-05-10/2/0/0/0/all opened the select-flight page for BUD ⇄ BCN with the May date strip on the chosen days.",
   },
 
   easyjet: {
-    validationStatus: "untested",
+    validationStatus: "manual-broken",
+    lastValidatedAt: "2026-12-05",
     validationNote:
-      "/en/cheap-flights/{org}/{dst}?departDate= format observed. Some routes may redirect to homepage. Test with PRG→BCN.",
+      "/en/cheap-flights/prg/lgw?departDate=… only opens the generic route landing page (no dates, no passengers) — not a pre-filled search.",
   },
 
   pegasus: {
@@ -92,9 +96,10 @@ export const AIRLINE_LINK_VALIDATION: Record<string, ValidationRecord> = {
   },
 
   condor: {
-    validationStatus: "untested",
+    validationStatus: "manual-ok",
+    lastValidatedAt: "2026-12-05",
     validationNote:
-      "/en/flight-booking/flight-search.jsp?s.depAPorts=... format. Condor JSP-based search. Date format is DD.MM.YYYY. Test manually.",
+      "The old /en/flight-booking/flight-search.jsp returns HTTP 404. /tca/en/flight/search?action=search&origin=VIE&destination=BKK&outboundDate=2027-05-03&inboundDate=2027-05-16&adults=2 opens the result page: outbound 3 May and inbound 16 May 2027, Vienna ⇄ Bangkok, 2 adults.",
   },
 
   ajet: {
@@ -125,6 +130,11 @@ export const AIRLINE_LINK_VALIDATION: Record<string, ValidationRecord> = {
     validationNote: "Homepage only. Charter carrier — online booking limited.",
   },
 };
+
+/** True only for URL formats someone opened by hand and saw pre-filled; nothing else may reach users. */
+export function isVerifiedSearchFormat(airlineId: string): boolean {
+  return AIRLINE_LINK_VALIDATION[airlineId]?.validationStatus === "manual-ok";
+}
 
 // Czech-language tooltip text for each validation status.
 export const VALIDATION_TOOLTIP: Record<LinkValidationStatus, string> = {
