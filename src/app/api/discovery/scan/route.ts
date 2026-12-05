@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { photoHintsFromOffers } from "@/lib/destinations/photoBackfill";
 import { resolvePhotos } from "@/lib/destinations/photoService";
 import { getDiscoveryConfig } from "@/lib/discovery/config";
 import { getScanAvailability } from "@/lib/discovery/queries";
@@ -69,7 +70,9 @@ export async function POST(request: Request) {
           }
         : undefined,
       onDestinations: async (codes) => {
-        await resolvePhotos(codes, config.photoLookupsPerScan);
+        // Offer names let photos resolve for airports the destination registry does not know.
+        const hints = photoHintsFromOffers((await repository.read()).offers);
+        await resolvePhotos(codes, config.photoLookupsPerScan, { hints });
       },
     });
     const after = await repository.read();

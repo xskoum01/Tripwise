@@ -5,9 +5,9 @@ import { catalogueSnapshot } from "@/lib/search/__tests__/replay";
 import { exploreToItineraries, type ExploreResponse } from "@/lib/serpapi/normalize";
 import { normalizeCurrency } from "@/lib/search/postProcessResults";
 import { estimateTripTotalCost } from "@/lib/search/tripCost";
-import { applyFilters, DEFAULT_FILTERS, groupByDestination, isHighlightWorthy, longHaulHighlights } from "../browse";
+import { applyFilters, CATEGORY_OPTIONS, DEFAULT_FILTERS, groupByDestination, isHighlightWorthy } from "../browse";
 import { emptyCatalogue, mergeItineraries } from "../catalogue";
-import { isLongHaulOffer, matchesGeo, regionOfOffer } from "../geography";
+import { GEO_OPTIONS, isExoticOffer, isLongHaulOffer, matchesGeo, regionOfOffer } from "../geography";
 import type { CatalogueOffer } from "../types";
 
 const NOW = new Date("2026-12-04T09:00:00Z");
@@ -28,7 +28,11 @@ function longHaulOffers(): CatalogueOffer[] {
 
 const european = () => catalogueSnapshot().offers;
 
-describe("geographic filter (Evropa / Exotika / Celý svět)", () => {
+describe("geographic filter (Celý svět / Evropa / Asie)", () => {
+  it("offers exactly Celý svět, Evropa, Asie — Exotika is a category, not a region", () => {
+    expect(GEO_OPTIONS.map(([, label]) => label)).toEqual(["Celý svět", "Evropa", "Asie"]);
+  });
+
   it("derives the region from the stored country — old catalogue JSON works unchanged", () => {
     const offers = european();
     expect(offers.length).toBeGreaterThan(50);
@@ -42,14 +46,16 @@ describe("geographic filter (Evropa / Exotika / Celý svět)", () => {
   it("splits a mixed catalogue; default keeps everything", () => {
     const offers = [...european(), ...longHaulOffers()];
     const europe = applyFilters(offers, { ...DEFAULT_FILTERS, region: "europe" }, NOW);
-    const exotic = applyFilters(offers, { ...DEFAULT_FILTERS, region: "exotic" }, NOW);
+    const asia = applyFilters(offers, { ...DEFAULT_FILTERS, region: "asia" }, NOW);
     expect(applyFilters(offers, DEFAULT_FILTERS, NOW)).toHaveLength(offers.length);
     expect(europe.some((o) => o.destinationCode === "BKK")).toBe(false);
-    expect(exotic.some((o) => o.destinationCode === "BKK")).toBe(true);
-    expect(exotic.some((o) => o.destinationCode === "PEK")).toBe(true); // unknown airport, known country
-    expect(exotic.some((o) => regionOfOffer(o) === "europe")).toBe(false);
+    expect(asia.some((o) => o.destinationCode === "BKK")).toBe(true);
+    expect(asia.some((o) => o.destinationCode === "PEK")).toBe(true); // unknown airport, known country
+    expect(asia.some((o) => o.destinationCode === "JFK")).toBe(false); // North America is exotic, not Asia
+    expect(asia.some((o) => regionOfOffer(o) === "europe")).toBe(false);
     expect(matchesGeo({ destinationCode: "TFS", country: "Španělsko" }, "europe")).toBe(true);
-    expect(matchesGeo({ destinationCode: "ZZZ", country: "Neznámo" }, "exotic")).toBe(false);
+    expect(matchesGeo({ destinationCode: "DXB", country: "Spojené arabské emiráty" }, "asia")).toBe(true); // Middle East is in Asia
+    expect(matchesGeo({ destinationCode: "ZZZ", country: "Neznámo" }, "asia")).toBe(false);
   });
 
   it("long-haul offers keep estimates labelled per region", () => {
@@ -59,19 +65,44 @@ describe("geographic filter (Evropa / Exotika / Celý svět)", () => {
   });
 });
 
-describe("„Za hranice Evropy“ and highlighting", () => {
-  it("no long-haul offers → no section (never demo data)", () => {
-    expect(longHaulHighlights(european())).toEqual([]);
+describe("„Exotika“ category in the catalogue", () => {
+  const exotic = { ...DEFAULT_FILTERS, category: "exotic" as const };
+
+  it("sits right after „Za teplem“", () => {
+    const labels = CATEGORY_OPTIONS.map(([, label]) => label);
+    expect(labels).toEqual(["Všechny výlety", "K moři", "Města", "Na víkend", "Za teplem", "Exotika", "Letenky do 2 000 Kč", "Last minute"]);
   });
 
-  it("shows long-haul destinations only, one card each, within the soft budget first", () => {
-    const groups = longHaulHighlights([...european(), ...longHaulOffers()]);
-    expect(groups.length).toBe(4);
-    expect(groups.every((g) => isLongHaulOffer(g.primary))).toBe(true);
-    expect(new Set(groups.map((g) => g.key)).size).toBe(groups.length);
-    expect(groups.every((g) => g.primary.nights >= 7)).toBe(true);
+  it("„Všechny výlety“ keeps European and exotic trips; „Exotika“ holds every long-haul offer and nothing European", () => {
+    const longHaul = longHaulOffers();
+    const offers = [...european(), ...longHaul];
+    const all = applyFilters(offers, DEFAULT_FILTERS, NOW);
+    expect(all.some((o) => regionOfOffer(o) === "europe")).toBe(true);
+    expect(longHaul.every((o) => all.includes(o))).toBe(true);
+    const shown = applyFilters(offers, exotic, NOW);
+    expect(shown.every(isExoticOffer)).toBe(true);
+    expect(longHaul.filter(isLongHaulOffer).every((o) => shown.includes(o))).toBe(true);
+    expect(isExoticOffer({ destinationCode: "ZZZ", country: "Neznámo" })).toBe(false);
   });
 
+  it("combines with the region and the other filters", () => {
+    const offers = [...european(), ...longHaulOffers()];
+    expect(applyFilters(offers, { ...exotic, region: "europe" }, NOW)).toEqual([]);
+    const exoticAsia = applyFilters(offers, { ...exotic, region: "asia" }, NOW);
+    expect(exoticAsia.length).toBeGreaterThan(0);
+    expect(exoticAsia.every((o) => matchesGeo(o, "asia") && isExoticOffer(o))).toBe(true);
+    const fromVie = applyFilters(offers, { ...exotic, airport: "VIE", duration: "long" }, NOW);
+    expect(fromVie.length).toBeGreaterThan(0);
+    expect(fromVie.every((o) => o.origin === "VIE" && o.nights >= 6 && isExoticOffer(o))).toBe(true);
+    const month = offers.find(isExoticOffer)!.departDate.slice(0, 7);
+    expect(applyFilters(offers, { ...exotic, period: month }, NOW).every((o) => o.departDate.startsWith(month))).toBe(true);
+    const cheapest = Math.min(...offers.filter(isExoticOffer).map((o) => o.totalTripEstimateCzk ?? Infinity));
+    const budget = cheapest <= 15000 ? "t15000" : "f3000";
+    expect(applyFilters(offers, { ...exotic, budget }, NOW).every((o) => isExoticOffer(o) && (budget === "f3000" ? o.priceCzk <= 3000 : (o.totalTripEstimateCzk ?? Infinity) <= 15000))).toBe(true);
+  });
+});
+
+describe("long-haul highlighting", () => {
   it("an impractically short long-haul stay is never a highlight; one connection does not matter", () => {
     const bangkok = longHaulOffers().find((o) => o.destinationCode === "BKK")!;
     expect(bangkok.flight.direct).toBe(false);

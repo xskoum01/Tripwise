@@ -1,6 +1,6 @@
-import { flightVariantsFor, groupByDestination, isHighlightWorthy, longHaulHighlights, pickFeatured, sortOffers } from "@/lib/discovery/browse";
+import { flightVariantsFor, groupByDestination, isHighlightWorthy, pickFeatured, sortOffers } from "@/lib/discovery/browse";
 import { activeOffers } from "@/lib/discovery/catalogue";
-import { isLongHaulOffer, regionOfOffer } from "@/lib/discovery/geography";
+import { isExoticOffer, isLongHaulOffer, regionOfOffer } from "@/lib/discovery/geography";
 import { withCurrentDisplay } from "@/lib/discovery/offerFactory";
 import { DEFAULT_EXCLUDED_ROUTES, withRelevantRoutes } from "@/lib/discovery/routeRelevance";
 import type { CatalogueOffer, CatalogueState } from "@/lib/discovery/types";
@@ -46,7 +46,8 @@ export type CatalogueMetrics = {
   rubric: { headlines: number; sensible: number; rate: number; failures: Array<{ id: string; rule: RubricId; detail: string }> };
   regionalHeadlines: Array<{ id: string; km: number }>;
   featured: Array<{ id: string; tag: string }>;
-  longHaulHighlights: string[];
+  /** Destinations under the "Exotika" category of the catalogue. */
+  exoticDestinations: number;
   highlightWorthyDestinations: number;
 };
 
@@ -174,7 +175,7 @@ export function catalogueMetrics(state: CatalogueState, now: Date, hasPhoto: (co
       .map((o) => ({ id: o.id, km: Math.round(distanceFromOriginKm(o.origin, o.destinationCode) ?? Infinity) }))
       .filter((x) => x.km < 450),
     featured: pickFeatured(shown, now, hasPhoto).map((p) => ({ id: p.offer.id, tag: p.tag })),
-    longHaulHighlights: longHaulHighlights(shown).map((g) => g.primary.id),
+    exoticDestinations: groupByDestination(shown.filter(isExoticOffer)).length,
     highlightWorthyDestinations: new Set(shown.filter(isHighlightWorthy).map((o) => `${o.city}|${o.country}`)).size,
   };
 }

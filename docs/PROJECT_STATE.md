@@ -10,7 +10,7 @@ accommodation), plus a Czech natural-language search. Not a booking engine.
 
 | Route | Purpose |
 |---|---|
-| `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", "Za hranice Evropy" (only with real long-haul offers), catalogue with Kam / category / airport / period / budget / length filters |
+| `/` **Objevuj** | Discovery homepage: hero search, "Právě nalezeno", "Úlovky týdne", catalogue with category chips (incl. "Exotika") and Kam / airport / period / budget / length filters |
 | `/trips/[slug]` | Trip detail (`seville-from-prague-52f56a61`): photo hero, date selector, "Varianty letu", "Tvůj let", booking links (mixed-airline split), open-jaw section (flag), accommodation presets, weather, costs |
 | `/search` **Vyhledávač** | Intelligent search with parsed chips, advanced filters, trip cards, alternatives, saved searches, "Hlídat toto hledání", collapsed diagnostics |
 | `/watchlist` **Hlídač letenek** | Watches (exact flight, Eurotrip, and one universal "travel opportunity" form over the legacy destination / holiday / opportunity kinds), "Nové příležitosti" feed, compact watch cards with offers sheet, paused/ended section, saved searches, newly discovered offers |
@@ -154,8 +154,11 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   connection is not penalised like a regional one (isolated scoring relief, global weights unchanged).
   Far trips under 7 nights (Gulf under 4) are never highlighted. Unknown destinations get per-region
   accommodation estimates (labelled as estimates).
-- Catalogue filter "Kam: Celý svět / Evropa / Exotika" (region derived from the stored country, no new
-  field) and the homepage section "Za hranice Evropy" (only when real long-haul offers exist).
+- Long-haul offers live in the one homepage catalogue "Čerstvě objevené výlety" (no separate section).
+  Category chip "Exotika" (after "Za teplem") = destination known to lie outside Europe (`isExoticOffer`);
+  geographic filter "Kam: Celý svět / Evropa / Asie" — Asie = the regions of the search scope "Asie"
+  (Asia, Middle East, Indian Ocean; `REGION_SCOPES.asia`). Region derived from the stored country, no
+  new field; category and region combine with the airport, period, budget and length filters.
 - Long-haul discovery profiles are rotated after the European ones (max 2 steps per scan, same credit cap).
 
 ### Hlídač (watch rules)
@@ -241,7 +244,12 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
   (shown on every offer). No background monitoring and no notifications outside the open page.
 - Trip cost estimate excludes food/entries; accommodation is a rough per-destination average.
 - Booking.com parameters were verified manually on 2026-12-02 and can change.
-- Wikimedia rate limits mean photos fill in gradually over several scans.
+- Wikimedia rate limits mean photos fill in gradually over several scans. Without a scan (no SerpApi
+  credit): `DISCOVERY_DATA_DIR=<data dir> npx vite-node -c vitest.config.ts scripts/backfill-photos.ts`
+  fills missing photos of catalogue destinations (paced, safe to repeat; `PHOTO_BACKFILL_RETRY_MISSING=1`
+  also retries older "no photo" results). Airports unknown to the registry are named from the offer's
+  city (backfill and scan); a missing Czech article falls back to English; when the article leads with a
+  collage, the destination's Wikidata images (P18) are tried, with the same Commons licence/width check.
 - Only the Asia and North America Explore areas are live-verified; Africa/Oceania ids are unverified, the
   Indian Ocean and Caribbean are narrowed from a parent area. "Jižní Amerika" has no scope yet (routes to
   North America). With 15 paid European steps per scan, long-haul steps run only when European ones are
