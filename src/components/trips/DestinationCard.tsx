@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { DestinationPhoto } from "@/lib/destinations/photos";
-import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
+import { freshnessLabel, priceKindOf, PRICE_KIND_BADGE } from "@/lib/discovery/presentation";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { formatCzk, formatShortRange, nightsLabel, originGenitive, pluralCz } from "@/lib/format/czech";
@@ -59,12 +59,14 @@ export function DestinationCard({
       <div className="relative aspect-[4/3] overflow-hidden bg-sand-dark">
         <DestinationImage photo={photo} city={offer.city} code={offer.destinationCode} sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 340px" priority={priority} className="tw-img" showLabel={false} />
         <span
-          className={`absolute left-3.5 top-3.5 inline-flex max-w-[calc(100%-80px)] items-center gap-1.5 truncate rounded-full px-2.5 py-1.5 text-xs font-semibold ${
+          className={`absolute left-3.5 top-3.5 inline-flex max-w-[calc(100%-80px)] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold ${
             fresh.freshness === "stale" || fresh.freshness === "expired" ? "bg-sun-bg/95 text-sun-fg" : "bg-white/95 text-ink"
           }`}
         >
           <span className={`h-1.5 w-1.5 flex-none rounded-full ${kind !== "indicative" ? "bg-forest" : "bg-[#C08A1E]"}`} />
-          {PRICE_KIND_SHORT[kind]} · {fresh.label}
+          {/* When space is short the price kind shortens, never the time of the check. */}
+          <span className="min-w-0 truncate">{PRICE_KIND_BADGE[kind]}</span>
+          <span className="flex-none">· {fresh.label}</span>
         </span>
         <button
           type="button"

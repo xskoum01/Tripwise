@@ -11,7 +11,7 @@ import type { CatalogueOffer } from "@/lib/discovery/types";
 import { useFavourites } from "@/lib/favourites/favourites";
 import { resolveBookingPlan } from "@/lib/flights/bookingPlan";
 import { buildFlightFallback } from "@/lib/flights/flightLink";
-import { dateOf, formatCzk, formatDayShort, formatLongRange, formatRelative, nightsLabel, originGenitive } from "@/lib/format/czech";
+import { dateOf, formatCzk, formatDayShort, formatLongRange, nightsLabel, originGenitive } from "@/lib/format/czech";
 import { usePreferences } from "@/lib/preferences/preferences";
 import type { PriceInsight } from "@/lib/intelligence/priceEvidence";
 import { tripAlternatives } from "@/lib/intelligence/tripAlternatives";
@@ -175,8 +175,7 @@ export function TripDetail({
         </div>
         <div className="relative flex flex-col gap-3 p-[clamp(20px,4vw,48px)] pb-14 text-white sm:pb-16">
           <span className="self-start rounded-full border border-white/40 bg-white/20 px-3 py-1.5 text-[13px] font-semibold backdrop-blur-sm">
-            {PRICE_KIND_SHORT[kind]} · zkontrolováno {formatRelative(offer.lastCheckedAt, nowDate)}
-            {fresh.freshness === "expired" ? " · nabídka vypršela" : fresh.freshness === "stale" ? " · dlouho neověřeno" : ""}
+            {PRICE_KIND_SHORT[kind]} · {fresh.label}
           </span>
           <h1 className="m-0 font-display text-[clamp(48px,7vw,92px)] font-bold leading-[0.95] tracking-[-0.035em]">{offer.city}</h1>
           <p className="m-0 text-[clamp(16px,1.6vw,19px)] text-[#F1EFEA]">

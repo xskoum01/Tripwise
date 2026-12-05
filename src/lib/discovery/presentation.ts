@@ -26,6 +26,13 @@ export const PRICE_KIND_SHORT: Record<PriceKind, string> = {
   indicative: "Orientační cena",
 };
 
+/** The tight badge on a destination card (it sits right above the price): "Orientační · ověřeno před 9 h". */
+export const PRICE_KIND_BADGE: Record<PriceKind, string> = {
+  verified: "Ověřená",
+  current: "Aktuální",
+  indicative: "Orientační",
+};
+
 export function priceKindExplanation(offer: CatalogueOffer): string {
   if (priceKindOf(offer) === "verified") {
     return "Živá cena z ověřeného zdroje v okamžiku kontroly. I tak se může do nákupu změnit.";
@@ -65,15 +72,13 @@ export function directHintLabel(offer: Pick<CatalogueOffer, "source">): string {
   return offer.source.provider === "travelpayouts" ? "přímý (podle Aviasales)" : "přímý (podle Google)";
 }
 
+/**
+ * How old the price is, always as the concrete time of the last check
+ * ("ověřeno před 9 h") — never a vague "dlouho neověřeno". Old prices are
+ * marked by colour (freshness), the text stays factual.
+ */
 export function freshnessLabel(offer: CatalogueOffer, now: Date): { freshness: OfferFreshness; label: string } {
   const freshness = freshnessOf(offer, now);
   const relative = formatRelative(offer.lastCheckedAt, now);
-  switch (freshness) {
-    case "expired":
-      return { freshness, label: `Nabídka vypršela · kontrola ${relative}` };
-    case "stale":
-      return { freshness, label: `Dlouho neověřeno · ${relative}` };
-    default:
-      return { freshness, label: relative };
-  }
+  return { freshness, label: freshness === "expired" ? `Nabídka vypršela · ověřeno ${relative}` : `ověřeno ${relative}` };
 }
