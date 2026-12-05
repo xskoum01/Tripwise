@@ -246,8 +246,10 @@ The search page can flip it ("Myslel jsi celý výlet?") via `overrides.budgetTy
 - Booking.com parameters were verified manually on 2026-12-02 and can change.
 - Wikimedia rate limits mean photos fill in gradually over several scans. Without a scan (no SerpApi
   credit): `DISCOVERY_DATA_DIR=<data dir> npx vite-node -c vitest.config.ts scripts/backfill-photos.ts`
-  fills missing photos of catalogue destinations (paced, safe to repeat). When an article leads with a
-  collage, the destination's Wikidata image (P18) is used, with the same Commons licence check.
+  fills missing photos of catalogue destinations (paced, safe to repeat; `PHOTO_BACKFILL_RETRY_MISSING=1`
+  also retries older "no photo" results). Airports unknown to the registry are named from the offer's
+  city (backfill and scan); a missing Czech article falls back to English; when the article leads with a
+  collage, the destination's Wikidata images (P18) are tried, with the same Commons licence/width check.
 - Only the Asia and North America Explore areas are live-verified; Africa/Oceania ids are unverified, the
   Indian Ocean and Caribbean are narrowed from a parent area. "Jižní Amerika" has no scope yet (routes to
   North America). With 15 paid European steps per scan, long-haul steps run only when European ones are
