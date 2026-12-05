@@ -39,6 +39,11 @@ export type PhotoBackfillReport = {
   rounds: number;
 };
 
+/** City and country per destination code from catalogue offers — names airports the destination registry does not know. */
+export function photoHintsFromOffers(offers: Array<{ destinationCode: string; city?: string; country?: string }>): Record<string, { city?: string; country?: string }> {
+  return Object.fromEntries(offers.map((offer) => [offer.destinationCode, { city: offer.city, country: offer.country }]));
+}
+
 /** Unique destination codes, the most frequent first (the destinations users see most). */
 export function destinationCodesByFrequency(offers: Array<{ destinationCode: string }>): string[] {
   const counts = new Map<string, number>();

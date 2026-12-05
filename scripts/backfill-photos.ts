@@ -8,7 +8,7 @@
  *   (optional PHOTO_BACKFILL_LIMIT: lookups per round, default 40, max 150; up to 4 rounds, 5 s
  *   between lookups and 60 s between rounds keep it under Wikimedia's rate limit)
  */
-import { backfillPhotos, destinationCodesByFrequency } from "@/lib/destinations/photoBackfill";
+import { backfillPhotos, destinationCodesByFrequency, photoHintsFromOffers } from "@/lib/destinations/photoBackfill";
 import { getCachedPhotos, pendingPhotoLookups, resolvePhotos } from "@/lib/destinations/photoService";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 
@@ -18,9 +18,10 @@ const ROUND_PAUSE_MS = 60_000;
 async function main() {
   const limit = Math.max(0, Math.min(150, Number(process.env.PHOTO_BACKFILL_LIMIT ?? 40) || 0));
   const { offers } = await getCatalogueRepository().read();
+  const hints = photoHintsFromOffers(offers);
   const report = await backfillPhotos(
     destinationCodesByFrequency(offers),
-    { cached: getCachedPhotos, pending: pendingPhotoLookups, resolve: (codes, max) => resolvePhotos(codes, max, { delayMs: LOOKUP_DELAY_MS }) },
+    { cached: getCachedPhotos, pending: pendingPhotoLookups, resolve: (codes, max) => resolvePhotos(codes, max, { delayMs: LOOKUP_DELAY_MS, hints }) },
     { limit, maxRounds: 4, pause: () => new Promise((resolve) => setTimeout(resolve, ROUND_PAUSE_MS)) },
   );
   console.log(JSON.stringify({ limit, ...report }, null, 1));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backfillPhotos, destinationCodesByFrequency, type PhotoResolver } from "../photoBackfill";
+import { backfillPhotos, destinationCodesByFrequency, photoHintsFromOffers, type PhotoResolver } from "../photoBackfill";
 import type { DestinationPhoto, PhotoMap } from "../photos";
 
 const photo = (code: string): DestinationPhoto => ({ src: `https://upload.wikimedia.org/wikipedia/commons/${code}.jpg`, alt: code, kind: "wikimedia" });
@@ -27,6 +27,10 @@ function fakeResolver(known: string[], findable: string[]) {
 describe("photo backfill without a scan", () => {
   it("orders destinations by how often they appear in the catalogue", () => {
     expect(destinationCodesByFrequency([{ destinationCode: "BKK" }, { destinationCode: "AGP" }, { destinationCode: "BKK" }, { destinationCode: "DEL" }])).toEqual(["BKK", "AGP", "DEL"]);
+  });
+
+  it("takes city and country hints from catalogue offers", () => {
+    expect(photoHintsFromOffers([{ destinationCode: "PEK", city: "Beijing", country: "Čína" }])).toEqual({ PEK: { city: "Beijing", country: "Čína" } });
   });
 
   it("spends the lookup budget on destinations without a photo and reports what is still missing", async () => {

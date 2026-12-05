@@ -15,10 +15,12 @@ function wikimedia(pages: Record<string, Page>) {
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   const fetchStub = vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));
-    if (url.hostname === "cs.wikipedia.org") {
+    if (url.hostname.endsWith(".wikipedia.org")) {
       const title = decodeURIComponent(url.pathname.split("/").pop() ?? "").replace(/_/g, " ");
-      calls.push(`summary:${title}`);
-      const page = pages[title];
+      const lang = url.hostname.split(".")[0];
+      calls.push(lang === "cs" ? `summary:${title}` : `summary-${lang}:${title}`);
+      const page = pages[lang === "cs" ? title : `${lang}:${title}`];
+      if (!page) return new Response("{}", { status: 404 });
       const lead = page?.lead ? { originalimage: { source: `https://upload.wikimedia.org/wikipedia/commons/thumb/x/xy/${page.lead.file}/3840px-${page.lead.file}?utm_source=cs`, width: page.lead.width } } : {};
       return json({ title, wikibase_item: page?.qid, ...lead });
     }
@@ -50,6 +52,8 @@ describe("destination photo lookup", () => {
     Bangkok: { qid: "Q1861", lead: { file: "Bangkok_Montage_2024.jpg", width: 1500 }, wikidata: ["Bangkok map.jpg", "Wat Phra Kaew (cropped).jpg"] },
     Dillí: { qid: "Q1353", lead: { file: "Lotus_Temple_-_New_Delhi.jpg", width: 1079 } },
     Phuket: { qid: "Q182565", lead: { file: "Phuket_collage.jpg", width: 1200 }, wikidata: [] },
+    Beijing: { qid: "Q956", lead: { file: "Skyline_of_Beijing.jpg", width: 6787 } },
+    "en:Taipei City": { qid: "Q1867", wikidata: ["Taipei skyline.jpg"] },
   };
 
   it("uses the Wikidata image when the article leads with a collage, with licence and author from Commons", async () => {
@@ -66,6 +70,25 @@ describe("destination photo lookup", () => {
     expect(calls).toEqual(["summary:Dillí", "commons:File:Lotus_Temple_-_New_Delhi.jpg"]); // a usable lead image is enough
 
     expect(await pendingPhotoLookups(["BKK", "DEL", "HKT"])).toEqual(["HKT"]);
+  });
+
+  it("names airports unknown to the registry from the catalogue hint; an article missing in Czech falls back to English", async () => {
+    const { fetchStub, calls } = wikimedia(PAGES);
+    vi.stubGlobal("fetch", fetchStub);
+    const { resolvePhotos } = await import("../photoService");
+    const hints = { PEK: { city: "Beijing", country: "Čína" }, TPE: { city: "Taipei City", country: "Tchaj-wan" } };
+    const photos = await resolvePhotos(["PEK", "TPE"], 5, { delayMs: 0, hints });
+    expect(photos.PEK?.alt).toBe("Beijing, Čína");
+    expect(photos.TPE?.src).toBe(COMMONS_THUMB);
+    expect(calls).toEqual(["summary:Beijing", "commons:File:Skyline_of_Beijing.jpg", "summary:Taipei City", "summary-en:Taipei City", "wikidata:Q1867", "commons:File:Taipei skyline.jpg"]);
+  });
+
+  it("without a name an unknown airport is not looked up (and costs no request)", async () => {
+    const { fetchStub, calls } = wikimedia(PAGES);
+    vi.stubGlobal("fetch", fetchStub);
+    const { resolvePhotos } = await import("../photoService");
+    expect((await resolvePhotos(["ZZQ"], 5, { delayMs: 0 })).ZZQ).toBeUndefined();
+    expect(calls).toEqual([]);
   });
 
   it("caches a negative result when neither source has a usable photo (no retry on the next call)", async () => {

@@ -57,10 +57,12 @@ const DELAY_BETWEEN_LOOKUPS_MS = 1000;
 
 /** Wikimedia asked us to slow down — stop the current batch, do not cache a negative result. */
 class RateLimitedError extends Error {}
+class NotFoundError extends Error {}
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (res.status === 429) throw new RateLimitedError("Wikimedia rate limit");
+  if (res.status === 404) throw new NotFoundError("not found");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -138,12 +140,27 @@ async function commonsPhoto(fileName: string, alt: string): Promise<DestinationP
   };
 }
 
-async function lookupWikimediaPhoto(code: string): Promise<DestinationPhoto | null> {
-  const profile = getDestinationProfile(code);
+/**
+ * Summary of the destination's article: Czech Wikipedia first; provider-named
+ * destinations ("Taipei City") without a Czech article fall back to English.
+ */
+async function articleSummary(title: string): Promise<WikiSummary> {
+  const path = encodeURIComponent(title.replace(/ /g, "_"));
+  try {
+    return await getJson<WikiSummary>(`https://cs.wikipedia.org/api/rest_v1/page/summary/${path}`);
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+    return getJson<WikiSummary>(`https://en.wikipedia.org/api/rest_v1/page/summary/${path}`);
+  }
+}
+
+async function lookupWikimediaPhoto(code: string, hint?: DestinationHint): Promise<DestinationPhoto | null> {
+  // Airports unknown to the registry are named only by the catalogue offer ("Beijing", "Kolkata").
+  const profile = getDestinationProfile(code, hint);
   const title = profile.wikiTitle ?? profile.city;
   if (!title || title === code) return null;
 
-  const summary = await getJson<WikiSummary>(`https://cs.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+  const summary = await articleSummary(title);
   const alt = `${profile.city}, ${profile.country}`;
   const lead = leadImageFile(summary);
   const fromLead = lead ? await commonsPhoto(lead, alt) : null;
@@ -189,9 +206,14 @@ export async function pendingPhotoLookups(codes: string[]): Promise<string[]> {
   return [...new Set(codes)].filter((code) => !hasLocalPhoto(code) && !isFresh(cache.photos[code]));
 }
 
+/** What the catalogue knows about a destination, for airports missing from the registry. */
+export type DestinationHint = { city?: string; country?: string };
+
 export type ResolveOptions = {
   /** Pause between lookups; longer pauses keep a large backfill under Wikimedia's rate limit. */
   delayMs?: number;
+  /** City/country per airport code, e.g. from catalogue offers. */
+  hints?: Record<string, DestinationHint>;
 };
 
 /**
@@ -209,7 +231,7 @@ export async function resolvePhotos(codes: string[], limit: number, options: Res
       if (index > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
       let photo: DestinationPhoto | null = null;
       try {
-        photo = await lookupWikimediaPhoto(code);
+        photo = await lookupWikimediaPhoto(code, options.hints?.[code]);
       } catch (error) {
         if (error instanceof RateLimitedError) break; // retry on a later scan/request
         photo = null;
