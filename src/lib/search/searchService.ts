@@ -15,6 +15,7 @@ import { SerpApiExploreAdapter } from "./adapters/serpapiExploreAdapter";
 import { SerpApiFlightsAdapter } from "./adapters/serpapiFlightsAdapter";
 import { activeOffers } from "@/lib/discovery/catalogue";
 import { isSupplementaryProvider } from "@/lib/discovery/sourcePolicy";
+import type { CatalogueOffer } from "@/lib/discovery/types";
 import { checkSchedule, hasSchedule, latestDepartureFor, scheduleRank, tripTimesFrom } from "./schedule";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { itineraryFromOffer, offerMatchesRequest } from "@/lib/discovery/reuse";
@@ -114,6 +115,38 @@ function fitsRequestedLength(trip: ItineraryOption, request: TravelSearchRequest
   return true;
 }
 
+const MAX_SUPPLEMENTARY_CATALOGUE = 12;
+
+/**
+ * May the catalogue answer without a paid search? Supplementary cached prices
+ * (Travelpayouts) are shown, but never decide that SerpApi can be skipped.
+ */
+export function catalogueIsEnough(offers: CatalogueOffer[], strategy: SerpApiSearchDiagnostics["strategy"]): boolean {
+  const primaryOffers = offers.filter((o) => !isSupplementaryProvider(o.source.provider));
+  return strategy === "specific" ? primaryOffers.some((o) => o.flight.completeness === "complete") : primaryOffers.length >= CATALOGUE_MIN_FLEXIBLE;
+}
+
+/**
+ * Matching catalogue offers of supplementary sources (Travelpayouts), shown
+ * next to the SerpApi answer of a flexible search at no cost. Cheapest first,
+ * capped; never used for specific searches (Google Flights gives real flights).
+ */
+export function supplementaryCatalogueResult(offers: CatalogueOffer[], strategy: SerpApiSearchDiagnostics["strategy"]): ProviderSearchResult | undefined {
+  if (strategy !== "flexible") return undefined;
+  const supplementary = offers
+    .filter((offer) => isSupplementaryProvider(offer.source.provider))
+    .sort((a, b) => a.priceCzk - b.priceCzk)
+    .slice(0, MAX_SUPPLEMENTARY_CATALOGUE);
+  if (supplementary.length === 0) return undefined;
+  return {
+    provider: "tripwise-catalogue",
+    status: "success",
+    results: supplementary.map(itineraryFromOffer),
+    warnings: ["Doplňkové orientační ceny z mezipaměti Aviasales (Travelpayouts) uložené v katalogu."],
+    durationMs: 0,
+  };
+}
+
 /**
  * Search routing:
  *   1. fresh catalogue offers that satisfy the request → no paid call
@@ -142,13 +175,13 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
   const budget = request.creditBudget ?? new CreditBudget(config.maxCreditsPerSearch);
 
   // 1) Reuse fresh catalogue offers.
+  let supplementResult: ProviderSearchResult | undefined;
   if (!request.skipCatalogue && request.purpose !== "discovery") {
     const now = new Date();
     const offers = activeOffers(await getCatalogueRepository().read(), now).filter((offer) => offerMatchesRequest(offer, request, now));
     diag.catalogueMatches = offers.length;
-    // Supplementary cached prices (Travelpayouts) are shown, but never decide that SerpApi can be skipped.
-    const primaryOffers = offers.filter((o) => !isSupplementaryProvider(o.source.provider));
-    const enough = strategy === "specific" ? primaryOffers.some((o) => o.flight.completeness === "complete") : primaryOffers.length >= CATALOGUE_MIN_FLEXIBLE;
+    supplementResult = supplementaryCatalogueResult(offers, strategy);
+    const enough = catalogueIsEnough(offers, strategy);
     if (enough) {
       diag.servedFromCatalogue = true;
       diag.notes.push(`Použili jsme ${offers.length} čerstvých nabídek z katalogu — bez placeného dotazu.`);
@@ -176,7 +209,8 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
 
   // 3) Fallback chain — decided on results that fit the requested length, not
   //    on the raw count (30 two-night offers do not answer "a week by the sea").
-  const adapterResults = [primaryResult, ...localResults];
+  //    Stored supplementary offers ride along for free; they never change the decision.
+  const adapterResults = [primaryResult, ...localResults, ...(supplementResult ? [supplementResult] : [])];
   diag.relevantCount = primaryResult.results.filter((trip) => fitsRequestedLength(trip, request)).length;
   if (primaryResult.status !== "success" || diag.relevantCount < MIN_PRIMARY_RESULTS) {
     diag.fallbackUsed = true;

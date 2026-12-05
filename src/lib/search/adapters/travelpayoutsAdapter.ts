@@ -51,7 +51,7 @@ export class TravelpayoutsAdapter implements TravelSourceAdapter {
 
   constructor(
     private readonly env: ServerEnv,
-    private readonly deps: { source?: TravelpayoutsPriceSource; config?: TravelpayoutsConfig; now?: () => Date } = {},
+    private readonly deps: { source?: TravelpayoutsPriceSource; config?: Pick<TravelpayoutsConfig, "maxAgeHours">; now?: () => Date } = {},
   ) {}
 
   isConfigured(): boolean {
