@@ -1,0 +1,247 @@
+{
+ "origin": "PRG",
+ "destination": "FCO",
+ "departure_date": "2027-02-04",
+ "return_date": "2027-02-08",
+ "itineraries": [
+  {
+   "price": {
+    "amount": 1688.0,
+    "currency": "CZK",
+    "status": "verified"
+   },
+   "outbound": {
+    "carrier": "Wizz Air",
+    "duration_minutes": 115,
+    "segments": [
+     {
+      "marketing_carrier_code": "W4",
+      "flight_number": "6136",
+      "operating_carrier_name": "Wizz Air",
+      "departure_airport": "PRG",
+      "departure_time_local": "2027-02-04T09:25:00",
+      "departure_timezone": "Europe/Prague",
+      "departure_time_utc": "2027-02-04T08:25:00Z",
+      "arrival_airport": "FCO",
+      "arrival_time_local": "2027-02-04T11:20:00",
+      "arrival_timezone": "Europe/Rome",
+      "arrival_time_utc": "2027-02-04T10:20:00Z",
+      "duration_minutes": 115,
+      "aircraft": "Airbus A321neo"
+     }
+    ]
+   },
+   "inbound": {
+    "carrier": "Wizz Air",
+    "duration_minutes": 115,
+    "segments": [
+     {
+      "marketing_carrier_code": "W4",
+      "flight_number": "6135",
+      "operating_carrier_name": "Wizz Air",
+      "departure_airport": "FCO",
+      "departure_time_local": "2027-02-08T06:45:00",
+      "departure_timezone": "Europe/Rome",
+      "departure_time_utc": "2027-02-08T05:45:00Z",
+      "arrival_airport": "PRG",
+      "arrival_time_local": "2027-02-08T08:40:00",
+      "arrival_timezone": "Europe/Prague",
+      "arrival_time_utc": "2027-02-08T07:40:00Z",
+      "duration_minutes": 115,
+      "aircraft": "Airbus A321neo"
+     }
+    ]
+   },
+   "cabin_class": "economy",
+   "has_mixed_carriers": false,
+   "ignav_id": "fixture-0"
+  },
+  {
+   "price": {
+    "amount": 1788.0,
+    "currency": "CZK",
+    "status": "verified"
+   },
+   "outbound": {
+    "carrier": "Wizz Air",
+    "duration_minutes": 115,
+    "segments": [
+     {
+      "marketing_carrier_code": "W4",
+      "flight_number": "6136",
+      "operating_carrier_name": "Wizz Air",
+      "departure_airport": "PRG",
+      "departure_time_local": "2027-02-04T09:25:00",
+      "departure_timezone": "Europe/Prague",
+      "departure_time_utc": "2027-02-04T08:25:00Z",
+      "arrival_airport": "FCO",
+      "arrival_time_local": "2027-02-04T11:20:00",
+      "arrival_timezone": "Europe/Rome",
+      "arrival_time_utc": "2027-02-04T10:20:00Z",
+      "duration_minutes": 115,
+      "aircraft": "Airbus A321neo"
+     }
+    ]
+   },
+   "inbound": {
+    "carrier": "Wizz Air",
+    "duration_minutes": 115,
+    "segments": [
+     {
+      "marketing_carrier_code": "W4",
+      "flight_number": "6065",
+      "operating_carrier_name": "Wizz Air",
+      "departure_airport": "FCO",
+      "departure_time_local": "2027-02-08T12:40:00",
+      "departure_timezone": "Europe/Rome",
+      "departure_time_utc": "2027-02-08T11:40:00Z",
+      "arrival_airport": "PRG",
+      "arrival_time_local": "2027-02-08T14:35:00",
+      "arrival_timezone": "Europe/Prague",
+      "arrival_time_utc": "2027-02-08T13:35:00Z",
+      "duration_minutes": 115,
+      "aircraft": "Airbus A321neo"
+     }
+    ]
+   },
+   "cabin_class": "economy",
+   "has_mixed_carriers": false,
+   "ignav_id": "fixture-1"
+  },
+  {
+   "price": {
+    "amount": 3478.0,
+    "currency": "CZK",
+    "status": "verified"
+   },
+   "outbound": {
+    "carrier": "Smartwings",
+    "duration_minutes": 115,
+    "segments": [
+     {
+      "marketing_carrier_code": "QS",
+      "flight_number": "1008",
+      "operating_carrier_name": "Smartwings",
+      "departure_airport": "PRG",
+      "departure_time_local": "2027-02-04T11:20:00",
+      "departure_timezone": "Europe/Prague",
+      "departure_time_utc": "2027-02-04T10:20:00Z",
+      "arrival_airport": "FCO",
+      "arrival_time_local": "2027-02-04T13:15:00",
+      "arrival_timezone": "Europe/Rome",
+      "arrival_time_utc": "2027-02-04T12:15:00Z",
+      "duration_minutes": 115,
+      "aircraft": "Boeing 737"
+     }
+    ]
+   },
+   "inbound": {
+    "carrier": "Smartwings",
+    "duration_minutes": 120,
+    "segments": [
+     {
+      "marketing_carrier_code": "QS",
+      "flight_number": "1009",
+      "operating_carrier_name": "Smartwings",
+      "departure_airport": "FCO",
+      "departure_time_local": "2027-02-08T14:00:00",
+      "departure_timezone": "Europe/Rome",
+      "departure_time_utc": "2027-02-08T13:00:00Z",
+      "arrival_airport": "PRG",
+      "arrival_time_local": "2027-02-08T16:00:00",
+      "arrival_timezone": "Europe/Prague",
+      "arrival_time_utc": "2027-02-08T15:00:00Z",
+      "duration_minutes": 120,
+      "aircraft": "Boeing 737"
+     }
+    ]
+   },
+   "cabin_class": "economy",
+   "has_mixed_carriers": false,
+   "ignav_id": "fixture-2"
+  },
+  {
+   "price": {
+    "amount": 4206.0,
+    "currency": "CZK",
+    "status": "verified"
+   },
+   "outbound": {
+    "carrier": "Air Serbia",
+    "duration_minutes": 685,
+    "segments": [
+     {
+      "marketing_carrier_code": "JU",
+      "flight_number": "175",
+      "operating_carrier_name": "Air Serbia",
+      "departure_airport": "PRG",
+      "departure_time_local": "2027-02-04T20:30:00",
+      "departure_timezone": "Europe/Prague",
+      "departure_time_utc": "2027-02-04T19:30:00Z",
+      "arrival_airport": "BEG",
+      "arrival_time_local": "2027-02-04T22:30:00",
+      "arrival_timezone": "Europe/Belgrade",
+      "arrival_time_utc": "2027-02-04T21:30:00Z",
+      "duration_minutes": 120,
+      "aircraft": "ATR 72"
+     },
+     {
+      "marketing_carrier_code": "JU",
+      "flight_number": "400",
+      "operating_carrier_name": "Air Serbia",
+      "departure_airport": "BEG",
+      "departure_time_local": "2027-02-05T06:20:00",
+      "departure_timezone": "Europe/Belgrade",
+      "departure_time_utc": "2027-02-05T05:20:00Z",
+      "arrival_airport": "FCO",
+      "arrival_time_local": "2027-02-05T07:55:00",
+      "arrival_timezone": "Europe/Rome",
+      "arrival_time_utc": "2027-02-05T06:55:00Z",
+      "duration_minutes": 95,
+      "aircraft": "Embraer 195"
+     }
+    ]
+   },
+   "inbound": {
+    "carrier": "Air Serbia",
+    "duration_minutes": 620,
+    "segments": [
+     {
+      "marketing_carrier_code": "JU",
+      "flight_number": "401",
+      "operating_carrier_name": "Air Serbia",
+      "departure_airport": "FCO",
+      "departure_time_local": "2027-02-08T09:30:00",
+      "departure_timezone": "Europe/Rome",
+      "departure_time_utc": "2027-02-08T08:30:00Z",
+      "arrival_airport": "BEG",
+      "arrival_time_local": "2027-02-08T11:10:00",
+      "arrival_timezone": "Europe/Belgrade",
+      "arrival_time_utc": "2027-02-08T10:10:00Z",
+      "duration_minutes": 100,
+      "aircraft": "Airbus A320"
+     },
+     {
+      "marketing_carrier_code": "JU",
+      "flight_number": "174",
+      "operating_carrier_name": "Air Serbia",
+      "departure_airport": "BEG",
+      "departure_time_local": "2027-02-08T17:40:00",
+      "departure_timezone": "Europe/Belgrade",
+      "departure_time_utc": "2027-02-08T16:40:00Z",
+      "arrival_airport": "PRG",
+      "arrival_time_local": "2027-02-08T19:50:00",
+      "arrival_timezone": "Europe/Prague",
+      "arrival_time_utc": "2027-02-08T18:50:00Z",
+      "duration_minutes": 130,
+      "aircraft": "ATR 72"
+     }
+    ]
+   },
+   "cabin_class": "economy",
+   "has_mixed_carriers": false,
+   "ignav_id": "fixture-3"
+  }
+ ],
+ "observed_at": "2026-12-05T13:30:10.410221Z"
+}

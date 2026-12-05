@@ -11,6 +11,8 @@ import { SearchOnlyAirlineAdapter } from "./adapters/searchOnlyAirlineAdapter";
 import { SkyscannerIndicativeAdapter } from "./adapters/skyscannerIndicativeAdapter";
 import { SkyscannerLiveAdapter } from "./adapters/skyscannerLiveAdapter";
 import { TravelpayoutsAdapter } from "./adapters/travelpayoutsAdapter";
+import { IgnavAdapter } from "./adapters/ignavAdapter";
+import { getIgnavConfig } from "@/lib/ignav/config";
 import { SerpApiExploreAdapter } from "./adapters/serpapiExploreAdapter";
 import { SerpApiFlightsAdapter } from "./adapters/serpapiFlightsAdapter";
 import { activeOffers } from "@/lib/discovery/catalogue";
@@ -59,6 +61,7 @@ const unconfiguredProviderWarnings: Partial<Record<TravelSourceAdapter["name"], 
   kiwi: "Kiwi/Tequila není nakonfigurované. Přidej KIWI_API_KEY nebo TEQUILA_API_KEY do .env.local a restartuj dev server.",
   "ryanair-unofficial": "Neoficiální Ryanair zdroj je vypnutý. Nastav ENABLE_RYANAIR_UNOFFICIAL_PROVIDER=true pro osobní použití.",
   travelpayouts: "Travelpayouts (Aviasales) není nakonfigurovaný. Přidej TRAVELPAYOUTS_API_TOKEN do .env.local.",
+  ignav: "Ignav není zapnutý. Nastav IGNAV_API_KEY a IGNAV_ENABLED=true.",
 };
 
 // Provider priority for personal low-cost trip hunting:
@@ -82,6 +85,8 @@ function fallbackAdapters(env: ServerEnv): TravelSourceAdapter[] {
     new RyanairUnofficialAdapter(env),
     // Cached multi-airline prices (official free API)
     new TravelpayoutsAdapter(env),
+    // Live exact searches + date calendar for a specific destination (opt-in, billed per request)
+    new IgnavAdapter(getIgnavConfig()),
     // Commercial APIs
     new KiwiAdapter(env),
     new SkyscannerLiveAdapter(env),
@@ -560,6 +565,8 @@ function timeoutMsForAdapter(adapter: TravelSourceAdapter, env: ServerEnv) {
     // Explore responses take up to ~30 s; specific searches chain up to 3 requests.
     return getSerpApiConfig().timeoutMs * 2 + 5000;
   }
+  // Calendar first, then exact searches in parallel: two sequential requests.
+  if (adapter.name === "ignav") return getIgnavConfig().timeoutMs * 2 + 5000;
   return adapter.name === "ryanair-unofficial" ? env.ryanairUnofficialTimeoutMs : providerTimeoutMs;
 }
 

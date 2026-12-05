@@ -148,6 +148,8 @@ function providerLabel(provider: string) {
     "serpapi-explore": "Google Explore (SerpApi)",
     "serpapi-flights": "Google Flights (SerpApi)",
     "serpapi-calendar": "Google Flights kalendář (SerpApi)",
+    ignav: "Ignav (konkrétní lety)",
+    "ignav-calendar": "Ignav kalendář",
     "tripwise-catalogue": "Katalog Tripwise",
     duffel: "Duffel",
     "airline-search-link": "Search-only odkazy",

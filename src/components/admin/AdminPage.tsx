@@ -14,6 +14,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   "serpapi-flights": "Google Flights (SerpApi) — konkrétní lety a zpáteční spoje",
   "ryanair-unofficial": "Ryanair (neoficiální ceník, osobní použití)",
   travelpayouts: "Travelpayouts / Aviasales — orientační ceny více aerolinek",
+  ignav: "Ignav — živé ceny konkrétních letů a cenový kalendář (záložní zdroj)",
   "ryanair-deeplink": "Ryanair — odkazy na vyhledávání",
   kiwi: "Kiwi.com / Tequila API",
   "skyscanner-live": "Skyscanner — živé ceny",

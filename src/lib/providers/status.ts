@@ -1,4 +1,5 @@
 import { getServerEnv } from "@/lib/config/env";
+import { getIgnavConfig, isIgnavActive } from "@/lib/ignav/config";
 import { getSerpApiConfig } from "@/lib/serpapi/config";
 import type { ProviderStatus } from "@/lib/search/types";
 
@@ -8,6 +9,7 @@ export function getProviderStatuses(): ProviderStatus[] {
 
   const serpapiKey = Boolean(getSerpApiConfig().apiKey);
   const serpapiOn = serpapiKey && process.env.SERPAPI_ENABLED !== "false";
+  const ignav = getIgnavConfig();
   return [
     {
       name: "serpapi-explore",
@@ -93,6 +95,17 @@ export function getProviderStatuses(): ProviderStatus[] {
       message: env.travelpayoutsToken
         ? "Travelpayouts / Aviasales Data API: orientační ceny z mezipaměti (až ~48 h), mnoho aerolinek vč. Wizz Air a Smartwings."
         : "Nastav TRAVELPAYOUTS_API_TOKEN (zdarma po registraci na travelpayouts.com) pro orientační ceny dalších aerolinek.",
+    },
+    {
+      name: "ignav",
+      configured: Boolean(ignav.apiKey),
+      enabled: isIgnavActive(ignav),
+      mode: "indicative",
+      message: isIgnavActive(ignav)
+        ? `Ignav: živé ceny konkrétních letů a cenový kalendář pro konkrétní destinaci (záložní zdroj, max. ${ignav.maxRequestsPerSearch} dotazy na hledání, placené po vyčerpání bezplatných dotazů).`
+        : ignav.apiKey
+          ? "Ignav má klíč, ale je vypnutý — nastav IGNAV_ENABLED=true."
+          : "Nastav IGNAV_API_KEY a IGNAV_ENABLED=true pro živé ceny konkrétních letů (Ignav).",
     },
     {
       name: "open-meteo",
