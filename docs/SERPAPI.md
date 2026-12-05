@@ -86,6 +86,13 @@ Live probes 2026-12-04 (3 credits, responses stored as replay fixtures in
 | Explore PRG, `arrival_area_id=/m/0j0k` (Asia) | 99 / 31 priced: Dubai 5 937, Bangkok 12 410, Phuket 12 916, Bali 17 960, Tokyo, Seoul … Maldives listed but unpriced. Junk: departures *today* with absurd prices (Macao 105 767, Yekaterinburg 128 450). |
 | Explore VIE, `arrival_area_id=/m/059g4` (North America) | 52 priced incl. Mexico and the Caribbean (Cancún 16 546, Punta Cana 17 679). MIA returned twice (Miami + Fort Lauderdale). |
 
+**Reliability (Phase 4, 2026-12-05)**: the same Asia request answered "Fully empty" for PRG and VIE at
+09:21 UTC on 2026-12-04 but worked at 03:32 that day and again on 2026-12-05 with both `hl=cs` (22 priced)
+and `hl=en` (50 priced). Empties are transient provider answers (and billed); the language is not the cause,
+so `hl` stays `en`. The `asia` scan then added 56 long-haul offers for 1 credit. Calendar returned nothing
+for PRG–CMB (14 nights), Flights PRG–BKK returned 12 complete itineraries plus `price_insights` — exact-date
+Flights is the long-haul seed engine. Details: `docs/qa/phase4-2026-12-04/`.
+
 **Region area ids** (`lib/serpapi/exploreAreas.ts`). SerpApi documents only Europe `/m/02j9z` and
 country examples; the others are Google Knowledge Graph ids.
 
