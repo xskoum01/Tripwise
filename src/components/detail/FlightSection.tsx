@@ -1,5 +1,5 @@
 import type { CatalogueOffer } from "@/lib/discovery/types";
-import { freshnessLabel, priceKindOf, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
+import { directHintLabel, freshnessLabel, priceKindOf, priceOnlySourceName, PRICE_KIND_SHORT } from "@/lib/discovery/presentation";
 import { buildComparisonLinks } from "@/lib/flights/comparisonLinks";
 import type { BookingPlan, DirectionBooking } from "@/lib/flights/bookingPlan";
 import type { FlightFallback, FlightLink } from "@/lib/flights/flightLink";
@@ -53,8 +53,8 @@ function openLabel(link: FlightLink): string {
   return link.tier === "google" ? "Otevřít na Google Flights" : `Otevřít u ${link.airlineName}`;
 }
 
-function LegRow({ leg, airline, directHint, missingNote, booking }: { leg: Leg; airline: string; directHint: boolean; missingNote?: string; booking?: DirectionBooking }) {
-  const connection = !leg.known ? (directHint ? "přímý (podle Google)" : undefined) : leg.stops === 0 ? "přímý let" : `${leg.stops} ${pluralCz(leg.stops, "přestup", "přestupy", "přestupů")} · ${leg.via.join(", ")}`;
+function LegRow({ leg, airline, directHint, missingNote, booking }: { leg: Leg; airline: string; directHint?: string; missingNote?: string; booking?: DirectionBooking }) {
+  const connection = !leg.known ? directHint : leg.stops === 0 ? "přímý let" : `${leg.stops} ${pluralCz(leg.stops, "přestup", "přestupy", "přestupů")} · ${leg.via.join(", ")}`;
   const details = [leg.carriers ? czechAirlineNames(leg.carriers) : airline, leg.numbers].filter(Boolean).join(" · ");
   return (
     <div className="border-b border-line-soft px-5 py-5 sm:px-6">
@@ -150,8 +150,8 @@ export function FlightSection({
             key={leg.kind}
             leg={leg}
             airline={plan.kind === "single" ? plan.link.airlineName : ""}
-            // Only Google Travel Explore says "direct" for a trip whose legs we do not know yet.
-            directHint={offer.flight.direct && completeness === "price-only"}
+            // Only a price-only source (Explore, Aviasales cache) says "direct" for a trip whose legs we do not know yet.
+            directHint={offer.flight.direct && completeness === "price-only" ? directHintLabel(offer) : undefined}
             missingNote={leg.known ? undefined : leg.kind === "Zpět" && completeness === "outbound-only" ? "zpáteční let zatím nevybrán" : "časy a čísla letů zatím neznáme"}
             booking={split?.directions.find((d) => d.label === leg.kind)}
           />
@@ -206,7 +206,7 @@ export function FlightSection({
       {completeness !== "complete" && (
         <p className="m-0 mt-3 rounded-[18px] bg-sun-bg px-5 py-3.5 text-[15px] text-sun-fg">
           {completeness === "price-only"
-            ? "Tuto cenu jsme našli v Google Travel Explore — časy a čísla letů zatím neznáme."
+            ? `Tuto cenu jsme našli v ${priceOnlySourceName(offer)} — časy a čísla letů zatím neznáme.`
             : "Známe let tam; konkrétní zpáteční let zatím nebyl vybrán."}{" "}
           {liveRefresh ? "Tlačítkem „Aktualizovat cenu“ je zjistíš pro přesně tento termín." : "Ověř je u aerolinky nebo na Google Flights."}
         </p>

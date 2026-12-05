@@ -1,4 +1,5 @@
 import { freshnessOf } from "@/lib/discovery/catalogue";
+import { isSupplementaryProvider } from "@/lib/discovery/sourcePolicy";
 import type { CatalogueOffer, PriceObservation } from "@/lib/discovery/types";
 import { formatCzk, formatDayShort, originName } from "@/lib/format/czech";
 import { summarize, type PriceSummary } from "./priceStats";
@@ -178,6 +179,8 @@ export function itineraryObservations(offer: CatalogueOffer): PriceObservation[]
 }
 
 export function itineraryInsight(offer: CatalogueOffer): PriceInsight | undefined {
+  // Cached third-party fares (Travelpayouts) re-served over days are not re-checks of a flight.
+  if (isSupplementaryProvider(offer.source.provider)) return undefined;
   const history = itineraryObservations(offer);
   const current = history[history.length - 1];
   if (!current || history.length < MIN_ITINERARY_OBSERVATIONS || current.priceCzk !== offer.priceCzk) return undefined;
