@@ -14,6 +14,7 @@ import { TravelpayoutsAdapter } from "./adapters/travelpayoutsAdapter";
 import { SerpApiExploreAdapter } from "./adapters/serpapiExploreAdapter";
 import { SerpApiFlightsAdapter } from "./adapters/serpapiFlightsAdapter";
 import { activeOffers } from "@/lib/discovery/catalogue";
+import { isSupplementaryProvider } from "@/lib/discovery/sourcePolicy";
 import { checkSchedule, hasSchedule, latestDepartureFor, scheduleRank, tripTimesFrom } from "./schedule";
 import { getCatalogueRepository } from "@/lib/discovery/repository";
 import { itineraryFromOffer, offerMatchesRequest } from "@/lib/discovery/reuse";
@@ -145,7 +146,9 @@ async function runRoutedProviders(request: TravelSearchRequest, env: ServerEnv):
     const now = new Date();
     const offers = activeOffers(await getCatalogueRepository().read(), now).filter((offer) => offerMatchesRequest(offer, request, now));
     diag.catalogueMatches = offers.length;
-    const enough = strategy === "specific" ? offers.some((o) => o.flight.completeness === "complete") : offers.length >= CATALOGUE_MIN_FLEXIBLE;
+    // Supplementary cached prices (Travelpayouts) are shown, but never decide that SerpApi can be skipped.
+    const primaryOffers = offers.filter((o) => !isSupplementaryProvider(o.source.provider));
+    const enough = strategy === "specific" ? primaryOffers.some((o) => o.flight.completeness === "complete") : primaryOffers.length >= CATALOGUE_MIN_FLEXIBLE;
     if (enough) {
       diag.servedFromCatalogue = true;
       diag.notes.push(`Použili jsme ${offers.length} čerstvých nabídek z katalogu — bez placeného dotazu.`);

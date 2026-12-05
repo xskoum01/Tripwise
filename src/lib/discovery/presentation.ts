@@ -39,10 +39,30 @@ export function priceKindExplanation(offer: CatalogueOffer): string {
   if (offer.source.provider === "serpapi-calendar") {
     return "Orientační cena z cenového kalendáře Google Flights. Konkrétní lety a aktuální cenu načteš tlačítkem „Aktualizovat cenu“.";
   }
+  if (offer.source.provider === "travelpayouts") {
+    return "Orientační cena z mezipaměti Aviasales (Travelpayouts): zjistili ji jiní uživatelé v posledních dnech, nejde o živě ověřenou nabídku. Časy příletu, zpáteční let a zavazadla zdroj neuvádí — ověř je u aerolinky.";
+  }
   if (offer.source.provider === "ryanair-unofficial") {
     return "Orientační cena z veřejného ceníku Ryanairu (neoficiální zdroj pro osobní použití). Dostupnost ani finální cenu negarantujeme — ověř je u aerolinky.";
   }
   return "Orientační cena — dostupnost ani finální cenu zdroj negarantuje. Ověř ji u aerolinky.";
+}
+
+/** Where a price-only offer came from — named on the trip detail ("našli jsme v …"). */
+export function priceOnlySourceName(offer: Pick<CatalogueOffer, "source">): string {
+  switch (offer.source.provider) {
+    case "travelpayouts":
+      return "mezipaměti Aviasales (Travelpayouts)";
+    case "serpapi-calendar":
+      return "cenovém kalendáři Google Flights";
+    default:
+      return "Google Travel Explore";
+  }
+}
+
+/** Who stated "direct" for a trip whose flights are not known yet. */
+export function directHintLabel(offer: Pick<CatalogueOffer, "source">): string {
+  return offer.source.provider === "travelpayouts" ? "přímý (podle Aviasales)" : "přímý (podle Google)";
 }
 
 export function freshnessLabel(offer: CatalogueOffer, now: Date): { freshness: OfferFreshness; label: string } {

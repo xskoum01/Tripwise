@@ -2,6 +2,7 @@ import type { ItineraryOption } from "@/lib/search/types";
 import { itinerarySignature, shortHash } from "@/lib/flights/itinerarySignature";
 import { isRealPricedItinerary } from "./eligibility";
 import { computeExpiry, offerFromItinerary } from "./offerFactory";
+import { defaultCatalogueAdmission, isSupplementaryProvider, type CatalogueAdmission } from "./sourcePolicy";
 import type { CatalogueOffer, CatalogueState, DiscoverySource, OfferFreshness } from "./types";
 
 /**
@@ -30,8 +31,14 @@ function mergeOffer(existing: CatalogueOffer, incoming: CatalogueOffer, ttlHours
   }
   const incomingRank = AVAILABILITY_RANK[incoming.source.availabilityStatus] ?? 0;
   const existingRank = AVAILABILITY_RANK[existing.source.availabilityStatus] ?? 0;
+  const sameProvider = incoming.source.provider === existing.source.provider;
+  // A supplementary cached price (Travelpayouts) never replaces what another
+  // provider observed: a different market/agency price would read as a change.
+  if (!sameProvider && isSupplementaryProvider(incoming.source.provider)) {
+    return { ...existing, discoveredVia: [...new Set([...existing.discoveredVia, ...incoming.discoveredVia])] };
+  }
   // Never downgrade a verified offer to a weaker source for the same trip.
-  const takeIncoming = incomingRank >= existingRank || incoming.source.provider === existing.source.provider;
+  const takeIncoming = incomingRank >= existingRank || sameProvider;
   const base = takeIncoming ? incoming : existing;
 
   const last = existing.priceHistory[existing.priceHistory.length - 1];
@@ -113,12 +120,17 @@ export function withStoredAlias(incoming: CatalogueOffer, byId: Map<string, Cata
 
 export type MergeResult = { state: CatalogueState; added: number; updated: number };
 
-/** Adds real priced itineraries to the catalogue, deduplicating by offer id. */
+/**
+ * Adds real priced itineraries to the catalogue, deduplicating by offer id.
+ * `admit` decides which sources may be stored (default: the configured
+ * supplementary-source policy, see sourcePolicy.ts).
+ */
 export function mergeItineraries(
   state: CatalogueState,
   itineraries: ItineraryOption[],
-  options: { now: Date; source: DiscoverySource; ttlHours: number },
+  options: { now: Date; source: DiscoverySource; ttlHours: number; admit?: CatalogueAdmission },
 ): MergeResult {
+  const admit = options.admit ?? defaultCatalogueAdmission();
   const byId = new Map(state.offers.map((offer) => [offer.id, offer] as const));
   const byTripAirline = new Map<string, string>();
   for (const offer of state.offers) if (!byTripAirline.has(tripAirlineKey(offer))) byTripAirline.set(tripAirlineKey(offer), offer.id);
@@ -126,7 +138,7 @@ export function mergeItineraries(
   let updated = 0;
 
   for (const trip of itineraries) {
-    if (!isRealPricedItinerary(trip)) continue;
+    if (!isRealPricedItinerary(trip) || !admit(trip)) continue;
     const incoming = withVariantId(withStoredAlias(offerFromItinerary(trip, options), byId, byTripAirline), byId);
     const existing = byId.get(incoming.id);
     if (existing) {

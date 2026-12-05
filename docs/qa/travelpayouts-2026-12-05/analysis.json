@@ -1,0 +1,1263 @@
+{
+  "endpoints": [
+    {
+      "phase": "pfd_rt",
+      "requests": 28,
+      "ok": 28,
+      "statuses": "200",
+      "medianMs": 706,
+      "p90Ms": 1209,
+      "nonEmpty": 23
+    },
+    {
+      "phase": "pfd_ow",
+      "requests": 28,
+      "ok": 28,
+      "statuses": "200",
+      "medianMs": 484,
+      "p90Ms": 758,
+      "nonEmpty": 27
+    },
+    {
+      "phase": "pfd_direct",
+      "requests": 14,
+      "ok": 14,
+      "statuses": "200",
+      "medianMs": 699,
+      "p90Ms": 783,
+      "nonEmpty": 9
+    },
+    {
+      "phase": "latest_v3",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 677,
+      "p90Ms": 969,
+      "nonEmpty": 7
+    },
+    {
+      "phase": "latest_v2",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 492,
+      "p90Ms": 906,
+      "nonEmpty": 7
+    },
+    {
+      "phase": "cheap_v1",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 720,
+      "p90Ms": 911,
+      "nonEmpty": 6
+    },
+    {
+      "phase": "direct_v1",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 330,
+      "p90Ms": 816,
+      "nonEmpty": 5
+    },
+    {
+      "phase": "city_dirs",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 672,
+      "p90Ms": 695,
+      "nonEmpty": 7
+    },
+    {
+      "phase": "special",
+      "requests": 7,
+      "ok": 7,
+      "statuses": "200",
+      "medianMs": 315,
+      "p90Ms": 723,
+      "nonEmpty": 4
+    },
+    {
+      "phase": "calendar_v1",
+      "requests": 3,
+      "ok": 3,
+      "statuses": "200",
+      "medianMs": 402,
+      "p90Ms": 699,
+      "nonEmpty": 3
+    },
+    {
+      "phase": "month_matrix",
+      "requests": 3,
+      "ok": 3,
+      "statuses": "200",
+      "medianMs": 426,
+      "p90Ms": 755,
+      "nonEmpty": 3
+    },
+    {
+      "phase": "grouped_v3",
+      "requests": 3,
+      "ok": 3,
+      "statuses": "200",
+      "medianMs": 323,
+      "p90Ms": 691,
+      "nonEmpty": 3
+    },
+    {
+      "phase": "monthly_v1",
+      "requests": 3,
+      "ok": 3,
+      "statuses": "200",
+      "medianMs": 329,
+      "p90Ms": 389,
+      "nonEmpty": 3
+    },
+    {
+      "phase": "week_matrix",
+      "requests": 1,
+      "ok": 1,
+      "statuses": "200",
+      "medianMs": 285,
+      "p90Ms": 285,
+      "nonEmpty": 1
+    },
+    {
+      "phase": "nearest",
+      "requests": 1,
+      "ok": 0,
+      "statuses": "400",
+      "medianMs": 288,
+      "p90Ms": 288,
+      "nonEmpty": 0
+    },
+    {
+      "phase": "airline_dirs",
+      "requests": 9,
+      "ok": 9,
+      "statuses": "200",
+      "medianMs": 281,
+      "p90Ms": 469,
+      "nonEmpty": 9
+    },
+    {
+      "phase": "meta",
+      "requests": 5,
+      "ok": 5,
+      "statuses": "200",
+      "medianMs": 96,
+      "p90Ms": 197,
+      "nonEmpty": 5
+    }
+  ],
+  "perOrigin": [
+    {
+      "origin": "PRG",
+      "rtOffers": 1895,
+      "owOffers": 116,
+      "destinations": 194,
+      "countries": 71,
+      "airlines": 61,
+      "rtDepartDates": 112,
+      "longHaulDest": 62,
+      "europeDest": 132,
+      "otherOriginAirports": "",
+      "directShare": "34 %",
+      "cheapestRt": 866
+    },
+    {
+      "origin": "VIE",
+      "rtOffers": 2060,
+      "owOffers": 117,
+      "destinations": 233,
+      "countries": 94,
+      "airlines": 65,
+      "rtDepartDates": 111,
+      "longHaulDest": 92,
+      "europeDest": 141,
+      "otherOriginAirports": "",
+      "directShare": "33 %",
+      "cheapestRt": 736
+    },
+    {
+      "origin": "PED",
+      "rtOffers": 1,
+      "owOffers": 10,
+      "destinations": 6,
+      "countries": 6,
+      "airlines": 1,
+      "rtDepartDates": 1,
+      "longHaulDest": 0,
+      "europeDest": 6,
+      "otherOriginAirports": "",
+      "directShare": "100 %",
+      "cheapestRt": 3246
+    },
+    {
+      "origin": "BRQ",
+      "rtOffers": 12,
+      "owOffers": 24,
+      "destinations": 21,
+      "countries": 16,
+      "airlines": 3,
+      "rtDepartDates": 11,
+      "longHaulDest": 1,
+      "europeDest": 20,
+      "otherOriginAirports": "",
+      "directShare": "17 %",
+      "cheapestRt": 1097
+    },
+    {
+      "origin": "OSR",
+      "rtOffers": 9,
+      "owOffers": 29,
+      "destinations": 22,
+      "countries": 19,
+      "airlines": 3,
+      "rtDepartDates": 8,
+      "longHaulDest": 4,
+      "europeDest": 18,
+      "otherOriginAirports": "",
+      "directShare": "55 %",
+      "cheapestRt": 1266
+    },
+    {
+      "origin": "BTS",
+      "rtOffers": 826,
+      "owOffers": 106,
+      "destinations": 125,
+      "countries": 55,
+      "airlines": 7,
+      "rtDepartDates": 96,
+      "longHaulDest": 35,
+      "europeDest": 90,
+      "otherOriginAirports": "",
+      "directShare": "33 %",
+      "cheapestRt": 677
+    },
+    {
+      "origin": "KTW",
+      "rtOffers": 342,
+      "owOffers": 86,
+      "destinations": 86,
+      "countries": 41,
+      "airlines": 11,
+      "rtDepartDates": 88,
+      "longHaulDest": 23,
+      "europeDest": 63,
+      "otherOriginAirports": "",
+      "directShare": "44 %",
+      "cheapestRt": 736
+    }
+  ],
+  "perMonth": [
+    {
+      "month": "2026-12",
+      "rtOffers": 2178,
+      "destinations": 213,
+      "departDates": 27
+    },
+    {
+      "month": "2027-01",
+      "rtOffers": 2175,
+      "destinations": 203,
+      "departDates": 31
+    },
+    {
+      "month": "2027-02",
+      "rtOffers": 887,
+      "destinations": 159,
+      "departDates": 28
+    },
+    {
+      "month": "2027-07",
+      "rtOffers": 321,
+      "destinations": 82,
+      "departDates": 30
+    }
+  ],
+  "airlinesTop": [
+    {
+      "code": "FR",
+      "name": "Ryanair",
+      "offers": 1226,
+      "destinations": 127,
+      "origins": "PRG,VIE,PED,BRQ,OSR,BTS,KTW"
+    },
+    {
+      "code": "W6",
+      "name": "Wizz Air",
+      "offers": 996,
+      "destinations": 123,
+      "origins": "PRG,BTS,KTW"
+    },
+    {
+      "code": "PC",
+      "name": "Pegasus Airlines",
+      "offers": 894,
+      "destinations": 83,
+      "origins": "PRG,VIE,BTS"
+    },
+    {
+      "code": "VF",
+      "name": "Ajet",
+      "offers": 500,
+      "destinations": 52,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "OS",
+      "name": "Austrian Airlines",
+      "offers": 247,
+      "destinations": 62,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "JU",
+      "name": "Air Serbia",
+      "offers": 210,
+      "destinations": 51,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "W4",
+      "name": "Wizz Air Malta",
+      "offers": 183,
+      "destinations": 46,
+      "origins": "PRG,BTS"
+    },
+    {
+      "code": "J2",
+      "name": "Azerbaijan Airlines",
+      "offers": 135,
+      "destinations": 14,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "LO",
+      "name": "LOT Polish",
+      "offers": 133,
+      "destinations": 55,
+      "origins": "PRG,VIE,OSR,KTW"
+    },
+    {
+      "code": "RR",
+      "name": "Buzz",
+      "offers": 130,
+      "destinations": 48,
+      "origins": "PRG,VIE,BTS,KTW"
+    },
+    {
+      "code": "MW",
+      "name": "Malta Air",
+      "offers": 111,
+      "destinations": 39,
+      "origins": "PRG,VIE,BTS,KTW"
+    },
+    {
+      "code": "TK",
+      "name": "Turkish Airlines",
+      "offers": 107,
+      "destinations": 42,
+      "origins": "PRG,VIE,KTW"
+    },
+    {
+      "code": "XQ",
+      "name": "SunExpress",
+      "offers": 102,
+      "destinations": 19,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "QS",
+      "name": "SmartWings Czechia",
+      "offers": 99,
+      "destinations": 30,
+      "origins": "PRG,BRQ,OSR"
+    },
+    {
+      "code": "U2",
+      "name": "easyJet",
+      "offers": 78,
+      "destinations": 29,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "G9",
+      "name": "Air Arabia",
+      "offers": 73,
+      "destinations": 13,
+      "origins": "PRG,VIE,KTW"
+    },
+    {
+      "code": "W9",
+      "name": "Wizz Air UK",
+      "offers": 63,
+      "destinations": 22,
+      "origins": "PRG"
+    },
+    {
+      "code": "LW",
+      "name": "Lauda Europe",
+      "offers": 56,
+      "destinations": 33,
+      "origins": "VIE"
+    },
+    {
+      "code": "EC",
+      "name": "easyJet",
+      "offers": 38,
+      "destinations": 23,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "TR",
+      "name": "Scoot",
+      "offers": 37,
+      "destinations": 11,
+      "origins": "VIE"
+    },
+    {
+      "code": "DE",
+      "name": "Condor",
+      "offers": 36,
+      "destinations": 18,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "VY",
+      "name": "Vueling",
+      "offers": 34,
+      "destinations": 7,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "DV",
+      "name": "SCAT",
+      "offers": 30,
+      "destinations": 4,
+      "origins": "PRG"
+    },
+    {
+      "code": "SK",
+      "name": "SAS Scandinavian",
+      "offers": 29,
+      "destinations": 9,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "KL",
+      "name": "KLM",
+      "offers": 27,
+      "destinations": 21,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "EY",
+      "name": "Etihad Airways",
+      "offers": 27,
+      "destinations": 11,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "EN",
+      "name": "AirDolomiti",
+      "offers": 25,
+      "destinations": 11,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "AF",
+      "name": "Air France",
+      "offers": 20,
+      "destinations": 7,
+      "origins": "PRG,VIE"
+    },
+    {
+      "code": "AL",
+      "name": "ALPAVIA",
+      "offers": 20,
+      "destinations": 17,
+      "origins": "PRG,VIE,BRQ,BTS,KTW"
+    },
+    {
+      "code": "CA",
+      "name": "Air China",
+      "offers": 20,
+      "destinations": 6,
+      "origins": "VIE"
+    }
+  ],
+  "watched": [
+    {
+      "airline": "Wizz Air",
+      "codes": "W6/W4/W9/5W/W1",
+      "offers": 1242,
+      "rt": 1122,
+      "ow": 120,
+      "destinations": 141,
+      "origins": "PRG,BTS,KTW",
+      "cheapest": 327
+    },
+    {
+      "airline": "Smartwings",
+      "codes": "QS",
+      "offers": 99,
+      "rt": 93,
+      "ow": 6,
+      "destinations": 30,
+      "origins": "PRG,BRQ,OSR",
+      "cheapest": 2076
+    },
+    {
+      "airline": "easyJet",
+      "codes": "U2/EC/DS/EJU",
+      "offers": 117,
+      "rt": 99,
+      "ow": 18,
+      "destinations": 43,
+      "origins": "PRG,VIE",
+      "cheapest": 374
+    },
+    {
+      "airline": "Ryanair",
+      "codes": "FR/RK/AL/RR/MAY",
+      "offers": 1376,
+      "rt": 1120,
+      "ow": 256,
+      "destinations": 142,
+      "origins": "PRG,VIE,PED,BRQ,OSR,BTS,KTW",
+      "cheapest": 362
+    },
+    {
+      "airline": "Pegasus",
+      "codes": "PC",
+      "offers": 894,
+      "rt": 893,
+      "ow": 1,
+      "destinations": 83,
+      "origins": "PRG,VIE,BTS",
+      "cheapest": 2387
+    },
+    {
+      "airline": "Eurowings",
+      "codes": "EW",
+      "offers": 11,
+      "rt": 9,
+      "ow": 2,
+      "destinations": 6,
+      "origins": "PRG,VIE",
+      "cheapest": 1586
+    },
+    {
+      "airline": "Vueling",
+      "codes": "VY",
+      "offers": 34,
+      "rt": 32,
+      "ow": 2,
+      "destinations": 7,
+      "origins": "PRG,VIE",
+      "cheapest": 1727
+    },
+    {
+      "airline": "Norwegian",
+      "codes": "DY/D8",
+      "offers": 14,
+      "rt": 12,
+      "ow": 2,
+      "destinations": 5,
+      "origins": "PRG",
+      "cheapest": 1863
+    },
+    {
+      "airline": "Volotea",
+      "codes": "V7",
+      "offers": 2,
+      "rt": 2,
+      "ow": 0,
+      "destinations": 2,
+      "origins": "PRG",
+      "cheapest": 3646
+    }
+  ],
+  "airlineCount": 86,
+  "freshness": {
+    "withSearchDate": "100 %",
+    "medianAgeDays": "4.4",
+    "share_le1d": "1 %",
+    "share_le2d": "21 %",
+    "share_le3d": "37 %",
+    "share_gt7d": "9 %",
+    "maxAgeDays": "7.4"
+  },
+  "latestFoundAt": {
+    "n": 2174,
+    "medianAgeDays": "3.4",
+    "share_le2d": "32 %",
+    "maxAgeDays": "7.5"
+  },
+  "fields": {
+    "transfersPresent": "100 %",
+    "returnTransfersPresent": "100 %",
+    "originAirportDiffers": "0 %",
+    "destCityDiffersFromAirport": "30 %",
+    "gates": 48
+  },
+  "catalogue": {
+    "offers": 250,
+    "active": 247,
+    "catRoutes": 162,
+    "catDests": 94,
+    "tpRtRoutes": 638,
+    "tpDests": 310,
+    "newRoutes": 513,
+    "overlapRoutes": 125,
+    "catRoutesMissingInTp": 37,
+    "newDests": 230,
+    "exactTripOverlap": 7,
+    "priceRatioMedian": 0.97,
+    "priceRatioCheaperShare": "71 %",
+    "priceSamples": [
+      {
+        "trip": "PRG-CIA 2027-01-22/2027-01-24",
+        "tp": 1131,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-01",
+        "cat": 1046,
+        "catProvider": "serpapi-explore",
+        "catAirline": "Ryanair",
+        "ratio": 1.08
+      },
+      {
+        "trip": "VIE-MXP 2026-12-05/2026-12-07",
+        "tp": 2166,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-02",
+        "cat": 2627,
+        "catProvider": "ryanair-unofficial",
+        "catAirline": "Ryanair",
+        "ratio": 0.82
+      },
+      {
+        "trip": "VIE-KRK 2027-01-15/2027-01-18",
+        "tp": 805,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-04",
+        "cat": 828,
+        "catProvider": "serpapi-explore",
+        "catAirline": "Ryanair",
+        "ratio": 0.97
+      },
+      {
+        "trip": "KTW-NAP 2027-01-10/2027-01-15",
+        "tp": 736,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-05",
+        "cat": 824,
+        "catProvider": "ryanair-unofficial",
+        "catAirline": "Ryanair",
+        "ratio": 0.89
+      },
+      {
+        "trip": "PRG-CIA 2027-01-22/2027-01-24",
+        "tp": 1131,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-01",
+        "cat": 1046,
+        "catProvider": "serpapi-explore",
+        "catAirline": "Ryanair",
+        "ratio": 1.08
+      },
+      {
+        "trip": "VIE-KRK 2027-01-15/2027-01-18",
+        "tp": 805,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-04",
+        "cat": 828,
+        "catProvider": "serpapi-explore",
+        "catAirline": "Ryanair",
+        "ratio": 0.97
+      },
+      {
+        "trip": "KTW-NAP 2027-01-10/2027-01-15",
+        "tp": 736,
+        "tpAirline": "FR",
+        "tpSearchDate": "2026-12-05",
+        "cat": 824,
+        "catProvider": "ryanair-unofficial",
+        "catAirline": "Ryanair",
+        "ratio": 0.89
+      }
+    ]
+  },
+  "newDestExamples": [
+    {
+      "trip": "BTS→VAR (Varna Airport, BG)",
+      "dates": "2027-01-17/2027-01-21",
+      "price": 754,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 990
+    },
+    {
+      "trip": "BTS→SJJ (Sarajevo International Airport, BA)",
+      "dates": "2027-01-14/2027-01-17",
+      "price": 845,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 491
+    },
+    {
+      "trip": "BTS→PMO (Falcone-Borsellino Airport, IT)",
+      "dates": "2027-01-11/2027-01-18",
+      "price": 856,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 1160
+    },
+    {
+      "trip": "KTW→WAW (Frederic Chopin Airport, PL)",
+      "dates": "2026-12-24/2026-12-28",
+      "price": 911,
+      "airline": "LO",
+      "stops": "0/0",
+      "found": "2026-11-29",
+      "km": 231
+    },
+    {
+      "trip": "BTS→AGA (Agadir Al Massira Airport, MA)",
+      "dates": "2026-12-06/2026-12-16",
+      "price": 952,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-11-29",
+      "km": 3008
+    },
+    {
+      "trip": "BTS→RMO (Chișinău International Airport, MD)",
+      "dates": "2027-01-18/2027-01-25",
+      "price": 1023,
+      "airline": "W4",
+      "stops": "0/0",
+      "found": "2026-12-03",
+      "km": 881
+    },
+    {
+      "trip": "BTS→SKP (Skopje Alexander the Great Airport, MK)",
+      "dates": "2027-01-13/2027-01-16",
+      "price": 1087,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 773
+    },
+    {
+      "trip": "KTW→LTN (London Luton Airport, GB)",
+      "dates": "2027-01-29/2027-02-01",
+      "price": 1208,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-01",
+      "km": 1361
+    },
+    {
+      "trip": "VIE→VNO (Vilnius International Airport, LT)",
+      "dates": "2027-01-29/2027-02-07",
+      "price": 1294,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 943
+    },
+    {
+      "trip": "BTS→EVN (Zvartnots International Airport, AM)",
+      "dates": "2027-02-16/2027-02-18",
+      "price": 1318,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-01",
+      "km": 2330
+    },
+    {
+      "trip": "KTW→DTM (Dortmund Airport, DE)",
+      "dates": "2027-02-16/2027-02-18",
+      "price": 1334,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 810
+    },
+    {
+      "trip": "PRG→LGW (London Gatwick Airport, GB)",
+      "dates": "2027-01-21/2027-01-24",
+      "price": 1419,
+      "airline": "W9",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 1023
+    },
+    {
+      "trip": "BTS→TZL (Tuzla International Airport, BA)",
+      "dates": "2026-12-19/2026-12-22",
+      "price": 1493,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-03",
+      "km": 434
+    },
+    {
+      "trip": "PRG→NTE (Nantes Atlantique Airport, FR)",
+      "dates": "2027-02-12/2027-02-15",
+      "price": 1736,
+      "airline": "U2",
+      "stops": "0/0",
+      "found": "2026-11-28",
+      "km": 1209
+    },
+    {
+      "trip": "VIE→SOF (Sofia Airport, BG)",
+      "dates": "2026-12-31/2027-01-01",
+      "price": 1782,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-11-28",
+      "km": 806
+    },
+    {
+      "trip": "VIE→CGN (Cologne Bonn Airport, DE)",
+      "dates": "2027-01-07/2027-01-09",
+      "price": 1783,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-12-02",
+      "km": 747
+    },
+    {
+      "trip": "PRG→EIN (Eindhoven Airport, NL)",
+      "dates": "2026-12-21/2027-01-05",
+      "price": 1881,
+      "airline": "HV",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 641
+    },
+    {
+      "trip": "BTS→SKG (Thessaloniki International Airport, GR)",
+      "dates": "2026-12-07/2026-12-21",
+      "price": 1883,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-11-28",
+      "km": 966
+    },
+    {
+      "trip": "BTS→GYD (Heydar Aliyev International Airport, AZ)",
+      "dates": "2027-02-03/2027-02-10",
+      "price": 2054,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-11-30",
+      "km": 2726
+    },
+    {
+      "trip": "KTW→KUT (Kutaisi International Airport, GE)",
+      "dates": "2026-12-08/2026-12-12",
+      "price": 2092,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-01",
+      "km": 2018
+    },
+    {
+      "trip": "KTW→FUE (Fuerteventura Airport, ES)",
+      "dates": "2026-12-14/2026-12-16",
+      "price": 2144,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-05",
+      "km": 3688
+    },
+    {
+      "trip": "VIE→RAK (Menara Airport, MA)",
+      "dates": "2027-01-08/2027-01-15",
+      "price": 2243,
+      "airline": "FR",
+      "stops": "1/1",
+      "found": "2026-11-30",
+      "km": 2767
+    },
+    {
+      "trip": "VIE→OTP (Bucharest Henri Coanda International Airport, RO)",
+      "dates": "2027-02-18/2027-02-20",
+      "price": 2336,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-12-02",
+      "km": 829
+    },
+    {
+      "trip": "VIE→SAW (Sabiha Gokcen International Airport, TR)",
+      "dates": "2027-01-04/2027-01-13",
+      "price": 2387,
+      "airline": "PC",
+      "stops": "0/0",
+      "found": "2026-12-03",
+      "km": 1288
+    },
+    {
+      "trip": "BTS→FMM (Memmingen Allgau Airport, DE)",
+      "dates": "2027-01-14/2027-01-15",
+      "price": 2479,
+      "airline": "FR",
+      "stops": "1/1",
+      "found": "2026-11-28",
+      "km": 517
+    },
+    {
+      "trip": "KTW→KEF (Keflavik International Airport, IS)",
+      "dates": "2027-01-16/2027-01-21",
+      "price": 2496,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 2850
+    },
+    {
+      "trip": "BTS→HRG (Hurghada International Airport, EG)",
+      "dates": "2026-12-11/2026-12-18",
+      "price": 2533,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 2740
+    },
+    {
+      "trip": "KTW→TFS (Tenerife South Airport, ES)",
+      "dates": "2027-01-30/2027-02-06",
+      "price": 2597,
+      "airline": "FR",
+      "stops": "1/1",
+      "found": "2026-11-30",
+      "km": 3892
+    },
+    {
+      "trip": "PRG→CDG (Charles de Gaulle Airport, FR)",
+      "dates": "2027-02-04/2027-02-06",
+      "price": 2619,
+      "airline": "U2",
+      "stops": "1/1",
+      "found": "2026-11-29",
+      "km": 852
+    },
+    {
+      "trip": "KTW→BLL (Billund Airport, DK)",
+      "dates": "2026-12-18/2026-12-25",
+      "price": 2636,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-03",
+      "km": 884
+    },
+    {
+      "trip": "KTW→TNG (Tangier Ibn Battouta Airport, MA)",
+      "dates": "2027-02-25/2027-03-04",
+      "price": 2645,
+      "airline": "W6",
+      "stops": "1/1",
+      "found": "2026-11-28",
+      "km": 2587
+    },
+    {
+      "trip": "PRG→RIX (Riga International Airport, LV)",
+      "dates": "2027-01-01/2027-01-03",
+      "price": 2668,
+      "airline": "FR",
+      "stops": "0/0",
+      "found": "2026-12-03",
+      "km": 991
+    },
+    {
+      "trip": "PRG→LPA (Gran Canaria Airport, ES)",
+      "dates": "2027-01-08/2027-01-16",
+      "price": 2910,
+      "airline": "FR",
+      "stops": "1/1",
+      "found": "2026-11-30",
+      "km": 3512
+    },
+    {
+      "trip": "KTW→FNC (Madeira Airport, PT)",
+      "dates": "2026-12-14/2026-12-20",
+      "price": 2920,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 3525
+    },
+    {
+      "trip": "VIE→LIN (Milano Linate Airport, IT)",
+      "dates": "2027-01-07/2027-01-11",
+      "price": 2926,
+      "airline": "U2",
+      "stops": "0/0",
+      "found": "2026-11-28",
+      "km": 628
+    },
+    {
+      "trip": "BRQ→CAG (Cagliari Elmas Airport, IT)",
+      "dates": "2027-01-18/2027-01-31",
+      "price": 3001,
+      "airline": "FR",
+      "stops": "2/1",
+      "found": "2026-12-01",
+      "km": 1256
+    },
+    {
+      "trip": "PRG→VRN (Verona Villafranca Airport, IT)",
+      "dates": "2027-02-14/2027-02-17",
+      "price": 3035,
+      "airline": "W4",
+      "stops": "1/1",
+      "found": "2026-12-03",
+      "km": 580
+    },
+    {
+      "trip": "BTS→BSL (EuroAirport Swiss, CH)",
+      "dates": "2026-12-21/2026-12-28",
+      "price": 3037,
+      "airline": "W6",
+      "stops": "0/0",
+      "found": "2026-12-04",
+      "km": 723
+    },
+    {
+      "trip": "PRG→BEG (Belgrad Nikola Tesla Airport, RS)",
+      "dates": "2027-02-23/2027-02-28",
+      "price": 3105,
+      "airline": "EC",
+      "stops": "1/1",
+      "found": "2026-12-02",
+      "km": 742
+    },
+    {
+      "trip": "PRG→NRN (Weeze Airport, DE)",
+      "dates": "2027-02-11/2027-02-19",
+      "price": 3130,
+      "airline": "MW",
+      "stops": "1/0",
+      "found": "2026-12-04",
+      "km": 593
+    }
+  ],
+  "newDestTotals": {
+    "newDestinations": 222,
+    "newLongHaul": 94,
+    "newEurope": 128
+  },
+  "watchedNewRoutes": [
+    {
+      "airline": "Wizz Air",
+      "rtRoutes": 214,
+      "notInCatalogue": 192,
+      "examples": "PRG|SKP PRG|CTA PRG|LTN PRG|EVN PRG|RMO PRG|LGW PRG|OTP PRG|PMO"
+    },
+    {
+      "airline": "Smartwings",
+      "rtRoutes": 30,
+      "notInCatalogue": 19,
+      "examples": "PRG|LGW PRG|RMO PRG|OTP PRG|ORK PRG|EVN PRG|KUT PRG|GYD PRG|BSZ"
+    },
+    {
+      "airline": "easyJet",
+      "rtRoutes": 43,
+      "notInCatalogue": 31,
+      "examples": "PRG|LGW PRG|MXP PRG|LYS PRG|RAK PRG|EVN PRG|AGP PRG|BVA PRG|NTE"
+    },
+    {
+      "airline": "Ryanair",
+      "rtRoutes": 261,
+      "notInCatalogue": 181,
+      "examples": "PRG|CTA PRG|GOT PRG|TFS PRG|RIX PRG|WAW PRG|TIA PRG|BBU PRG|LPA"
+    },
+    {
+      "airline": "Pegasus",
+      "rtRoutes": 149,
+      "notInCatalogue": 130,
+      "examples": "PRG|SAW PRG|EVN PRG|HRG PRG|AYT PRG|NQZ PRG|SVO PRG|AER PRG|KRR"
+    },
+    {
+      "airline": "Eurowings",
+      "rtRoutes": 6,
+      "notInCatalogue": 5,
+      "examples": "PRG|DUS VIE|CGN VIE|TGD VIE|BSZ VIE|STR"
+    },
+    {
+      "airline": "Vueling",
+      "rtRoutes": 8,
+      "notInCatalogue": 6,
+      "examples": "PRG|TOS PRG|FNC PRG|SCQ VIE|TGD VIE|TFN VIE|BTS"
+    },
+    {
+      "airline": "Norwegian",
+      "rtRoutes": 4,
+      "notInCatalogue": 0,
+      "examples": ""
+    },
+    {
+      "airline": "Volotea",
+      "rtRoutes": 2,
+      "notInCatalogue": 0,
+      "examples": ""
+    }
+  ],
+  "oneWay": {
+    "offers": 488,
+    "destinations": 105,
+    "europe": 98,
+    "lowCost": 407,
+    "departDates": 117
+  },
+  "meta": {
+    "airports": 10379,
+    "airlines": 1183,
+    "cities": 9653,
+    "countries": 253,
+    "routes": 64964,
+    "routesFromOrigins": {
+      "PRG": 93,
+      "VIE": 136,
+      "PED": 2,
+      "BRQ": 4,
+      "OSR": 2,
+      "BTS": 18,
+      "KTW": 28
+    }
+  },
+  "metaWatchedRoutes": {
+    "Wizz Air": 26,
+    "Smartwings": 15,
+    "easyJet": 8,
+    "Ryanair": 22,
+    "Pegasus": 3,
+    "Eurowings": 0,
+    "Vueling": 2,
+    "Norwegian": 6,
+    "Volotea": 1
+  },
+  "special": {
+    "n": 28,
+    "sample": [
+      {
+        "airline_title": "Ryanair",
+        "color": "F4CC34",
+        "origin_name_declined": "Prague",
+        "destination": "BRU",
+        "destination_name": "Brussels",
+        "destination_name_declined": "Brussels",
+        "origin_airport": "PRG",
+        "origin": "PRG",
+        "link": "/search/PRG2112BRU1?t=FR17978451001797850500000090PRGCRL_24960fa7a848b55a0ad0793e15bf93b7_2226&search_date=04122026&expected_price_uuid=01a2435e-5973-8031-6311-d47201cde0e0&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=6vKcZzmF1IO7fXqzbKRMig&expected_price_source=share&expected_price_currency=czk&expected_price=602",
+        "origin_name": "Prague",
+        "destination_airport": "CRL",
+        "flight_number": "69",
+        "departure_at": "2026-12-21T09:25:00+01:00",
+        "search_id": "01a2435e-5973-8031-6311-d47201cde0e0",
+        "signature": "24960fa7a848b55a0ad0793e15bf93b7",
+        "mini_title": "Flight deals from Prague",
+        "title": "Flight deals from Prague to Brussels",
+        "airline": "FR",
+        "duration": 90,
+        "price": 602
+      },
+      {
+        "airline_title": "Wizz Air Malta",
+        "color": "C52C85",
+        "origin_name_declined": "Prague",
+        "destination": "STO",
+        "destination_name": "Stockholm",
+        "destination_name_declined": "Stockholm",
+        "origin_airport": "PRG",
+        "origin": "PRG",
+        "link": "/search/PRG2201STO1?t=W418006234001800652500000485PRGTIAARN_8954abef8b03b24d028b5b726eb3485c_4507&search_date=05122026&expected_price_uuid=01a243c0-fc26-8040-2059-c71a0c0ac60f&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=2tUA9q5UMPPh2rqp7iDieQ&expected_price_source=share&expected_price_currency=czk&expected_price=1218",
+        "origin_name": "Prague",
+        "destination_airport": "ARN",
+        "flight_number": "8311",
+        "departure_at": "2027-01-22T13:10:00+01:00",
+        "search_id": "01a243c0-fc26-8040-2059-c71a0c0ac60f",
+        "signature": "8954abef8b03b24d028b5b726eb3485c",
+        "mini_title": "Flight deals from Prague",
+        "title": "Flight deals from Prague to Stockholm",
+        "airline": "W4",
+        "duration": 485,
+        "price": 1218
+      },
+      {
+        "airline_title": "Ryanair",
+        "color": "F4CC34",
+        "origin_name_declined": "Prague",
+        "destination": "GOT",
+        "destination_name": "Gothenburg",
+        "destination_name_declined": "Gothenburg",
+        "origin_airport": "PRG",
+        "origin": "PRG",
+        "link": "/search/PRG3103GOT1?t=FR18065130001806531000000300PRGGDNGOT_d88fc921ee3dca55b53ace2b2698ae4a_4534&search_date=05122026&expected_price_uuid=01a243f5-aad5-8040-a5f5-4fa61104d055&static_fare_key=TY%7CP0%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=iAk0j-hwFEiMQRa93HMgWw&expected_price_source=share&expected_price_currency=czk&expected_price=1226",
+        "origin_name": "Prague",
+        "destination_airport": "GOT",
+        "flight_number": "1921",
+        "departure_at": "2027-03-31T17:10:00+02:00",
+        "search_id": "01a243f5-aad5-8040-a5f5-4fa61104d055",
+        "signature": "d88fc921ee3dca55b53ace2b2698ae4a",
+        "mini_title": "Flight deals from Prague",
+        "title": "Flight deals from Prague to Gothenburg",
+        "airline": "FR",
+        "duration": 300,
+        "price": 1226
+      }
+    ]
+  },
+  "cityDirections": {
+    "PRG": 30,
+    "VIE": 30,
+    "PED": 1,
+    "BRQ": 14,
+    "OSR": 5,
+    "BTS": 30,
+    "KTW": 30
+  },
+  "cheapV1": {
+    "PRG": 185,
+    "VIE": 199,
+    "PED": 0,
+    "BRQ": 1,
+    "OSR": 1,
+    "BTS": 98,
+    "KTW": 75
+  },
+  "directV1": {
+    "PRG": 62,
+    "VIE": 72,
+    "PED": 0,
+    "BRQ": 0,
+    "OSR": 1,
+    "BTS": 28,
+    "KTW": 26
+  },
+  "airlineDirs": {
+    "W6": 100,
+    "QS": 100,
+    "U2": 100,
+    "FR": 100,
+    "PC": 100,
+    "EW": 100,
+    "VY": 100,
+    "DY": 100,
+    "V7": 100
+  }
+}

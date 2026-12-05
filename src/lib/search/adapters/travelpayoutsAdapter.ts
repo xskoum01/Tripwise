@@ -1,82 +1,28 @@
 import type { ServerEnv } from "@/lib/config/env";
-import { getDestinationProfile } from "@/lib/destinations/profiles";
-import { AIRLINE_BY_IATA } from "../airlines";
-import type { FlightSegment, ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
+import { TravelpayoutsClient, type TravelpayoutsPriceSource } from "@/lib/travelpayouts/client";
+import { getTravelpayoutsConfig, type TravelpayoutsConfig } from "@/lib/travelpayouts/config";
+import { normalizeTravelpayoutsTicket, observationAgeHours } from "@/lib/travelpayouts/normalize";
+import type { ItineraryOption, OriginAirport, ProviderSearchResult, TravelSearchRequest } from "../types";
 import { skippedProviderResult, type TravelSourceAdapter } from "./baseAdapter";
 
+export { airlineNameFor, normalizeTravelpayoutsTicket } from "@/lib/travelpayouts/normalize";
+export type { TravelpayoutsTicket } from "@/lib/travelpayouts/types";
+
 /**
- * Travelpayouts / Aviasales Data API — official, free API (requires a free
- * Travelpayouts account token). Returns CACHED cheapest round-trip prices
- * found by Aviasales users in the last ~48 hours, across many airlines
- * (Wizz Air, Smartwings, easyJet, Ryanair, legacy carriers …).
+ * Travelpayouts / Aviasales Data API — official, free API (token of a free
+ * Travelpayouts account). Returns CACHED prices that Aviasales users found in
+ * the last days, across many airlines (Wizz Air, Smartwings, easyJet, Ryanair,
+ * Pegasus …). Supplementary source: it runs only in the fallback chain, never
+ * instead of SerpApi, and its prices are always indicative (price-only).
  *
- * Classification: indicative / cached — never "verified". Prices must be
- * checked at the airline. No scraping; one documented REST endpoint:
- *   GET https://api.travelpayouts.com/aviasales/v3/prices_for_dates
+ * One documented endpoint: GET /aviasales/v3/prices_for_dates (600 req/min).
+ * Bounded per search: ≤ 3 origins × ≤ 2 months (× destinations when named).
  */
 
-const API_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates";
-const REQUEST_TIMEOUT_MS = 7000;
 const MAX_ORIGINS = 3;
 const MAX_MONTHS = 2;
-const LIMIT_PER_REQUEST = 30;
-
-/** Display names for carriers not in the Tripwise airline registry. */
-const EXTRA_AIRLINE_NAMES: Record<string, string> = {
-  OK: "Czech Airlines",
-  LH: "Lufthansa",
-  OS: "Austrian Airlines",
-  LX: "SWISS",
-  AF: "Air France",
-  KL: "KLM",
-  BA: "British Airways",
-  IB: "Iberia",
-  AZ: "ITA Airways",
-  TP: "TAP Air Portugal",
-  A3: "Aegean Airlines",
-  LO: "LOT Polish Airlines",
-  TK: "Turkish Airlines",
-  SK: "SAS",
-  AY: "Finnair",
-  EI: "Aer Lingus",
-  SN: "Brussels Airlines",
-  JU: "Air Serbia",
-  OU: "Croatia Airlines",
-  RO: "TAROM",
-  FB: "Bulgaria Air",
-  W4: "Wizz Air Malta",
-  W9: "Wizz Air UK",
-  "5W": "Wizz Air Abu Dhabi",
-  RK: "Ryanair UK",
-  AL: "Malta Air",
-  RR: "Buzz",
-  EC: "easyJet Europe",
-  DS: "easyJet Switzerland",
-};
-
-export type TravelpayoutsTicket = {
-  origin?: string;
-  destination?: string;
-  origin_airport?: string;
-  destination_airport?: string;
-  price?: number;
-  airline?: string;
-  flight_number?: string | number;
-  departure_at?: string;
-  return_at?: string;
-  transfers?: number;
-  return_transfers?: number;
-  duration_to?: number;
-  duration_back?: number;
-  link?: string;
-};
-
-type TravelpayoutsResponse = { success?: boolean; data?: TravelpayoutsTicket[]; error?: string; currency?: string };
-
-export function airlineNameFor(iata: string | undefined): string {
-  if (!iata) return "Letecká společnost";
-  return AIRLINE_BY_IATA.get(iata)?.name ?? EXTRA_AIRLINE_NAMES[iata] ?? iata;
-}
+const MAX_DESTINATIONS = 3;
+const LIMIT_PER_REQUEST = 200;
 
 function monthsInWindow(from: string, to: string): string[] {
   const months: string[] = [];
@@ -89,151 +35,65 @@ function monthsInWindow(from: string, to: string): string[] {
   return months;
 }
 
-function defaultWindow(): { from: string; to: string } {
-  const start = new Date();
+function defaultWindow(now: Date): { from: string; to: string } {
+  const start = new Date(now);
   start.setUTCDate(start.getUTCDate() + 3);
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 30);
   return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
 }
 
-function nightsBetween(depart: string, ret: string): number {
-  return Math.max(1, Math.round((new Date(`${ret}T00:00:00Z`).getTime() - new Date(`${depart}T00:00:00Z`).getTime()) / 86400000));
-}
-
-/** Pure normalization of one Data API ticket into the shared itinerary model. */
-export function normalizeTravelpayoutsTicket(ticket: TravelpayoutsTicket, origin: OriginAirport, marker?: string): ItineraryOption | undefined {
-  const destCode = ticket.destination_airport ?? ticket.destination;
-  if (!destCode || !ticket.departure_at || !ticket.return_at || typeof ticket.price !== "number" || ticket.price <= 0) return undefined;
-
-  const departDate = ticket.departure_at.slice(0, 10);
-  const returnDate = ticket.return_at.slice(0, 10);
-  const airline = airlineNameFor(ticket.airline);
-  const flightNumber = ticket.flight_number !== undefined && ticket.airline ? `${ticket.airline}${ticket.flight_number}` : undefined;
-  const direct = (ticket.transfers ?? 0) === 0 && (ticket.return_transfers ?? 0) === 0;
-  const profile = getDestinationProfile(destCode);
-  const originAirport = ticket.origin_airport ?? origin;
-
-  const outbound: FlightSegment = {
-    origin: originAirport,
-    destination: destCode,
-    departureDateTime: ticket.departure_at.slice(0, 19),
-    arrivalDateTime: ticket.departure_at.slice(0, 19),
-    carrierName: airline,
-    flightNumber,
-    durationMinutes: direct ? ticket.duration_to : undefined,
-  };
-  const inbound: FlightSegment = {
-    origin: destCode,
-    destination: originAirport,
-    departureDateTime: ticket.return_at.slice(0, 19),
-    arrivalDateTime: ticket.return_at.slice(0, 19),
-    carrierName: airline,
-    durationMinutes: direct ? ticket.duration_back : undefined,
-  };
-
-  let sourceUrl = "https://www.aviasales.com/";
-  if (ticket.link) {
-    const url = new URL(ticket.link, "https://www.aviasales.com");
-    if (marker) url.searchParams.set("marker", marker);
-    sourceUrl = url.toString();
-  }
-
-  return {
-    id: `travelpayouts-${originAirport}-${destCode}-${departDate}-${returnDate}-${ticket.airline ?? "xx"}`,
-    provider: "travelpayouts",
-    source: "Aviasales",
-    availabilityStatus: "indicative",
-    priceStatus: "cached",
-    sourceConfidence: "cached",
-    linkType: "search",
-    linkNote: "Cena z mezipaměti Aviasales (až ~48 h stará). Aktuální cenu a dostupnost ověř u aerolinky.",
-    availabilityNote: "Orientační cena z mezipaměti Aviasales — nejde o garantovanou nabídku.",
-    origin,
-    destinationAirportCode: destCode,
-    destination: profile.city,
-    country: profile.country,
-    destinationType: profile.categories.includes("sea") ? "sea" : profile.categories.includes("city") ? "cityBreak" : "any",
-    destinationMode: profile.categories.includes("sea") ? "sea" : profile.categories.includes("city") ? "cityBreak" : "any",
-    dates: { depart: departDate, return: returnDate },
-    month: Number(departDate.slice(5, 7)),
-    nights: nightsBetween(departDate, returnDate),
-    totalPrice: Math.round(ticket.price),
-    currency: "CZK",
-    airline,
-    sourceUrl,
-    deepLink: sourceUrl,
-    departureTime: ticket.departure_at.slice(11, 16),
-    returnTime: ticket.return_at.slice(11, 16),
-    baggageIncluded: ["backpack"],
-    direct,
-    weekendFit: 70,
-    destinationValue: 70,
-    reliability: 70,
-    segments: [outbound, inbound],
-    outboundSegments: [outbound],
-    inboundSegments: [inbound],
-    passengers: 1,
-    isReturn: true,
-    weatherConfidence: "unknown",
-    warnings: ["Cena z mezipaměti Aviasales — může být neaktuální. Ověř ji u aerolinky."],
-  };
-}
+type Job = { origin: OriginAirport; month: string; destination?: string };
 
 export class TravelpayoutsAdapter implements TravelSourceAdapter {
   readonly name = "travelpayouts" as const;
   readonly mode = "indicative" as const;
 
-  constructor(private readonly env: ServerEnv) {}
+  constructor(
+    private readonly env: ServerEnv,
+    private readonly deps: { source?: TravelpayoutsPriceSource; config?: TravelpayoutsConfig; now?: () => Date } = {},
+  ) {}
 
   isConfigured(): boolean {
-    return Boolean(this.env.travelpayoutsToken);
+    return Boolean(this.env.travelpayoutsToken) || Boolean(this.deps.source);
   }
 
-  private async fetchMonth(origin: OriginAirport, month: string, directOnly: boolean): Promise<TravelpayoutsTicket[]> {
-    const params = new URLSearchParams({
-      origin,
-      departure_at: month,
-      one_way: "false",
-      direct: String(directOnly),
-      sorting: "price",
-      currency: "czk",
-      limit: String(LIMIT_PER_REQUEST),
-      page: "1",
-    });
-    const res = await fetch(`${API_URL}?${params.toString()}`, {
-      headers: { "X-Access-Token": this.env.travelpayoutsToken ?? "", Accept: "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (res.status === 401 || res.status === 403) throw new Error("Travelpayouts odmítl token (HTTP " + res.status + ").");
-    if (res.status === 429) throw new Error("Travelpayouts: překročen limit požadavků (HTTP 429).");
-    if (!res.ok) throw new Error(`Travelpayouts HTTP ${res.status}`);
-    const body = (await res.json()) as TravelpayoutsResponse;
-    if (body.success === false) throw new Error(body.error ?? "Travelpayouts vrátil chybu.");
-    return body.data ?? [];
+  private source(): TravelpayoutsPriceSource {
+    return this.deps.source ?? new TravelpayoutsClient(this.env.travelpayoutsToken ?? "");
   }
 
   async searchTrips(request: TravelSearchRequest): Promise<ProviderSearchResult> {
     if (!this.isConfigured()) {
       return skippedProviderResult(this.name, "Travelpayouts (Aviasales) není nakonfigurovaný. Přidej TRAVELPAYOUTS_API_TOKEN do .env.local.");
     }
-
-    const window = request.dateFrom && request.dateTo ? { from: request.dateFrom, to: request.dateTo } : defaultWindow();
+    const now = this.deps.now?.() ?? new Date();
+    const config = this.deps.config ?? getTravelpayoutsConfig();
+    const window = request.dateFrom && request.dateTo ? { from: request.dateFrom, to: request.dateTo } : defaultWindow(now);
     const months = monthsInWindow(window.from, window.to);
     const origins = request.origins.slice(0, MAX_ORIGINS);
-    const jobs = origins.flatMap((origin) => months.map((month) => ({ origin, month })));
-    const settled = await Promise.allSettled(jobs.map((job) => this.fetchMonth(job.origin, job.month, request.directOnly)));
+    // A named destination is asked for directly; otherwise every destination of the origin.
+    const destinations: Array<string | undefined> = request.destinationCodes?.length ? request.destinationCodes.slice(0, MAX_DESTINATIONS) : [undefined];
+    const jobs: Job[] = origins.flatMap((origin) => months.flatMap((month) => destinations.map((destination) => ({ origin, month, destination }))));
+    const source = this.source();
+    const settled = await Promise.allSettled(
+      jobs.map((job) => source.pricesForDates({ origin: job.origin, destination: job.destination, departureAt: job.month, oneWay: false, direct: request.directOnly, limit: LIMIT_PER_REQUEST })),
+    );
 
     const results: ItineraryOption[] = [];
     const errors: string[] = [];
+    let stale = 0;
     settled.forEach((outcome, index) => {
       if (outcome.status === "rejected") {
         errors.push(outcome.reason instanceof Error ? outcome.reason.message : "neznámá chyba");
         return;
       }
-      for (const ticket of outcome.value) {
-        const trip = normalizeTravelpayoutsTicket(ticket, jobs[index].origin, this.env.travelpayoutsMarker);
+      for (const ticket of outcome.value.tickets) {
+        const trip = normalizeTravelpayoutsTicket(ticket, { requestedOrigin: jobs[index].origin, currency: outcome.value.currency, now, marker: this.env.travelpayoutsMarker });
         if (!trip) continue;
+        if (observationAgeHours(trip.sourceDataAt, now) > config.maxAgeHours && trip.sourceDataAt) {
+          stale += 1;
+          continue;
+        }
         if (trip.dates.depart < window.from || trip.dates.depart > window.to) continue;
         if (request.minNights !== undefined && trip.nights < request.minNights) continue;
         if (request.maxNights !== undefined && trip.nights > request.maxNights) continue;
@@ -241,8 +101,9 @@ export class TravelpayoutsAdapter implements TravelSourceAdapter {
       }
     });
 
-    const warnings = ["Ceny z mezipaměti Aviasales (Travelpayouts) jsou orientační a mohou být až ~48 h staré."];
-    if (errors.length > 0) warnings.push(...[...new Set(errors)]);
+    const warnings = ["Ceny z mezipaměti Aviasales (Travelpayouts) jsou orientační — zjistili je jiní uživatelé v posledních dnech."];
+    if (stale > 0) warnings.push(`${stale} cen starších než ${config.maxAgeHours} h jsme vynechali.`);
+    if (errors.length > 0) warnings.push(...new Set(errors));
     const allFailed = errors.length === jobs.length && jobs.length > 0;
     return {
       provider: this.name,

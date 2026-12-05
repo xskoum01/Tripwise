@@ -53,9 +53,10 @@
 - Only implement if endpoint is stable and personal/non-commercial use is acceptable.
 
 ### Travelpayouts/Aviasales cached provider
-- Affiliate API with cached prices — needs API key.
-- Could give broader destination coverage (CZ/SK origins).
-- Research: Travelpayouts affiliate program terms, data freshness, CZK support.
+- Done 2026-12-05: benchmark, adapter fixes and safeguards — see `docs/TRAVELPAYOUTS.md`
+  and `docs/qa/travelpayouts-2026-12-05/`.
+- Open: confirm storage/redistribution of Data API results with Travelpayouts support
+  before any public deployment that keeps cached prices; decide on affiliate links.
 
 ### Scheduled rerun / notifications
 - Use `BatchRunPanel` + browser notifications or email.

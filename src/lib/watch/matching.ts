@@ -1,3 +1,4 @@
+import { isSupplementaryProvider } from "@/lib/discovery/sourcePolicy";
 import type { CatalogueOffer } from "@/lib/discovery/types";
 import { itinerarySignature } from "@/lib/flights/itinerarySignature";
 import { variantMetrics } from "@/lib/flights/variantPolicy";
@@ -191,6 +192,9 @@ function stopsOf(offer: CatalogueOffer): { stops?: number; durationMinutes?: num
   return { stops: m.stops, durationMinutes: m.durationMinutes };
 }
 
+/** Supplementary cached prices may match a rule, but never count as a price decrease. */
+const isCachedSupplement = (offer: CatalogueOffer) => isSupplementaryProvider(offer.source?.provider);
+
 /** A rule has an explicit price limit: every new offer within it is worth an alert. */
 export function hasPriceLimit(rule: WatchRule): boolean {
   return rule.criteria.targetPriceCzk !== undefined || rule.criteria.maxTripCzk !== undefined;
@@ -232,7 +236,8 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
       // Both unknown = the same catalogue offer id is all we have; one unknown = cannot be compared.
       const sameItinerary = previous.signature === signature;
       let ref = sameItinerary ? previous.refPriceCzk : p;
-      if (newEvidence && sameItinerary && isMeaningfulDrop(ref, p, threshold)) {
+      // A re-served cached third-party fare (Travelpayouts) is not a measured decrease.
+      if (newEvidence && sameItinerary && !isCachedSupplement(offer) && isMeaningfulDrop(ref, p, threshold)) {
         candidates.push(offerEvent(rule, "price-drop", offer, p, bucket(p), ref));
         ref = p;
       }
@@ -261,7 +266,7 @@ function flexibleOutcome(rule: FlexibleRule, match: Extract<RuleMatch, { kind: "
       const history = priorList.filter((o) => o.destination === destinationKey(offer) && o.route.startsWith(`${offer.origin}|`));
       if (history.length >= MIN_HISTORY_OBSERVATIONS) {
         const low = Math.min(...history.map((o) => o.minPriceCzk));
-        if (isMeaningfulDrop(low, p, threshold)) candidates.push({ ...offerEvent(rule, "new-low", offer, p, bucket(p), low), evidence: { observations: history.length } });
+        if (!isCachedSupplement(offer) && isMeaningfulDrop(low, p, threshold)) candidates.push({ ...offerEvent(rule, "new-low", offer, p, bucket(p), low), evidence: { observations: history.length } });
       }
       if (stops !== undefined) {
         const worse = history
@@ -328,7 +333,7 @@ function exactOutcome(rule: ExactFlightRule, match: Extract<RuleMatch, { kind: "
     if (target !== undefined && targetPrice !== undefined && targetPrice <= target) events.push(offerEvent(rule, "target-reached", current, targetPrice, target));
     const baseline = rule.baselinePriceCzk ?? rule.exact.snapshot.priceCzk;
     let nextBaseline = baseline;
-    if (isMeaningfulDrop(baseline, flightPrice, rule.criteria.priceDrop)) {
+    if (!isCachedSupplement(current) && isMeaningfulDrop(baseline, flightPrice, rule.criteria.priceDrop)) {
       events.push(offerEvent(rule, "price-drop", current, flightPrice, bucket(flightPrice), baseline));
       nextBaseline = flightPrice;
     }
