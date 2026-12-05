@@ -81,8 +81,10 @@ Legend: **[live]** = measured with the configured token on 2026-12-05 ·
 
 Travelpayouts is a *supplementary* provider:
 
-1. Runs only in the existing fallback chain (SerpApi unavailable / too few
-   results). SerpApi routing, Explore/Flights/Calendar and credit caps are unchanged.
+1. Live calls run only in the existing fallback chain (SerpApi unavailable / too
+   few results). Stored Travelpayouts offers (see "Discovery supplement") are
+   added next to a flexible SerpApi answer at no cost (≤ 12, cheapest first).
+   SerpApi routing, Explore/Flights/Calendar and credit caps are unchanged.
 2. Never overwrites an offer another provider observed (catalogue merge).
 3. Never raises watch "price drop" / "new low" alerts or the "lowest price of
    this flight" label — a re-served cached fare is not a measured decrease.
@@ -91,6 +93,35 @@ Travelpayouts is a *supplementary* provider:
    **and** a known observation time; expiry counts from that observation.
 6. An unavailable API (network, 401/403, 429, timeout) is an `error` provider
    result — the search continues with the other sources.
+
+## Discovery supplement (manual, off by default)
+
+`TRAVELPAYOUTS_DISCOVERY_ENABLED=true` + `TRAVELPAYOUTS_CATALOGUE_ENABLED=true`
+enable **Administrace → Doplnit z Travelpayouts** (`POST /api/discovery/supplement`,
+development builds only, like the rest of the admin):
+
+- one `prices_for_dates` round-trip request per airport (all 7) and month
+  (current + 2 following) = 21 free requests, sequential (250 ms apart);
+- keeps only observations with a known time, ≤ `TRAVELPAYOUTS_MAX_AGE_HOURS`,
+  departing ≥ 2 days ahead, ≤ 21 nights;
+- per airport: the cheapest date of as many destinations as possible, then
+  second dates (`…_PER_DESTINATION`, default 2), capped (`…_PER_ORIGIN`, default 20);
+- stops at the first rejected token (401/403) or rate-limit (429) answer;
+- weather and trip-cost enrichment as for scanned offers; merged under the
+  safeguards above; cooldown 6 h (not after a run that failed outright);
+  refused while a SerpApi scan holds the lock;
+- never scheduled; the shared catalogue stays independent of personal preferences.
+
+Justification (benchmark): 1 817 fresh (≤ 72 h) offers, 145 destinations and 322
+routes the catalogue did not have.
+
+## Eurotrip
+
+Measured one-way coverage between European cities is good for major low-cost
+pairs (BCN–LIS, MIL–BCN, LIS–MAD: 14–18 dates per month) and missing for
+smaller ones (BUD–SPU: none); prices are 0–7 days old. Useful as a free hint for
+candidate route selection; not reliable enough to price a chain. **Not
+integrated**; the Eurotrip credit cap is unchanged.
 
 ## Terms and storage
 

@@ -7,6 +7,7 @@ import type { ProviderStatus } from "@/lib/search/types";
 import { RefreshCatalogueButton } from "@/components/discovery/RefreshCatalogueButton";
 import { SerpApiCard } from "@/components/settings/SerpApiCard";
 import { Card } from "@/components/settings/Card";
+import { TravelpayoutsSupplementCard } from "./TravelpayoutsSupplementCard";
 
 const PROVIDER_LABELS: Record<string, string> = {
   "serpapi-explore": "Google Travel Explore (SerpApi) — flexibilní hledání a objevování",
@@ -79,6 +80,14 @@ export function AdminPage() {
 
         <Card id="serpapi" title="Google Flights přes SerpApi" description="Hlavní zdroj cen letenek. Každé hledání, které není v mezipaměti, spotřebuje kredit z měsíční kvóty.">
           <SerpApiCard />
+        </Card>
+
+        <Card
+          id="travelpayouts"
+          title="Doplnění z Travelpayouts (Aviasales)"
+          description="Doplňkový zdroj zdarma: orientační ceny z mezipaměti Aviasales pro destinace, které Google Explore nevrací. Ceny jsou staré až několik dní a nikdy nenahrazují ceny z jiných zdrojů."
+        >
+          <TravelpayoutsSupplementCard />
         </Card>
 
         <Card id="zdroje" title="Zdroje dat" description="Které zdroje cen a doplňkových údajů jsou na serveru zapnuté. Klíče k API zůstávají jen na serveru.">

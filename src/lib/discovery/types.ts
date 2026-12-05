@@ -14,6 +14,7 @@ import type {
 import type { TripCostEstimate } from "@/lib/search/tripCost";
 import type { StepHistory } from "./profileRotation";
 import type { StepYieldHistory } from "./stepYield";
+import type { SupplementId, SupplementRunSummary } from "./supplements/types";
 
 /** How an offer entered the catalogue. */
 export type DiscoverySource = "scan" | "search";
@@ -156,6 +157,8 @@ export type CatalogueState = {
   stepHistory?: StepHistory;
   /** What each SerpApi discovery step returned (bounded) — drives deferral of persistently empty steps. Missing in older files. */
   stepYield?: StepYieldHistory;
+  /** Last run of each supplementary discovery source (manual, cooldown-guarded). Missing in older files. */
+  supplementRuns?: Partial<Record<SupplementId, SupplementRunSummary>>;
 };
 
 export type OfferFreshness = "fresh" | "aging" | "stale" | "expired";
