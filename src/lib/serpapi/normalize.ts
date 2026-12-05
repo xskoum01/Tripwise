@@ -1,6 +1,7 @@
 import { providerPrice } from "@/lib/pricing/providerPrice";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { czechAirlineNames } from "@/lib/format/czech";
+import { adaptGoogleFlightsUrl, buildGoogleFlightsUrl, type GoogleFlightsSearch } from "@/lib/flights/googleFlights";
 import type { FlightSegment, ItineraryOption, OriginAirport } from "@/lib/search/types";
 import { filterImplausibleExplore, type ExploreSanityOptions } from "./exploreSanity";
 
@@ -142,7 +143,7 @@ export function exploreDestinationToItinerary(dest: ExploreDestination, origin: 
     currency: ctx.currency,
     originalPrice: providerPrice(dest.flight_price, ctx.currency, 1),
     airline: dest.airline ? czechAirlineNames(dest.airline) : "Letecká společnost",
-    sourceUrl: link ?? "https://www.google.com/travel/flights",
+    sourceUrl: link ?? buildGoogleFlightsUrl({ tripType: "round-trip", origin, destination: code, departDate: dest.start_date, returnDate: dest.end_date, adults: 1 }),
     deepLink: link,
     publicLinks: link ? { googleExplore: link } : undefined,
     departureTime: "",
@@ -244,6 +245,7 @@ export function flightOptionToItinerary(outbound: FlightOptionRaw, ctx: FlightsC
   const perPerson = Math.round(price / Math.max(1, ctx.adults));
   const layoverMinutes = (outbound.layovers ?? []).reduce((sum, l) => sum + (l.duration ?? 0), 0) + (returnOption?.layovers ?? []).reduce((sum, l) => sum + (l.duration ?? 0), 0);
   const googleFlights = isPublicGoogleLink(ctx.googleFlightsUrl) ? ctx.googleFlightsUrl : undefined;
+  const search: GoogleFlightsSearch = { tripType: "round-trip", origin, destination, departDate: ctx.outboundDate, returnDate: ctx.returnDate, adults: ctx.adults };
   const numbers = [...out, ...back].map((s) => (s.flightNumber ?? "").replace(/\s+/g, "")).join("-");
   const mode = modeFor(profile.categories);
 
@@ -274,7 +276,8 @@ export function flightOptionToItinerary(outbound: FlightOptionRaw, ctx: FlightsC
     originalPrice: providerPrice(price, ctx.currency, ctx.adults),
     passengers: ctx.adults,
     airline: airlineOf(complete ? [...out, ...back] : out),
-    sourceUrl: googleFlights ?? "https://www.google.com/travel/flights",
+    // Google's own link pins the selected flights; kept (in Czech) when it matches this trip.
+    sourceUrl: adaptGoogleFlightsUrl(googleFlights, search) ?? buildGoogleFlightsUrl(search),
     deepLink: googleFlights,
     publicLinks: googleFlights ? { googleFlights } : undefined,
     departureTime: out[0].departureDateTime.slice(11, 16),

@@ -3,6 +3,7 @@ import { isRealPricedItinerary } from "@/lib/discovery/eligibility";
 import { perPersonAmount } from "@/lib/pricing/providerPrice";
 import { normalizeCurrency } from "@/lib/search/postProcessResults";
 import { exploreToItineraries, flightOptions, flightOptionToItinerary, parseBookingOptions, serpLocalTime, type ExploreResponse, type FlightsResponse, type BookingResponse } from "../normalize";
+import { decodeGoogleFlightsTfs } from "@/lib/flights/googleFlights";
 import booking from "./fixtures/booking-prg-fco.json";
 import explore from "./fixtures/explore-prg.json";
 import flights from "./fixtures/flights-prg-fco.json";
@@ -75,6 +76,30 @@ describe("Google Flights normalisation", () => {
     expect(trip.totalPrice).toBe(Math.round((options[0].price ?? 0) / 2));
     expect(trip.originalPrice).toMatchObject({ amount: options[0].price, passengers: 2 });
     expect(perPersonAmount(trip.originalPrice)).toBe((options[0].price ?? 0) / 2);
+  });
+
+  it("keeps Google's own link for the trip, in Czech and with the queried passenger count", () => {
+    const own = new URL(flights.search_metadata.google_flights_url).searchParams.get("tfs");
+    const one = new URL(flightOptionToItinerary(options[0], ctx)!.sourceUrl);
+    expect(one.pathname).toBe("/travel/flights");
+    expect(one.searchParams.get("tfs")).toBe(own);
+    expect(one.searchParams.get("hl")).toBe("cs");
+    expect(one.searchParams.get("curr")).toBe("CZK");
+    const two = new URL(flightOptionToItinerary(options[0], { ...ctx, adults: 2 })!.sourceUrl);
+    expect(decodeGoogleFlightsTfs(two.searchParams.get("tfs")!)?.adults).toBe(2);
+  });
+
+  it("builds a pre-filled search when Google's link is missing", () => {
+    const url = new URL(flightOptionToItinerary(options[0], { ...ctx, googleFlightsUrl: undefined })!.sourceUrl);
+    expect(url.pathname).toBe("/travel/flights/search");
+    expect(decodeGoogleFlightsTfs(url.searchParams.get("tfs")!)).toEqual({
+      tripType: "round-trip",
+      legs: [
+        { date: "2027-01-15", from: "PRG", to: "FCO" },
+        { date: "2027-01-21", from: "FCO", to: "PRG" },
+      ],
+      adults: 1,
+    });
   });
 });
 

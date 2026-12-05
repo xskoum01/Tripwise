@@ -5,6 +5,7 @@ import type { AirlineDefinition } from "@/lib/search/airlines";
 import { airlineByName, directionCarrier } from "./carriers";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
 import { originName } from "@/lib/format/czech";
+import { adaptGoogleFlightsUrl, buildGoogleFlightsUrl, isGoogleFlightsUrl, type GoogleFlightsSearch } from "./googleFlights";
 
 /**
  * Chooses the best available flight link for an offer:
@@ -118,36 +119,24 @@ export function resolveFlightLink(offer: CatalogueOffer, adults = 1): FlightLink
   };
 }
 
-function isGoogleFlightsUrl(url: string | undefined): boolean {
-  if (!url) return false;
-  try {
-    const { hostname, pathname } = new URL(url);
-    return /(^|\.)google\.[a-z.]+$/.test(hostname) && pathname.startsWith("/travel/");
-  } catch {
-    return false;
-  }
+/** Round trip of an offer as a Google Flights search. */
+function roundTripSearch(offer: CatalogueOffer, adults: number): GoogleFlightsSearch {
+  return { tripType: "round-trip", origin: offer.origin, destination: offer.destinationCode, departDate: offer.departDate, returnDate: offer.returnDate, adults };
 }
-
-function googleFlightsQueryUrl(q: string): string {
-  return `https://www.google.com/travel/flights?${new URLSearchParams({ q, hl: "cs", curr: "CZK" }).toString()}`;
-}
-
-const forAdults = (adults: number) => (adults > 1 ? ` for ${adults} adults` : "");
 
 /**
- * Google Flights for the whole round trip. The exact link Google returned
- * (it pins the selected flights) is for one passenger, so another passenger
- * count gets a pre-filled search instead.
+ * Google Flights for the whole round trip. The link Google returned for this
+ * offer (it pins the selected flights) is kept when it matches the offer's
+ * route and dates — with the chosen passenger count; otherwise a pre-filled search.
  */
 export function googleFlightsRoundTripUrl(offer: CatalogueOffer, adults = 1): string {
-  const exact = offer.source.links?.googleFlights;
-  if (exact && adults === 1) return exact;
-  return googleFlightsQueryUrl(`Flights from ${offer.origin} to ${offer.destinationCode} on ${offer.departDate} through ${offer.returnDate}${forAdults(adults)}`);
+  const search = roundTripSearch(offer, adults);
+  return adaptGoogleFlightsUrl(offer.source.links?.googleFlights, search) ?? buildGoogleFlightsUrl(search);
 }
 
 /** Google Flights one-way search for a single direction. */
 export function googleFlightsOneWayUrl(from: string, to: string, date: string, adults = 1): string {
-  return googleFlightsQueryUrl(`One way flights from ${from} to ${to} on ${date}${forAdults(adults)}`);
+  return buildGoogleFlightsUrl({ tripType: "one-way", origin: from, destination: to, departDate: date, adults });
 }
 
 /** Airline website for the fallback — pre-filled search when the airline supports it, else its homepage. */

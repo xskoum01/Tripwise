@@ -1,5 +1,6 @@
 import { providerPrice } from "@/lib/pricing/providerPrice";
 import { getDestinationProfile } from "@/lib/destinations/profiles";
+import { buildGoogleFlightsUrl } from "@/lib/flights/googleFlights";
 import type { ItineraryOption, OriginAirport } from "@/lib/search/types";
 import type { SerpApiClient, SerpApiParams, SerpApiSearchOptions } from "./client";
 import { serpTimestampToIso } from "./normalize";
@@ -121,7 +122,8 @@ export function calendarToItineraries(body: CalendarResponse, ctx: { origin: str
       originalPrice: providerPrice(entry.price, ctx.currency, adults),
       passengers: adults,
       airline: "Letecká společnost",
-      sourceUrl: link ?? "https://www.google.com/travel/flights",
+      // The calendar link covers all dates; the search for this date pair is more precise.
+      sourceUrl: buildGoogleFlightsUrl({ tripType: "round-trip", origin: ctx.origin, destination: ctx.destination, departDate: depart, returnDate: ret, adults }),
       deepLink: link,
       publicLinks: link ? { googleFlights: link } : undefined,
       departureTime: "",

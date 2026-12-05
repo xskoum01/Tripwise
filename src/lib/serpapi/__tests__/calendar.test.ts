@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CreditBudget } from "../budget";
+import { decodeGoogleFlightsTfs } from "@/lib/flights/googleFlights";
 import { calendarParams, calendarToItineraries, searchCalendar } from "../calendar";
 import dbv from "@/lib/search/__tests__/fixtures/recorded/calendar-VIE-DBV-7.json";
 import { makeClient, mockFetch, TEST_KEY } from "./helpers";
@@ -48,6 +49,17 @@ describe("Google Flights Calendar — normalisation", () => {
     );
     expect(trips).toHaveLength(1);
     expect(trips[0]).toMatchObject({ totalPrice: 1500, originalPrice: { amount: 3000, passengers: 2 }, passengers: 2, nights: 2 });
+    // The source link opens Google Flights on this date pair, for these passengers.
+    const url = new URL(trips[0].sourceUrl);
+    expect(url.searchParams.get("hl")).toBe("cs");
+    expect(decodeGoogleFlightsTfs(url.searchParams.get("tfs")!)).toEqual({
+      tripType: "round-trip",
+      legs: [
+        { date: "2027-02-05", from: "PRG", to: "BCN" },
+        { date: "2027-02-07", from: "BCN", to: "PRG" },
+      ],
+      adults: 2,
+    });
   });
 
   it("shares the per-action credit budget and the response cache", async () => {
