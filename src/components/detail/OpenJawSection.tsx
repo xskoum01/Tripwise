@@ -28,7 +28,9 @@ type State = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: 
 
 export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adults: number }) {
   const candidates = useMemo(() => nearbyReturnAirports(offer.origin).filter((code) => code !== offer.destinationCode).slice(0, 4), [offer.origin, offer.destinationCode]);
-  const [airports, setAirports] = useState<string[]>(candidates);
+  // One alternative per comparison: the return request then asks for exactly two airports (home + this one),
+  // the shape live-verified on 2026-12-05; five arrival airports in one request came back empty.
+  const [airport, setAirport] = useState<string | undefined>(candidates[0]);
   const [preference, setPreference] = useState<TransportPreference>("public");
   const [state, setState] = useState<State>({ kind: "idle" });
   const busy = useRef(false);
@@ -45,11 +47,11 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
   if (candidates.length === 0) return null;
 
   async function compare() {
-    if (busy.current || airports.length === 0) return;
+    if (busy.current || !airport) return;
     busy.current = true;
     setState({ kind: "loading" });
     try {
-      const res = await fetch("/api/trips/open-jaw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId: offer.id, returnAirports: airports }) });
+      const res = await fetch("/api/trips/open-jaw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offerId: offer.id, returnAirports: [airport] }) });
       const body = await res.json();
       if (!res.ok) {
         console.warn("[open-jaw]", body.code, body.error);
@@ -64,7 +66,6 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
     }
   }
 
-  const toggle = (code: string) => setAirports((current) => (current.includes(code) ? current.filter((c) => c !== code) : [...current, code]));
   const loading = state.kind === "loading";
 
   return (
@@ -78,9 +79,9 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
 
       <fieldset className="m-0 mt-5 border-0 p-0">
         <legend className="mb-2 text-[13px] font-semibold text-muted">Kam se můžeš vrátit</legend>
-        <div className="flex flex-wrap gap-2">
+        <div role="radiogroup" className="flex flex-wrap gap-2">
           {candidates.map((code) => (
-            <ChoiceButton key={code} pressed={airports.includes(code)} onClick={() => toggle(code)}>
+            <ChoiceButton key={code} role="radio" pressed={airport === code} onClick={() => setAirport(code)}>
               {originName(code)} <span className="font-normal text-muted">({code})</span>
             </ChoiceButton>
           ))}
@@ -104,7 +105,7 @@ export function OpenJawSection({ offer, adults }: { offer: CatalogueOffer; adult
           <button
             type="button"
             onClick={compare}
-            disabled={loading || airports.length === 0}
+            disabled={loading || !airport}
             aria-busy={loading}
             className="tw-btn inline-flex items-center gap-2 rounded-[14px] border border-line-strong bg-white px-4 py-3 text-[15px] font-semibold text-ink disabled:cursor-wait disabled:opacity-70"
           >
