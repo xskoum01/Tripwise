@@ -27,16 +27,18 @@ slug, `/eurotrip/eurotrip-<id>` → canonical slug. Set `NEXT_PUBLIC_SITE_URL` i
 | Feature | Status | Evidence |
 |---|---|---|
 | Discovery catalogue (Europe) | ✅ live | E2E Journey A; freshness fix PR #22 |
-| Worldwide discovery / long-haul | ⚠️ implemented, provider unreliable | Unit/fixture tests; long-haul search parsing E2E; Asia Explore worked once, then returned "Fully empty" for PRG and VIE in the live scan (2026-12-04) → no long-haul offers in the catalogue |
+| Worldwide discovery / long-haul | ✅ live (provider empties are transient) | 2026-12-05: Asia Explore PRG answered with `hl=cs` and `hl=en` (99 destinations, 50 priced); the `asia` scan added 56 real long-haul offers for 1 credit; Flights PRG–BKK 12 itineraries. The 2026-12-04 empties were transient — `docs/qa/phase4-2026-12-04/` |
 | Date optimizer | ✅ on by default (interactive) | PR #17, NAP benchmark fixture |
 | Flight variants + mixed-airline links | ✅ | E2E Journey A/G |
 | Watchlist (exact flight + universal travel-opportunity form) | ✅ catalogue-only matching | Unit tests (`lib/watch/__tests__`), browser QA `docs/qa/watchlist-2026-12-04/` (8 watches, desktop + mobile, no paid requests) |
-| Eurotrip | ✅ live-validated (7 credits) | 2 stored live itineraries, E2E Journey D; per-leg refresh not live-verified. Flexible search (ranges, flexible return airports) validated with fixtures + mocked browser QA only, not live |
-| Open-jaw (alternative return airport) | ⛔ off (`OPEN_JAW_ENABLED=false`) | Logic + UI E2E with a labelled fixture only; the live one-way check returned no results |
+| Eurotrip | ✅ live-validated | 2026-12-05 flexible search PRG+VIE (next 3 months, 7–14 nights, 2–4 stops) live: 2 complete itineraries for 6 credits; one-way Explore from BGY works (25 offers). Per-leg refresh call (one-way Flights) verified at provider level |
+| Open-jaw (alternative return airport) | ⏸ off by default, provider verified | 2026-12-05: one-way Flights for one and two arrival airports works (BCN → PRG,VIE); comparison asks for home + one alternative (PR #40). Enable with `OPEN_JAW_ENABLED=true` |
 | Settings → defaults | ✅ | E2E Journey F; catalogue unaffected |
 | Routing / legacy redirects | ✅ | E2E Journey G |
 | Price evidence labels (route / region / exact itinerary) | ✅ implemented, validated offline | `lib/intelligence/priceEvidence.ts`; opportunity benchmark; 0 labels on the real catalogue today (too few comparable dates) — `docs/qa/intelligence-phase3-2026-12-04/` |
 | Trip alternatives ("Stojí za zvážení") | ✅ implemented, browser-validated on real offers | `lib/intelligence/tripAlternatives.ts` |
+| Search telemetry + hard credit reservation | ✅ | PR #36; `GET /api/telemetry`; race test fails on the old client |
+| Weekday/time wishes, latest return, relative dates | ✅ | PR #37, #39 (card notes); NL benchmark 53/53 |
 | Discovery step yield + deferral of persistently empty steps | ✅ implemented, simulated | `lib/discovery/stepYield.ts`; not live-verified |
 
 QA record: `docs/qa/e2e-2026-12-04/README.md`.
