@@ -1,5 +1,5 @@
 import { AIRLINE_BY_ID } from "./airlines";
-import { AIRLINE_LINK_VALIDATION, type LinkValidationStatus } from "./airlineLinkValidation";
+import { AIRLINE_LINK_VALIDATION, isVerifiedSearchFormat, type LinkValidationStatus } from "./airlineLinkValidation";
 
 // ── Legacy narrow type kept for backward-compat with getAirlineLink callers ──
 
@@ -125,12 +125,6 @@ function toDDMMYYYYSlash(iso: string): string {
 function toDDMMYYYYRaw(iso: string): string {
   const [y, m, d] = iso.split("-");
   return `${d}${m}${y}`;
-}
-
-// YYYY-MM-DD → DD.MM.YYYY  (Condor)
-function toDDMMYYYYDot(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
 }
 
 // YYYY-MM-DD → DD-Mon-YYYY  e.g. 01-Jul-2026  (Jet2)
@@ -289,13 +283,16 @@ function smartwings(i: AirlineVerificationInput): AirlineVerificationLink {
   return searchLink(`https://booking.smartwings.com/?${p}`, "Ověřit u Smartwings", "low", "smartwings");
 }
 
+// Checked by hand on 2026-12-05 (the old flight-search.jsp returns 404): opens Condor's
+// result page with route, both dates and the passenger count.
 function condor(i: AirlineVerificationInput): AirlineVerificationLink {
   const p = new URLSearchParams({
-    "s.depAPorts": i.origin, "s.arrAPorts": i.destination,
-    "s.dep": toDDMMYYYYDot(i.departDate), "s.arr": toDDMMYYYYDot(i.returnDate),
-    "s.pax.a": String(i.adults ?? 1),
+    action: "search",
+    origin: i.origin, destination: i.destination,
+    outboundDate: i.departDate, inboundDate: i.returnDate,
+    adults: String(i.adults ?? 1),
   });
-  return searchLink(`https://www.condor.com/en/flight-booking/flight-search.jsp?${p}`, "Ověřit u Condor", "low", "condor");
+  return searchLink(`https://www.condor.com/tca/en/flight/search?${p}`, "Ověřit u Condor", "high", "condor");
 }
 
 function ajet(i: AirlineVerificationInput): AirlineVerificationLink {
@@ -362,7 +359,7 @@ const ONE_WAY_BUILDERS: Record<string, (i: AirlineOneWayInput) => AirlineVerific
 /** Best one-way link for one direction: pre-filled search when supported, else the airline homepage. */
 export function buildAirlineOneWayLink(input: AirlineOneWayInput): AirlineVerificationLink {
   const builder = ONE_WAY_BUILDERS[input.airlineId];
-  if (!builder || AIRLINE_LINK_VALIDATION[input.airlineId]?.validationStatus === "manual-broken") return homepageLink(input.airlineId);
+  if (!builder || !isVerifiedSearchFormat(input.airlineId)) return homepageLink(input.airlineId);
   try {
     return builder(input);
   } catch {
@@ -377,21 +374,14 @@ export function buildAirlineOneWayLink(input: AirlineOneWayInput): AirlineVerifi
  *
  * Rules:
  *   - linkKind is never "exact" — we have no confirmed bookable offer IDs.
- *   - If validationStatus is "manual-broken", the search link is downgraded to homepage.
+ *   - Only formats verified by hand ("manual-ok") give a search link; all others the homepage.
  *   - Airlines with stable known URL formats get "search" links.
  *   - Charter/tour-operator airlines with no reliable public booking URL get homepage.
  */
 export function buildAirlineVerificationLink(input: AirlineVerificationInput): AirlineVerificationLink {
   try {
-    // If we know this link is broken, skip straight to homepage
-    const validation = AIRLINE_LINK_VALIDATION[input.airlineId];
-    if (validation?.validationStatus === "manual-broken") {
-      const fallback = homepageLink(input.airlineId);
-      return {
-        ...fallback,
-        note: "Předvyplněný odkaz je označený jako nefunkční, otevírá se pouze web aerolinky.",
-      };
-    }
+    // Only hand-verified formats: a guessed URL may 404 on the airline's site.
+    if (!isVerifiedSearchFormat(input.airlineId)) return homepageLink(input.airlineId);
 
     switch (input.airlineId) {
       case "ryanair":    return ryanair(input);
