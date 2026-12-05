@@ -4,9 +4,24 @@ import type { FlightSegment } from "@/lib/search/types";
 import { resolveBookingPlan, type BookingPlan } from "../bookingPlan";
 import { directionCarrier, flightNumberPrefix, segmentCarrier } from "../carriers";
 import { buildFlightFallback, resolveFlightLink } from "../flightLink";
+import { decodeGoogleFlightsTfs } from "../googleFlights";
 import { arrivalDayOffset, dayOffsetLabel, journeyDurationMinutes } from "../journey";
 
-const GOOGLE_EXACT = "https://www.google.com/travel/flights?hl=en&gl=cz&curr=CZK&tfs=EXACT";
+// The shape SerpApi returns as google_flights_url: English UI, outbound flight EW 4228 pinned, 1 adult.
+const EXACT_TFS = "CBsQAhpAEgoyMDI3LTAxLTA4IiAKA1BSRxIKMjAyNy0wMS0wOBoDQUxDKgJFVzIENDIyOGoHCAESA1BSR3IHCAESA0FMQxoeEgoyMDI3LTAxLTE1agcIARIDQUxDcgcIARIDUFJHQAFIAXABmAEB";
+const GOOGLE_EXACT = `https://www.google.com/travel/flights?hl=en&gl=cz&curr=CZK&tfs=${EXACT_TFS}&tfu=EgIIAQ`;
+const ROUND_TRIP_LEGS = [
+  { date: "2027-01-08", from: "PRG", to: "ALC" },
+  { date: "2027-01-15", from: "ALC", to: "PRG" },
+];
+
+function tfsOf(url: string) {
+  const tfs = new URL(url).searchParams.get("tfs");
+  if (!tfs) throw new Error(`no tfs in ${url}`);
+  const decoded = decodeGoogleFlightsTfs(tfs);
+  if (!decoded) throw new Error(`unreadable tfs in ${url}`);
+  return decoded;
+}
 
 function seg(origin: string, destination: string, dep: string, arr: string, carrierName: string | undefined, flightNumber: string | undefined, durationMinutes?: number): FlightSegment {
   return { origin, destination, departureDateTime: dep, arrivalDateTime: arr, carrierName, flightNumber, durationMinutes };
@@ -128,7 +143,13 @@ describe("booking plan", () => {
     expect(out.kind).toBe("airline-homepage");
     expect(out.url).toBe("https://www.eurowings.com");
     expect(back.url).toBe("https://www.vueling.com");
-    expect(plan.combined.url).toBe(GOOGLE_EXACT);
+    // Google's own link (pinned flight) is kept, switched to Czech.
+    const combined = new URL(plan.combined.url);
+    expect(combined.pathname).toBe("/travel/flights");
+    expect(combined.searchParams.get("tfs")).toBe(EXACT_TFS);
+    expect(combined.searchParams.get("hl")).toBe("cs");
+    expect(combined.searchParams.get("curr")).toBe("CZK");
+    expect(combined.searchParams.get("tfu")).toBe("EgIIAQ");
   });
 
   it("never hands the whole round trip to the airline of one direction", () => {
@@ -153,10 +174,38 @@ describe("booking plan", () => {
 
   it("follows passenger count changes in every link", () => {
     const plan = split(resolveBookingPlan(offer(EW_OUT, [seg("ALC", "PRG", "2027-01-15T10:00:00", "2027-01-15T13:00:00", "Vueling", "VY 1", 180), seg("PRG", "PRG", "2027-01-15T14:00:00", "2027-01-15T15:00:00", "Iberia", "IB 2", 60)]), 4));
-    // The exact Google link pins one passenger, so 4 adults get a pre-filled search instead.
-    expect(plan.combined.url).not.toBe(GOOGLE_EXACT);
-    expect(new URL(plan.combined.url).searchParams.get("q")).toContain("for 4 adults");
-    expect(new URL(plan.directions[1].url).searchParams.get("q")).toContain("for 4 adults");
+    // Google's exact link keeps the pinned flight but now asks for 4 adults.
+    expect(tfsOf(plan.combined.url)).toEqual({ tripType: "round-trip", legs: ROUND_TRIP_LEGS, adults: 4 });
+    expect(new URL(plan.combined.url).searchParams.get("tfs")).toContain("IiAKA1BSRxIKMjAyNy0wMS0wOBoDQUxDKgJFVzIENDIyOG"); // pinned EW 4228
+    expect(tfsOf(plan.directions[1].url)).toEqual({ tripType: "one-way", legs: [{ date: "2027-01-15", from: "ALC", to: "PRG" }], adults: 4 });
+    // The natural-language fallback never carries the passenger count (it breaks Google's parser).
+    expect(new URL(plan.directions[1].url).searchParams.get("q")).not.toContain("adults");
+  });
+
+  it("drops a provider link that does not match the offer and builds the search instead", () => {
+    const moved = offer(EW_OUT, VY_BACK, { origin: "VIE" });
+    const plan = split(resolveBookingPlan(moved, 2));
+    const url = new URL(plan.combined.url);
+    expect(url.pathname).toBe("/travel/flights/search");
+    expect(tfsOf(plan.combined.url)).toEqual({
+      tripType: "round-trip",
+      legs: [
+        { date: "2027-01-08", from: "VIE", to: "ALC" },
+        { date: "2027-01-15", from: "ALC", to: "VIE" },
+      ],
+      adults: 2,
+    });
+  });
+
+  it("the Google Flights fallback of a trip follows the chosen passengers", () => {
+    const priceOnly = offer([], [], { source: { provider: "serpapi-explore", sourceName: "Google Flights", availabilityStatus: "indicative", priceStatus: "cached", url: "https://www.google.com/travel/explore", linkType: "search", warnings: [] } });
+    for (const adults of [1, 2, 5]) {
+      const link = resolveFlightLink(priceOnly, adults);
+      expect(link.tier).toBe("google");
+      expect(tfsOf(link.url)).toEqual({ tripType: "round-trip", legs: ROUND_TRIP_LEGS, adults });
+      expect(new URL(link.url).searchParams.get("hl")).toBe("cs");
+      expect(new URL(link.url).searchParams.get("curr")).toBe("CZK");
+    }
   });
 
   it("uses a one-way Google Flights search for a direction sold by several airlines", () => {

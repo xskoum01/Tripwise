@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { buildGoogleFlightsUrl } from "@/lib/flights/googleFlights";
 import { extractIataFromFlightNumber, getAirlineLink } from "@/lib/search/airlineLinks";
 import type { FlightSegment, ItineraryOption } from "@/lib/search/types";
 
@@ -10,14 +11,16 @@ function maskOfferId(id: string): string {
   return `${raw.slice(0, 7)}…${raw.slice(-3)}`;
 }
 
-function buildGoogleFlightsUrl(trip: ItineraryOption): string {
-  // Best-effort URL — may not match the exact Duffel offer
-  try {
-    const params = `${trip.origin}.${trip.destinationAirportCode}.${trip.dates.depart}*${trip.destinationAirportCode}.${trip.origin}.${trip.dates.return};c:CZK;e:1;sd:1;t:f`;
-    return `https://www.google.com/travel/flights?hl=cs#flt=${params}`;
-  } catch {
-    return "https://www.google.com/travel/flights?hl=cs";
-  }
+function googleFlightsUrl(trip: ItineraryOption): string {
+  // A route search for the same trip — it may not show the exact Duffel offer.
+  return buildGoogleFlightsUrl({
+    tripType: "round-trip",
+    origin: trip.origin,
+    destination: trip.destinationAirportCode,
+    departDate: trip.dates.depart,
+    returnDate: trip.dates.return,
+    adults: trip.passengers ?? 1,
+  });
 }
 
 function buildCopyText(trip: ItineraryOption, maskedId: string): string {
@@ -219,7 +222,7 @@ export function DuffelOfferDetail({ trip }: { trip: ItineraryOption }) {
 
                 <div className="mt-3 flex flex-col gap-2">
                   <a
-                    href={buildGoogleFlightsUrl(trip)}
+                    href={googleFlightsUrl(trip)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sea/30 bg-white px-4 text-sm font-bold text-sea transition hover:border-sea hover:bg-mint"

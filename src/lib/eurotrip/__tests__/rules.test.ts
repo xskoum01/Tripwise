@@ -3,6 +3,7 @@ import { DEFAULT_EXCLUDED_ROUTES } from "@/lib/discovery/routeRelevance";
 import { rejectStopLeg, validateJourney, type EligibilityContext } from "../eligibility";
 import { coordinateLookup } from "../geo";
 import { buildItinerary } from "../itinerary";
+import { decodeGoogleFlightsTfs } from "@/lib/flights/googleFlights";
 import { legBooking, stayBookingLink } from "../legLinks";
 import { selectCards } from "../routeScoring";
 import { staysOf } from "../stays";
@@ -141,6 +142,8 @@ describe("leg booking links", () => {
     const booking = legBooking(leg("BCN", "MXP", "2027-03-10", 390, { airline: "Vueling" }), 2);
     expect(booking.airlineName).toBe("Vueling");
     expect(booking.google).toContain("One+way+flights+from+BCN+to+MXP+on+2027-03-10");
+    const tfs = new URL(booking.google).searchParams.get("tfs");
+    expect(tfs && decodeGoogleFlightsTfs(tfs)).toEqual({ tripType: "one-way", legs: [{ date: "2027-03-10", from: "BCN", to: "MXP" }], adults: 2 });
   });
 
   it("an unknown or mixed airline falls back to Google Flights one-way", () => {
